@@ -19,6 +19,8 @@ Thumbs.db
 
 # PHPUnit
 .phpunit.result.cache
+# Lokale Testkonfiguration (MAMP/Port 8889) - CI nutzt phpunit.xml.dist
+phpunit.xml
 
 # Cache / temp
 cache/
