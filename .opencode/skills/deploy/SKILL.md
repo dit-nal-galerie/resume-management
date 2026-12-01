@@ -13,7 +13,7 @@ description: Deploy-Pipeline des Projekts resume-management - GitHub CI/PR, Rend
 | Frontend | Vercel (native Git-Integration) | Root Directory `frontend`, Branch `main` |
 | Datenbank (Demo) | externes MySQL (Aiven free), DB `bewerbungs_demo` | Schema: `db/schema.sql` |
 | CI | GitHub Actions `.github/workflows/test.yml` | PHP Integration Tests auf push/PR |
-| Prod | `api.itprofi-4u.de` laeuft separat - NICHT anfassen | spaeter anbinden |
+| Prod (FTP) | Plesk-Hosting: `api.itprofi-4u.de` (Backend) + `bewerbungs.itprofi-4u.de` (Frontend) | Kapitel **FTP-Deploy** unten; Creds: `.deploy/ftp.env` (gitignored) |
 
 ## Regeln (hart)
 
@@ -22,6 +22,7 @@ description: Deploy-Pipeline des Projekts resume-management - GitHub CI/PR, Rend
 3. **Vor jedem Merge:** CI `PHP Integration Tests` muss auf dem Head-Commit gruen sein.
 4. **Nach jedem Merge:** CI auf `main` beobachten, bis sie gruen ist.
 5. `backend/` (Express) ist nur nicht Teil des Deploys - Code nicht loeschen.
+6. **FTP-Zugangsdaten nur in `.deploy/ftp.env`** (gitignored) oder aus der Umgebungsvariablen - nie im Skill, im Skript oder in git. Andere Secrets liegen auf dem Hosting in `/config/` (ausserhalb der Docroots).
 
 ## Schritt-fuer-Schritt
 
@@ -58,6 +59,68 @@ description: Deploy-Pipeline des Projekts resume-management - GitHub CI/PR, Rend
 - Release-Branches: `release/*` (z. B. `release/version_2`); CI loest auf `release/**` aus
 - Tags: annotated (`git tag -a <name> -m ...`), danach `git push origin <name>`
 - Nach dem Loeschen einer Branch: `git push origin --delete <branch>`
+
+## FTP-Deploy (Prod, Plesk, itprofi-4u.de)
+
+Routine-Deploy von `backend-php` + `frontend/dist` auf das Prod-Hosting. Ein Kommando aus dem Repo-Root:
+
+    powershell -ExecutionPolicy Bypass -File .opencode\skills\deploy\deploy-ftp.ps1
+
+Optionen: `-SkipBuild` (dist aktuell), `-VerifyOnly` (nur Checks), `-SkipVerify` (nur Upload).
+Die Upload-Reihenfolge ist `src -> vendor -> public -> index.php/.htaccess zuletzt`: ein abgebrochener
+Transfer laesst die alte App weiterlaufen statt kaputtzugehen. Das Skript ist idempotent - bei Abbruch
+einfach erneut starten (Full-Round ~15 Min wegen ~2800 Einzeldateien).
+
+### Layout auf dem Server (FTP-Root = `/`)
+
+| Pfad | Inhalt / Zweck |
+|---|---|
+| `/api.itprofi-4u.de/` | Docroot API: `index.php`, `.htaccess`, `public/`, `src/`, `vendor/` |
+| `/bewerbungs.itprofi-4u.de/` | Docroot Frontend: frischer `frontend/dist/` (alte Dateien bleiben liegen, sind harmlos) |
+| `/config/production.json` | DB-/Mail-Creds - **ausserhalb** der Docroots, sonst per URL downloadbar |
+| `/config/.env` | `APP_ENV=production`, `JWT_SECRET` (Dotenv in `public/index.php`, immutable) |
+| `/config/dev.json` | Altbestand, wird nie gelesen (APP_ENV=production) |
+
+Warum das so liegen muss:
+- `ConfigLoader` sucht `__DIR__ . "/../../../config/{env}.json"` - ab `api.../src/Config` ist das `/config/`.
+- `public/index.php` laedt zusaetzlich Dotenv aus `../.env` (lokal) und `../../config/.env` (Hosting).
+  Ohne Datei faellt `JWT_SECRET` auf `default_jwt_secret` zurueck - nie zulassen.
+- Die lokale `backend-php/.htaccess` (`SetEnv APP_ENV dev`) darf NICHT hochgeladen werden; das Skript
+  erzeugt die Server-Variante (`APP_ENV=production` + Deny fuer `.env`).
+
+### Voraussetzungen
+- WinSCP (`WinSCP.com` als rekursive FTP-Transfer-Engine; fuer Einzeldateien reicht auch `curl.exe`)
+- `.deploy/ftp.env` (gitignored): `FTP_HOST=`, `FTP_USER=`, `FTP_PASS=`
+- PHP 8.x + Apache/mod_rewrite (auf dem Host: 8.4), MySQL-DB aus dem Plesk-Panel
+
+### Verifikation (faehrt das Skript mit)
+1. `GET https://api.itprofi-4u.de/health` -> `{"status":"ok"}`
+2. `GET https://api.itprofi-4u.de/db-check` -> `"success":true` (Fehlerfall kommt als Klartext
+   `DB connection failed: ...` - `die()` in `DB::connect`, kein JSON)
+3. `GET https://bewerbungs.itprofi-4u.de/` -> 200 und enthaelt den Hash des lokalen `dist/index.html`
+4. `OPTIONS`-PReflicht von `https://bewerbungs.itprofi-4u.de` auf `/login` -> `Access-Control-Allow-Origin` gesetzt
+5. Danach: Aenderungen per PR committen, CI auf `main` beobachten
+
+### Ausnahmen (kein Routine-Pfad)
+- **DB-Passwort-Rotation:** Plesk -> Datenbanken -> Verbindungsdaten; Wert in `/config/production.json`
+  (FTP-Upload) UND lokal `config/production.json` nachziehen (beide gitignored).
+  Symptom: `db-check` -> `Access denied for user ...`.
+- **JWT-Secret-Rotation:** neuen Wert erzeugen -> `/config/.env` (`JWT_SECRET=...`); betrifft alle Reset-Tokens.
+- **Mail-Credentials/Port:** `/config/production.json` (`EMAIL_*`), danach `POST /reset-password` testen.
+- **Neue Domain/CORS:** Origin in `CORS_ORIGINS` (Env) oder Fallback in `public/index.php` ergaenzen.
+- **SFTP statt FTP:** gleiche Creds auf Port 22 (Plesk SSH, im Panel aktivieren), Session-URL im Skript
+  auf `sftp://` stellen - FTP selbst uebertraegt Passwoerter im Klartext.
+
+### Fehlerbilder FTP
+
+| Symptom | Ursache |
+|---|---|
+| Transfer bricht mit Timeout ab | Shell-/Skript-Timeout zu klein (~2800 Dateien, ~15 Min) - grosszuegig setzen, erneut starten (idempotent) |
+| `405 ... Must be one of: OPTIONS` auf `/health` | alter Code ohne Health-Route oder Front-Controller/.htaccess fehlt |
+| `db-check` -> `DB connection failed ... Access denied` | DB-Passwort rotiert (Ausnahme oben) |
+| `db-check` waelt `dev.json` (Port 8889) | `APP_ENV` nicht gesetzt - `/config/.env` oder Server-.htaccess fehlt |
+| Login 500 / Tokens ungueltig | `JWT_SECRET` fehlt -> `default_jwt_secret`; `/config/.env` pruefen |
+| Frontend zeigt alte Version | `frontend/dist` nicht neu gebaut |
 
 ## Fehlerbilder
 

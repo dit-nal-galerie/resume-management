@@ -12,9 +12,25 @@ interface Config {
 }
 
 // Функция для загрузки конфигурации
+function resolveEnvPath(env: string): string {
+  let dir = __dirname;
+  // eslint-disable-next-line no-constant-condition
+  while (true) {
+    const candidate = path.join(dir, `${env}.json`);
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) {
+      return path.join(dir, `${env}.json`);
+    }
+    dir = parent;
+  }
+}
+
 function loadConfig(): Config {
   const env = process.env.NODE_ENV || 'dev'; // Если NODE_ENV не задан, использовать "dev"
-  const configPath = path.join(__dirname, `../../${env}.json`);
+  const configPath = resolveEnvPath(env);
 
   try {
     const configFile = fs.readFileSync(configPath, 'utf-8');
