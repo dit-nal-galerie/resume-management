@@ -19,9 +19,25 @@ class DB
         "mysql:host={$config['DB_HOST']};port={$config['DB_PORT']};dbname={$config['DB_NAME']};charset=utf8",
         $config['DB_USER'],
         $config['DB_PASSWORD'],
+        self::sslOptions(),
       );
     } catch (PDOException $e) {
       die('DB connection failed: ' . $e->getMessage());
     }
+  }
+
+  /**
+   * Optionale PDO-SSL-Optionen: nur wenn DB_SSL_CA gesetzt ist (z. B. TiDB
+   * Cloud, dessen Public Endpoint TLS erzwingt). Ohne die Env-Var bleibt das
+   * Verhalten unveraendert (lokal, CI, Prod-Plesk ohne SSL-Zwang).
+   */
+  public static function sslOptions(): array
+  {
+    $ca = getenv('DB_SSL_CA');
+    if ($ca === false || $ca === '') {
+      return [];
+    }
+
+    return [PDO::MYSQL_ATTR_SSL_CA => $ca];
   }
 }

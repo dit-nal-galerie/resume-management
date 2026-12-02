@@ -26,17 +26,23 @@ services:
       #     sondern nur im Render-Dashboard eintragen (sync: false) ---
       - key: JWT_SECRET
         sync: false
-      # --- MySQL (extern, z. B. Aiven free; wird im Dashboard eingetragen) ---
+      # --- MySQL (extern: TiDB Cloud Starter, Public Endpoint mit TLS;
+      #     wird im Dashboard/nach Merge eingetragen) ---
       - key: DB_HOST
         sync: false
+      # TiDB Cloud Public Endpoint lauscht auf 4000 (nicht 3306)
       - key: DB_PORT
-        value: '3306'
+        value: '4000'
       - key: DB_DATABASE
         sync: false
       - key: DB_USERNAME
         sync: false
       - key: DB_PASSWORD
         sync: false
+      # TiDB erzwingt TLS -> CA-Zertifikat liegt im Docker-Image
+      # (backend-php/certs/isrgrootx1.pem, public CA - kein Secret)
+      - key: DB_SSL_CA
+        value: /etc/ssl/certs/isrgrootx1.pem
       # --- CORS: erlaubte Frontend-Origin (komma-getrennt), z. B.
       #     https://<projekt>.vercel.app,https://bewerbungs.itprofi-4u.de ---
       - key: CORS_ORIGINS
