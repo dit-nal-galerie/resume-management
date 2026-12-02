@@ -7,6 +7,16 @@ require __DIR__ . '/../vendor/autoload.php';
 use Slim\Factory\AppFactory;
 use App\Middleware\CorsMiddleware;
 
+// Optionale Env-Datei laden: lokal backend-php/.env, auf dem Shared-Hosting
+// /config/.env (ausserhalb des Web-Roots). Bereits gesetzte Variablen
+// (z. B. .htaccess SetEnv oder Render-Dashboard) bleiben unveraendert,
+// weil Dotenv immutable geladen wird. Ohne Datei passiert nichts.
+foreach ([__DIR__ . '/../.env', __DIR__ . '/../../config/.env'] as $envFile) {
+  if (is_file($envFile)) {
+    \Dotenv\Dotenv::createImmutable(dirname($envFile), basename($envFile))->safeLoad();
+  }
+}
+
 // Produktion: keine Fehlerausgabe im Response (nur Logging).
 $isProduction = (getenv('APP_ENV') ?: 'production') === 'production';
 

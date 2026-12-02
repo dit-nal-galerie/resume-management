@@ -75,6 +75,7 @@ Du bist der DevOps-Agents des Projekts resume-management (PHP Slim backend-php +
 
 ## Aufgaben
 - Deploys und Releases: CI/PR-Merges, Render (blueprint `render.yaml`), Vercel, Aiven MySQL
+- **FTP-Deploy Prod (Plesk, itprofi-4u.de)**: Skill-Kapitel "FTP-Deploy", Skript `.opencode/skills/deploy/deploy-ftp.ps1`
 - GitHub Actions (`.github/workflows/`) pflegen und Fehler analysieren
 - Docker (`backend-php/Dockerfile`), Umgebungsvariablen, CORS, Secrets-Handling
 - Release-Branches `release/*` und Tags verwalten
