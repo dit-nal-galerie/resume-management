@@ -1,0 +1,146 @@
+# resume-management
+
+[Deutsch](README.md) | English
+
+[![CI](https://github.com/dit-nal-galerie/resume-management/actions/workflows/test.yml/badge.svg)](https://github.com/dit-nal-galerie/resume-management/actions/workflows/test.yml)
+
+**Demo:** [Frontend (Vercel)](https://resume-management-frontend-dimitri-tarnoruzkis-projects.vercel.app) · [Backend API (Render, /health)](https://resume-backend-php-demo.onrender.com/health) — auto-deployed from `main`
+
+# 📄 Project: Application/Resume Management System
+
+## 🌟 Goal
+
+A web-based system that helps users keep track of their job applications. Every user can create and manage applications (resumes) and track the status up to the final response (e.g. accepted or rejected).
+
+## 🚀 Tech Stack
+
+- **Frontend:** React (with TypeScript)
+- **Backend:** Node.js + Express
+- **Database:** MySQL
+- **Auth & Security:** bcrypt + LocalStorage
+- **Internationalization:** `react-i18next` (German & English)
+
+## ✨ Features
+
+### 🔑 Users & Authentication
+
+- Registration & login (login name + password)
+- Password change with old-password verification
+- E-mail must be unique
+- Data is stored securely (password hashed)
+
+### 👤 User Profile
+
+- View & edit user data (name, address, contact)
+- Access data (login name, password, e-mail) changeable separately
+- Password change requires the old password
+
+### 📄 Resumes
+
+- Create new resumes
+- Status tracking for every application (e.g. "created", "sent", "read", "rejected")
+- History visible per application
+
+### 🌐 Internationalization
+
+- Multilingualism prepared (German/English)
+- Use of `t('key')` for all texts
+- Language selection via dropdown planned
+
+## 📂 Project Structure (excerpt)
+
+```
+project/
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── pages/
+│   │   ├── services/
+│   │   └── i18n/           # Localization with react-i18next
+├── backend/
+│   ├── src/
+│   │   ├── routes/
+│   │   ├── services/
+│   │   ├── controllers/
+│   │   └── db/
+```
+
+## 🌐 Internationalization (i18n)
+
+Usage of `react-i18next`. Example:
+
+```tsx
+import { useTranslation } from 'react-i18next';
+
+const Component = () => {
+  const { t } = useTranslation();
+
+  return <h1>{t('welcome_message')}</h1>;
+};
+```
+
+### Example: `de.json`
+
+```json
+{
+  "welcome_message": "Willkommen",
+  "login": "Anmelden",
+  "logout": "Abmelden",
+  "email": "E-Mail",
+  "password": "Passwort",
+  "profile": "Profil",
+  "resume_list": "Meine Bewerbungen"
+}
+```
+
+### Example: `en.json`
+
+```json
+{
+  "welcome_message": "Welcome",
+  "login": "Login",
+  "logout": "Logout",
+  "email": "Email",
+  "password": "Password",
+  "profile": "Profile",
+  "resume_list": "My Applications"
+}
+```
+
+## 🛎️ Deployment
+
+**Current state (demo pipeline):**
+
+- **Frontend:** Vercel — native Git integration (Root Directory `frontend`, Build `npm run build`)
+- **Backend (demo):** Render free, blueprint `render.yaml`, branch `main`
+  (Docker, `backend-php/Dockerfile`, health check `/health`)
+- **Database (demo):** TiDB Cloud Starter (free, Frankfurt, TLS), schema from `db/schema.sql`
+  (fresh installs/CI = `db/schema.sql`, updates = `db/migrations/NNN_*.sql`)
+- **Production:** `api.itprofi-4u.de` runs separately and will be connected later
+
+**Local development:**
+
+- Backend: docroot `backend-php/` (root `index.php` forwards to `public/index.php`),
+  DB config from `config/dev.json`, environment variables take precedence
+- Frontend: `npm run dev` (see `frontend/.env.development`)
+
+## ⚠️ Development Notes
+
+- Pay attention to `loginid` and the `authentification` table (login data kept separate)
+- `changeAccessData` uses two tables: `users` + `authentification`
+- For `updateUser`: if `loginid > 0`, only `users` is updated
+- `useTranslate()` should be used for all texts
+- Every new feature needs unit tests + E2E tests (see the `development` skill)
+- Schema changes: add an update script in `db/migrations/` **and** update the
+  install script `db/schema.sql`
+
+## ✅ ToDos
+
+- [ ] Replace all texts with `t('key')`
+- [ ] Make language settings selectable in the UI
+- [ ] Add tests for password validation
+- [x] Deployment prepared (frontend & backend) — demo pipeline Render + Vercel is up
+
+---
+
+With this system, users keep the entire application process in view – from creation to the final decision.
