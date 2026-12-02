@@ -1,6 +1,6 @@
 ---
 name: Deploy
-description: Deploy-Pipeline des Projekts resume-management - GitHub CI/PR, Render-Blueprint (Backend, backend-php), Vercel (Frontend), Aiven (MySQL). Verwenden fuer Deploys, Releases, Infra-Aenderungen und Checks der Demo/Prod-Umgebung.
+description: Deploy-Pipeline des Projekts resume-management - GitHub CI/PR, Render-Blueprint (Backend, backend-php), Vercel (Frontend), TiDB Cloud (MySQL). Verwenden fuer Deploys, Releases, Infra-Aenderungen und Checks der Demo/Prod-Umgebung.
 ---
 
 # Deploy-Pipeline (resume-management)
@@ -11,7 +11,7 @@ description: Deploy-Pipeline des Projekts resume-management - GitHub CI/PR, Rend
 |---|---|---|
 | Backend (Demo) | Render free, Docker, Service `resume-backend-php-demo` | `render.yaml`, Branch `main` |
 | Frontend | Vercel (native Git-Integration) | Root Directory `frontend`, Branch `main` |
-| Datenbank (Demo) | externes MySQL (Aiven free), DB `bewerbungs_demo` | Schema: `db/schema.sql` |
+| Datenbank (Demo) | TiDB Cloud Starter (free, Frankfurt), DB `bewerbungs` | Schema: `db/schema.sql`, TLS via `DB_SSL_CA` |
 | CI | GitHub Actions `.github/workflows/test.yml` | PHP Integration Tests auf push/PR |
 | Prod (FTP) | Plesk-Hosting: `api.itprofi-4u.de` (Backend) + `bewerbungs.itprofi-4u.de` (Frontend) | Kapitel **FTP-Deploy** unten; Creds: `.deploy/ftp.env` (gitignored) |
 
@@ -38,9 +38,11 @@ description: Deploy-Pipeline des Projekts resume-management - GitHub CI/PR, Rend
 ### 3. Render (Backend-Demo)
 - Blueprint liest `render.yaml` aus `main` (`rootDir: backend-php`, `dockerfilePath: ./Dockerfile`, `healthCheckPath: /health`)
 - Env-Vars mit `sync: false` live im Dashboard nachtragen:
-  `JWT_SECRET`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`,
+  `JWT_SECRET`, `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`,
   `CORS_ORIGINS`, `RESET_PASSWORD_URL`, `EMAIL_FROM`, `EMAIL_HOST`, `EMAIL_PORT`,
   `EMAIL_USER`, `EMAIL_PASSWORD`, `EMAIL_SECURE`
+- TiDB-Werte stehen mit `value` in `render.yaml` (`DB_PORT=4000`, `DB_SSL_CA=...`); nach
+  Aenderungen an `render.yaml` im Dashboard **Blueprint sync** ausloesen
 - Wichtig: Env-Variablen haben in `ConfigLoader` Vorrang vor `config/*.json`
 - Free-Plan: nach ~15 Min Inaktivitaet Schlaf, Cold Start ~1 Min
 - Pruefung: `GET /health` -> `{"status":"ok"}`, `GET /db-check` -> `success:true`
@@ -51,9 +53,17 @@ description: Deploy-Pipeline des Projekts resume-management - GitHub CI/PR, Rend
 - Nach Erhalt des Domains (`<projekt>.vercel.app`): Domain in `CORS_ORIGINS` auf Render
   ergaenzen und Service neu deployen, sonst CORS-Fehler im Browser
 
-### 5. Aiven (MySQL)
-- Free MySQL, Region Frankfurt, DB `bewerbungs_demo`
-- Schema einspielen: `mysql -h <host> -P <port> -u <user> -p --ssl-mode=REQUIRED bewerbungs_demo < db/schema.sql`
+### 5. TiDB Cloud (MySQL, Demo-DB)
+- **Starter-Plan** (free forever, keine Kreditkarte), Region Frankfurt, DB `bewerbungs`
+- TLS ist auf dem Public Endpoint **erzwungen** - `DB_SSL_CA=/etc/ssl/certs/isrgrootx1.pem`
+  (CA liegt in `backend-php/certs/`, wird per `COPY` ins Docker-Image gepackt; ohne die Env-Var
+  greifen keine SSL-Optionen; Prod-Plesk bleibt unveraendert)
+- Verbindungsdaten (Connect-Dialog im TiDB-Console): Host `gateway01.eu-central-1.prod.aws.tidbcloud.com`,
+  Port `4000`, User `2X3qXadiHAZ3Yr2.root`, Passwort im Connect-Dialog generiert (nur Render-Env, nie git)
+- Schema einspielen: `db/schema.sql` (legt `bewerbungs` an und befuellt Seed-Daten) -
+  z. B. per TiDB SQL Editor oder lokal mit PDO + `MYSQL_ATTR_SSL_CA`
+- Idle-Connections werden nach 30 Min gekickt (Free-Tier) - kein Persistenz-Modus noetig,
+  `DB::connect` pro Request ist korrekt
 
 ### 6. Release-Verwaltung
 - Release-Branches: `release/*` (z. B. `release/version_2`); CI loest auf `release/**` aus
@@ -129,6 +139,6 @@ Warum das so liegen muss:
 | `Config file not found` auf Render | Env-Vars fehlen (ConfigLoader ist env-first) |
 | 404 auf allen Routen | Front Controller fehlt in `public/` (docroot) |
 | CORS-Fehler | Domain fehlt in `CORS_ORIGINS` |
-| `db-check` -> `DB connection failed` | DB_Env falsch oder Aiven-Sleep/whitelist |
+| `db-check` -> `DB connection failed` | DB_Env falsch; bei TiDB: TLS vergessen (`DB_SSL_CA`) oder Passwort rotiert |
 | PHPUnit exit code 2 in CI | bootstrap referenziert nicht eingecheckte Dateien |
 | Vercel-Build `npm ci`-Fehler | kein Lockfile im Repo - `npm run build` nutzen |

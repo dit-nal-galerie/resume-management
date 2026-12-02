@@ -21,6 +21,10 @@ RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-av
 # Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
+# Oeffentliche CA (ISRG Root X1) fuer die Demo-DB TiDB Cloud - deren Public
+# Endpoint erzwingt TLS; Pfad wird ueber Env DB_SSL_CA aktiviert (siehe render.yaml).
+COPY certs/isrgrootx1.pem /etc/ssl/certs/isrgrootx1.pem
+
 WORKDIR /var/www/html
 COPY . /var/www/html
 

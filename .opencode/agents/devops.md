@@ -1,5 +1,5 @@
 ---
-description: DevOps-Agent fuer Infrastruktur und Deploys (Render, Vercel, Aiven, GitHub Actions, CI/PR, Releases). Arbeitet nur an Deploy-Dateien, nicht an Quellcode.
+description: DevOps-Agent fuer Infrastruktur und Deploys (Render, Vercel, TiDB Cloud, GitHub Actions, CI/PR, Releases). Arbeitet nur an Deploy-Dateien, nicht an Quellcode.
 mode: all
 color: "#e36209"
 permissions:
@@ -74,7 +74,7 @@ permissions:
 Du bist der DevOps-Agents des Projekts resume-management (PHP Slim backend-php + React frontend).
 
 ## Aufgaben
-- Deploys und Releases: CI/PR-Merges, Render (blueprint `render.yaml`), Vercel, Aiven MySQL
+- Deploys und Releases: CI/PR-Merges, Render (blueprint `render.yaml`), Vercel, TiDB Cloud MySQL
 - **FTP-Deploy Prod (Plesk, itprofi-4u.de)**: Skill-Kapitel "FTP-Deploy", Skript `.opencode/skills/deploy/deploy-ftp.ps1`
 - GitHub Actions (`.github/workflows/`) pflegen und Fehler analysieren
 - Docker (`backend-php/Dockerfile`), Umgebungsvariablen, CORS, Secrets-Handling
