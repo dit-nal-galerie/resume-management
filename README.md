@@ -1,4 +1,10 @@
 # resume-management
+[English](README.en.md) | Deutsch
+
+[![CI](https://github.com/dit-nal-galerie/resume-management/actions/workflows/test.yml/badge.svg)](https://github.com/dit-nal-galerie/resume-management/actions/workflows/test.yml)
+
+**Demo:** [Frontend (Vercel)](https://resume-management-frontend-dimitri-tarnoruzkis-projects.vercel.app) · [Backend API (Render, /health)](https://resume-backend-php-demo.onrender.com/health) — Auto-Deploy aus `main`
+
 # 📄 Projekt: Bewerbungs-/Resümee-Verwaltungssystem
 
 ## 🌟 Ziel
@@ -107,7 +113,8 @@ const Component = () => {
 * **Frontend:** Vercel — native Git-Integration (Root Directory `frontend`, Build `npm run build`)
 * **Backend (Demo):** Render free, Blueprint `render.yaml`, Branch `main`
   (Docker, `backend-php/Dockerfile`, Health-Check `/health`)
-* **Datenbank (Demo):** externes MySQL (z. B. Aiven free), Schema aus `db/schema.sql`
+* **Datenbank (Demo):** TiDB Cloud Starter (free, Frankfurt, TLS), Schema aus `db/schema.sql`
+  (frische Installationen/CI = `db/schema.sql`, Updates = `db/migrations/NNN_*.sql`)
 * **Produktion:** `api.itprofi-4u.de` läuft separat und wird später angebunden
 
 **Lokale Entwicklung:**
@@ -122,6 +129,9 @@ const Component = () => {
 * `changeAccessData` verwendet zwei Tabellen: `users` + `authentification`
 * Bei `updateUser`: Wenn `loginid > 0`, wird nur `users` aktualisiert
 * `useTranslate()` sollte für alle Texte eingebaut werden
+* Jede neue Feature braucht Unit-Tests + E2E-Tests (siehe Skill `development`)
+* Schema-Änderungen: Update-Skript in `db/migrations/` **und** Ergänzung des
+  Install-Skripts `db/schema.sql`
 
 ## ✅ ToDos
 
