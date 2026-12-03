@@ -8,7 +8,8 @@
 .metadata
 *.zip
 # testing
-/coverage
+# beliebige Coverage-Ausgabe (jest lcov, phpunit clover) in jeder Unterordner-Ebene
+coverage/
 /backend-php/vendor
 # production
 /frontend/build
