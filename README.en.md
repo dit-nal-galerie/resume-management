@@ -111,7 +111,10 @@ const Component = () => {
 
 **Current state (demo pipeline):**
 
-- **Frontend:** Vercel — native Git integration (Root Directory `frontend`, Build `npm run build`)
+- **Frontend:** Vercel — native Git integration (Root Directory `frontend`, Build `npm run build`);
+  `frontend/vercel.json` proxies `/api/*` to the Render backend same-origin
+  (otherwise the login cookie is a cross-site cookie and is never sent) and serves
+  SPA deep links (`/reset-password`, `/profile`) via a fallback
 - **Backend (demo):** Render free, blueprint `render.yaml`, branch `main`
   (Docker, `backend-php/Dockerfile`, health check `/health`)
 - **Database (demo):** TiDB Cloud Starter (free, Frankfurt, TLS), schema from `db/schema.sql`

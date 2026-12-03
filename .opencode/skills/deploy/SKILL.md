@@ -49,9 +49,17 @@ description: Deploy-Pipeline des Projekts resume-management - GitHub CI/PR, Rend
 
 ### 4. Vercel (Frontend)
 - Projekt-Import aus GitHub, **Root Directory: `frontend`**, Build `npm run build`
-- Env: `VITE_API_TYPE=php`, `VITE_API_URL_PHP=<Render-URL>`
+- Env: `VITE_API_TYPE=php`, `VITE_API_URL_PHP=/api` (relativer Pfad!)
+- **`frontend/vercel.json` ist Pflicht** (liegt im Root Directory, nicht im Repo-Root):
+  - `/api/:path*` -> Render-Backend-URL: same-origin Proxy. Ohne ihn waere
+    Frontend (`*.vercel.app`) und Backend (`*.onrender.com`) cross-site, das
+    `SameSite=Lax`-Login-Cookie wird dann nie mitgesendet -> Login schlaegt mit
+    "Serverfehler" fehl (POST /login = 200, folgendes GET /me = 401)
+  - `/:path*` -> `/index.html`: SPA-Fallback, sonst liefern Deep-Links wie
+    `/reset-password` (Link aus der Reset-Mail) 404
 - Nach Erhalt des Domains (`<projekt>.vercel.app`): Domain in `CORS_ORIGINS` auf Render
-  ergaenzen und Service neu deployen, sonst CORS-Fehler im Browser
+  ergaenzen und Service neu deployen (fuer direkte API-Aufrufe/Alternativ-Zugriff;
+  der Proxy selbst braucht CORS nicht)
 
 ### 5. TiDB Cloud (MySQL, Demo-DB)
 - **Starter-Plan** (free forever, keine Kreditkarte), Region Frankfurt, DB `bewerbungs`
@@ -139,6 +147,8 @@ Warum das so liegen muss:
 | `Config file not found` auf Render | Env-Vars fehlen (ConfigLoader ist env-first) |
 | 404 auf allen Routen | Front Controller fehlt in `public/` (docroot) |
 | CORS-Fehler | Domain fehlt in `CORS_ORIGINS` |
+| Login "Serverfehler" (200, danach 401) | Cross-Site-Cookie: `VITE_API_URL_PHP` nicht `/api` oder `frontend/vercel.json` fehlt/veraltet |
+| Deep-Link 404 (`/reset-password`) | SPA-Fallback in `frontend/vercel.json` fehlt |
 | `db-check` -> `DB connection failed` | DB_Env falsch; bei TiDB: TLS vergessen (`DB_SSL_CA`) oder Passwort rotiert |
 | PHPUnit exit code 2 in CI | bootstrap referenziert nicht eingecheckte Dateien |
 | Vercel-Build `npm ci`-Fehler | kein Lockfile im Repo - `npm run build` nutzen |
