@@ -39,6 +39,54 @@ test.describe('Profil', () => {
     await expect(page).toHaveURL(/\/login/, { timeout: 10_000 });
   });
 
+  test('Anrede-Feld zeigt keinen Pflichtfeld-Text', async ({ page }) => {
+    // Nicht eingeloggt: /meanrede 401 -> kein automatischer Redirect
+    await page.route(apiPath('/meanrede'), (route) =>
+      route.fulfill({ status: 401, body: JSON.stringify({ error: 'unauthorized' }) })
+    );
+
+    // Anrede-Optionen inkl. leerer Zeile (id 0) wie in der echten DB
+    await page.route(apiPath('/getAnrede'), (route) =>
+      route.fulfill({
+        status: 200,
+        body: JSON.stringify([
+          { id: 0, text: '' },
+          { id: 1, text: 'backend.db.salutation.mr' },
+          { id: 2, text: 'backend.db.salutation.mrs' },
+        ]),
+      })
+    );
+
+    // /me ohne anrede-Feld: der Wert darf nicht verloren gehen,
+    // sonst rutscht das Select auf die erste Option ("Pflichtfeld")
+    await page.route(apiPath('/me'), (route) =>
+      route.fulfill({
+        status: 200,
+        body: JSON.stringify({
+          loginname: 'demo',
+          name: 'Demo',
+          email: 'demo@example.com',
+        }),
+      })
+    );
+
+    await gotoPage(page, '/profile');
+
+    const anredeSelect = page.getByLabel(/^anrede$/i);
+
+    await expect(anredeSelect).toHaveValue('');
+    // Kein Eintrag mit dem Validierungstext - auch nicht als ausgeblendete Option
+    await expect(anredeSelect.locator('option', { hasText: 'Pflichtfeld' })).toHaveCount(0);
+
+    // Der Leerzustand ist disabled + hidden -> nur echte Anreden sind wählbar
+    const placeholder = anredeSelect.locator('option[value=""]');
+
+    await expect(placeholder).toHaveCount(1);
+    await expect(placeholder).toHaveAttribute('disabled', '');
+    await expect(placeholder).toHaveAttribute('hidden', '');
+    await expect(anredeSelect.locator('option:not([disabled])')).toHaveCount(2);
+  });
+
   test('Zugangsdaten ändern', async ({ page }) => {
     await page.route(apiPath('/me'), (route) =>
       route.fulfill({

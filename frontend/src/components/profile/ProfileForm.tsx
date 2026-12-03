@@ -21,17 +21,23 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ errors, formData, anredeOptio
         <FormField errors={errors} label={t('contact.anrede')} htmlFor="anrede">
           <select
             id="anrede"
-            value={formData.anrede}
-            onChange={(e) => onChange('anrede', Number(e.target.value))}
+            value={formData.anrede ? String(formData.anrede) : ''}
+            onChange={(e) => onChange('anrede', e.target.value ? Number(e.target.value) : 0)}
             className={inputClasses}
             title={t('contact.anrede')}
           >
-            <option value="">{t('common.required')}</option>
-            {anredeOptions.map((option) => (
-              <option key={option.id} value={option.id}>
-                {t(option.text)}
-              </option>
-            ))}
+            {/* Nur echte Anreden stehen zur Auswahl: der neutrale Leerzustand
+                ist disabled + hidden und taucht in der Dropdown-Liste nicht auf */}
+            <option value="" disabled hidden>
+              {t('common.selectPlaceholder')}
+            </option>
+            {anredeOptions
+              .filter((option) => option.text)
+              .map((option) => (
+                <option key={option.id} value={option.id}>
+                  {t(option.text)}
+                </option>
+              ))}
           </select>
         </FormField>
         <FormField errors={errors} label={t('common.name')} htmlFor="name">
