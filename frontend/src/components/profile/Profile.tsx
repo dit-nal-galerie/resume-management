@@ -49,7 +49,9 @@ const Profile = () => {
       if (!isNew) {
         const data = await getUserProfile();
 
-        setFormData(data);
+        // Teilweise /me-Antworten dürfen anrede nicht auf undefined setzen -
+        // sonst verliert das Select seinen Wert und zeigt die erste Option an.
+        setFormData((prev) => ({ ...prev, ...data, anrede: Number(data.anrede) || 0 }));
       }
     };
 
