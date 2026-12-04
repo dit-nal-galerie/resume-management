@@ -2,6 +2,8 @@
 [English](README.en.md) | Deutsch
 
 [![CI](https://github.com/dit-nal-galerie/resume-management/actions/workflows/test.yml/badge.svg)](https://github.com/dit-nal-galerie/resume-management/actions/workflows/test.yml)
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=dit-nal-galerie_resume-management&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=dit-nal-galerie_resume-management)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=dit-nal-galerie_resume-management&metric=coverage)](https://sonarcloud.io/summary/new_code?id=dit-nal-galerie_resume-management)
 
 **Demo:** [Frontend (Vercel)](https://resume-management-frontend-dimitri-tarnoruzkis-projects.vercel.app) · [Backend API (Render, /health)](https://resume-backend-php-demo.onrender.com/health) — Auto-Deploy aus `main`
 
@@ -125,6 +127,17 @@ const Component = () => {
 * Backend: Docroot `backend-php/` (Root-`index.php` leitet auf `public/index.php` weiter),
   DB-Konfig aus `config/dev.json`, Env-Variablen haben Vorrang
 * Frontend: `npm run dev` (siehe `frontend/.env.development`)
+
+## 📊 Code-Qualität (SonarQube Cloud)
+
+* **Projekt:** [dit-nal-galerie_resume-management](https://sonarcloud.io/dashboard?id=dit-nal-galerie_resume-management)
+  (Organisation `dit-nal-galerie`, Free-Plan)
+* **CI-Analyse:** Der Job `sonar` in `.github/workflows/test.yml` scannt bei jedem Push auf
+  `main` und bei PRs nach `main` und importiert die Test-Coverage-Reports
+* **Coverage-Quellen:** PHPUnit mit Clover (`backend-php`, Treiber pcov) und Jest mit LCOV
+  (`frontend` + `backend`); Report-Ausgabe in `coverage/` (gitignore)
+* **Automatische Analyse** von SonarQube Cloud ist deaktiviert, damit nur die
+  CI-Analyse mit Coverage läuft
 
 ## ⚠️ Hinweise für Entwicklung
 
