@@ -12,14 +12,14 @@ description: Deploy-Pipeline des Projekts resume-management - GitHub CI/PR, Rend
 | Backend (Demo) | Render free, Docker, Service `resume-backend-php-demo` | `render.yaml`, Branch `main` |
 | Frontend | Vercel (native Git-Integration) | Root Directory `frontend`, Branch `main` |
 | Datenbank (Demo) | TiDB Cloud Starter (free, Frankfurt), DB `bewerbungs` | Schema: `db/schema.sql`, TLS via `DB_SSL_CA` |
-| CI | GitHub Actions `.github/workflows/test.yml` | PHP Integration Tests auf push/PR |
+| CI | GitHub Actions `.github/workflows/test.yml` | Workflow `CI`: PHP-Tests + Jest + SonarQube-Scan auf push/PR |
 | Prod (FTP) | Plesk-Hosting: `api.itprofi-4u.de` (Backend) + `bewerbungs.itprofi-4u.de` (Frontend) | Kapitel **FTP-Deploy** unten; Creds: `.deploy/ftp.env` (gitignored) |
 
 ## Regeln (hart)
 
 1. **Secrets nie in git.** `config/production.json`, `.env`, DB-/Mail-Credentials, `JWT_SECRET` gehoeren nur in Dashboards/`.gitignore`. In `render.yaml` stehen sie ausschliesslich als `sync: false`.
 2. **Prod-Kette nicht aendern** (`api.itprofi-4u.de`, bestehende prod-Workflows), ohne explizite Freigabe.
-3. **Vor jedem Merge:** CI `PHP Integration Tests` muss auf dem Head-Commit gruen sein.
+3. **Vor jedem Merge:** Workflow `CI` muss auf dem Head-Commit gruen sein.
 4. **Nach jedem Merge:** CI auf `main` beobachten, bis sie gruen ist.
 5. `backend/` (Express) ist nur nicht Teil des Deploys - Code nicht loeschen.
 6. **FTP-Zugangsdaten nur in `.deploy/ftp.env`** (gitignored) oder aus der Umgebungsvariablen - nie im Skill, im Skript oder in git. Andere Secrets liegen auf dem Hosting in `/config/` (ausserhalb der Docroots).
