@@ -1,4 +1,4 @@
-name: PHP Integration Tests
+name: CI
 
 on:
   push:
@@ -6,7 +6,12 @@ on:
   pull_request:
     branches: [main, develop, 'release/**']
 
+# Least privilege: Der Scan braucht nur Lesezugriff auf den Code
+permissions:
+  contents: read
+
 jobs:
+  # PHP-Integrationstests inkl. Coverage-Clover fuer SonarQube
   test:
     runs-on: ubuntu-latest
 
@@ -33,6 +38,8 @@ jobs:
         with:
           php-version: '8.3'
           extensions: pdo_mysql
+          # pcov liefert die Coverage-Daten fuer PHPUnit (clover-Report)
+          coverage: pcov
           tools: composer, phpunit
 
       - name: Install dependencies
@@ -67,4 +74,86 @@ jobs:
           DB_DATABASE: bewerbungs
           DB_USERNAME: root
           DB_PASSWORD: root
-        run: vendor/bin/phpunit --configuration phpunit.xml.dist
+        run: vendor/bin/phpunit --configuration phpunit.xml.dist --coverage-clover=coverage/clover.xml
+
+      - name: Upload PHP coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: php-coverage
+          path: backend-php/coverage/clover.xml
+          retention-days: 7
+
+  # Jest-Tests (frontend React/TS + backend Express/TS) mit LCOV-Coverage
+  # Wichtig: jest laeuft AUS DEM REPO-ROOT mit --config, damit die SF:-Pfade
+  # in lcov.info mit den Sonar-Pfaden (frontend/src, backend/src) uebereinstimmen.
+  test-js:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        # Kein package-lock.json im Repo -> npm install (workspaces frontend+backend)
+        run: npm install --no-audit --no-fund
+
+      - name: Run frontend tests with coverage
+        run: node node_modules/jest/bin/jest.js --config frontend/jest.config.cjs --coverage --coverageReporters=lcov
+
+      - name: Run backend tests with coverage
+        run: node node_modules/jest/bin/jest.js --config backend/jest.config.cjs --coverage --coverageReporters=lcov
+
+      - name: Upload JS coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: js-coverage
+          path: |
+            frontend/coverage/lcov.info
+            backend/coverage/lcov.info
+          retention-days: 7
+
+  # Analyse auf SonarQube Cloud. Free-Plan analysiert NUR main und PRs nach main,
+  # daher laeuft dieser Job ausschliesslich auf diesen Events.
+  sonar:
+    needs: [test, test-js]
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+        (github.event_name == 'pull_request' && github.base_ref == 'main')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          # Vollstaendiger History fuer Blame/New-Code-Auswertung
+          fetch-depth: 0
+
+      # upload-artifact speichert ein einzelnes File mit Elternverzeichnis als
+      # Wurzel -> clover.xml landet unter backend-php/coverage/clover.xml
+      - name: Download PHP coverage
+        uses: actions/download-artifact@v4
+        with:
+          name: php-coverage
+          path: backend-php/coverage
+
+      - name: Download JS coverage
+        uses: actions/download-artifact@v4
+        with:
+          name: js-coverage
+          path: .
+
+      # clover.xml enthaelt absolute Pfade des Runner-Workspaces
+      # (z. B. /home/runner/work/<repo>/<repo>/backend-php/src/...).
+      # SonarQube erwartet Pfade relativ zum Repo-Root -> Praefix entfernen.
+      - name: Make PHP coverage paths relative
+        run: sed -i "s|$(pwd)/||g" backend-php/coverage/clover.xml
+
+      - name: SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io
