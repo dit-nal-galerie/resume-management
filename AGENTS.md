@@ -22,6 +22,7 @@ Monorepo: `frontend/` + `backend-php/` + `db/` + `interfaces/`.
 - Never push to `main` — everything via PR; CI (`test.yml`) must be green on the head commit before merge, and on `main` after merge.
 - Never modify the database schema directly — schema changes only as migration files via **Agent 1** (Database).
 - Never break existing tests; every task ships with tests for the changed layer + E2E for user-visible flows.
+- **One feature = one PR.** Each feature/backlog task gets its own branch and its own PR to `main` (no bundling several features into one PR); CI must be green before merge.
 - **i18n**: every new UI string goes into `de/translation.json` AND `en/translation.json` (Playwright runs with `locale: 'de-DE'`).
 - **API routes**: new endpoints use the **`/me/*` canonical** style (`/me/skills`, `/me/documents`, `/me/photo`, `/me/consent`, `/analytics/events`); new paths are added as aliases *in addition* to existing ones, never replacing them. Route names stay aligned across `frontend/src/shared/api/queries.ts` and `backend-php/src/Routes/api.php`.
 - Secrets only in env / `.gitignore` — never in git. Prettier is the canonical PHP formatter (`npm run check:php`).
