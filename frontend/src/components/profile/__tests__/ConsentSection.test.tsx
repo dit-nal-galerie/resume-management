@@ -70,7 +70,7 @@ describe('ConsentSection (S-03)', () => {
 
     renderSection();
 
-    userEvent.click(await screen.findByTestId('consent-withdraw'));
+    await userEvent.click(await screen.findByTestId('consent-withdraw'));
 
     expect(await screen.findByTestId('consent-withdraw-success')).toBeInTheDocument();
     await waitFor(() => expect(mockWithdraw).toHaveBeenCalled());
@@ -85,7 +85,7 @@ describe('ConsentSection (S-03)', () => {
 
     renderSection();
 
-    userEvent.click(await screen.findByTestId('consent-withdraw'));
+    await userEvent.click(await screen.findByTestId('consent-withdraw'));
 
     expect(await screen.findByTestId('consent-withdraw-error')).toBeInTheDocument();
     // Lokal wurde trotzdem gesperrt -> Analyse stoppt sofort

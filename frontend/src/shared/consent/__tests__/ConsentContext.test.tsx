@@ -129,7 +129,7 @@ describe('ConsentContext – Server-Sync (S-03)', () => {
     renderProvider();
 
     await waitFor(() => expect(mockGet).toHaveBeenCalled());
-    userEvent.click(screen.getByText('accept'));
+    await userEvent.click(screen.getByText('accept'));
 
     await waitFor(() => expect(mockSave).toHaveBeenCalledWith(true, 1));
     expect(screen.getByTestId('analytics')).toHaveTextContent('true');
@@ -141,7 +141,7 @@ describe('ConsentContext – Server-Sync (S-03)', () => {
     renderProvider();
 
     await waitFor(() => expect(mockGet).toHaveBeenCalled());
-    userEvent.click(screen.getByText('withdraw'));
+    await userEvent.click(screen.getByText('withdraw'));
 
     await waitFor(() => expect(mockWithdraw).toHaveBeenCalled());
     await waitFor(() => expect(screen.getByTestId('decided')).toHaveTextContent('false'));
