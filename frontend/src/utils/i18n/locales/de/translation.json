@@ -16,6 +16,8 @@
     "name": "Name",
     "close": "Schließen",
     "about": "Über",
+    "privacy": "Datenschutz",
+    "impressum": "Impressum",
     "logout": "Ausloggen\n",
     "saving": "Speichern…",
     "sending": "Senden…",
@@ -278,6 +280,98 @@
     "de": "Deutsch",
     "en": "English"
   },
+  "consent": {
+    "title": "Cookie-Einstellungen",
+    "text": "Wir verwenden Cookies, um die Grundfunktionen dieser Anwendung bereitzustellen. Analyse-Cookies setzen wir nur mit Ihrer Einwilligung.",
+    "acceptAll": "Alle akzeptieren",
+    "necessaryOnly": "Nur notwendige",
+    "settings": "Einstellungen",
+    "necessary": "Notwendig",
+    "necessaryHint": "Erforderlich für Login und Speichern Ihrer Daten. Kann nicht deaktiviert werden.",
+    "analytics": "Analyse",
+    "analyticsHint": "Anonyme Nutzungsstatistiken zur Verbesserung der Anwendung.",
+    "save": "Auswahl speichern",
+    "sectionTitle": "Einwilligung",
+    "statusLabel": "Status",
+    "statusNone": "Keine Einwilligung gespeichert – es werden nur notwendige Cookies verwendet.",
+    "statusGranted": "Analyse-Cookies sind erlaubt.",
+    "statusNecessary": "Nur notwendige Cookies sind erlaubt.",
+    "withdraw": "Widerrufen",
+    "withdrawHint": "Mit dem Widerruf werden alle Einwilligungen entfernt. Das Cookie-Banner wird erneut angezeigt.",
+    "withdrawSuccess": "Einwilligung widerrufen. Das Cookie-Banner wird wieder angezeigt.",
+    "withdrawError": "Widerruf auf dem Server fehlgeschlagen – bitte erneut versuchen."
+  },
+  "legal": {
+    "labels": {
+      "name": "Name",
+      "address": "Anschrift",
+      "email": "E-Mail",
+      "phone": "Telefon",
+      "representedBy": "Vertreten durch",
+      "usteId": "USt-IdNr."
+    }
+  },
+  "privacy": {
+    "title": "Datenschutzerklärung",
+    "intro": "Der Schutz Ihrer personenbezogenen Daten ist uns wichtig. Diese Datenschutzerklärung erläutert, welche Daten wir beim Besuch und bei der Nutzung dieser Anwendung verarbeiten.",
+    "operatorHeading": "Verantwortlicher",
+    "operator": {
+      "name": "Vorname Nachname (Platzhalter)",
+      "address": "Musterstraße 1, 12345 Musterstadt (Platzhalter)",
+      "email": "datenschutz@example.com (Platzhalter)"
+    },
+    "sections": [
+      {
+        "heading": "Welche Daten wir verarbeiten",
+        "body": "Wir verarbeiten die Daten, die Sie selbst eingeben: Name, Kontaktdaten, Biografie, Fähigkeiten sowie hochgeladene Dokumente und Bilder. Beim Aufruf der Anwendung können technisch erforderliche Daten wie IP-Adresse, Zeitpunkt des Zugriffs und Browserkennung in Serverprotokollen anfallen."
+      },
+      {
+        "heading": "Zweck und Rechtsgrundlage",
+        "body": "Die Verarbeitung erfolgt zur Bereitstellung der von Ihnen angeforderten Dienste (Art. 6 Abs. 1 lit. b DSGVO). Sofern Sie eingewilligt haben, verwenden wir zusätzlich anonyme Nutzungsstatistiken zur Verbesserung der Anwendung (Art. 6 Abs. 1 lit. a DSGVO). Ihre Einwilligung können Sie jederzeit über die Cookie-Einstellungen widerrufen."
+      },
+      {
+        "heading": "Cookies und Einwilligung",
+        "body": "Diese Anwendung speichert Ihre Cookie-Auswahl lokal in Ihrem Browser (localStorage). Analyse-Funktionen werden nur nach ausdrücklicher Einwilligung aktiviert. Notwendige Speicherungen für Login und Sitzung sind für den Betrieb erforderlich und können nicht deaktiviert werden."
+      },
+      {
+        "heading": "Speicherdauer",
+        "body": "Personenbezogene Daten speichern wir nur so lange, wie es für die Nutzung der Anwendung erforderlich ist oder gesetzliche Aufbewahrungspflichten bestehen. Dokumente und Bilder werden in der Datenbank gespeichert und mit Ihrem Konto gelöscht."
+      },
+      {
+        "heading": "Ihre Rechte",
+        "body": "Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Wenden Sie sich dazu an die oben genannte Kontaktadresse. Außerdem können Sie sich bei einer Datenschutz-Aufsichtsbehörde beschweren."
+      }
+    ],
+    "placeholderHint": "Platzhalter-Hinweis: Die Angaben zum Verantwortlichen sind Beispieldaten und müssen vor dem Produktivbetrieb durch die realen ersetzt werden."
+  },
+  "impressum": {
+    "title": "Impressum",
+    "intro": "Rechtliche Angaben zum Anbieter dieser Anwendung (Angaben gemäß § 5 DDG).",
+    "operatorHeading": "Anbieter",
+    "operator": {
+      "name": "Vorname Nachname (Platzhalter)",
+      "address": "Musterstraße 1, 12345 Musterstadt (Platzhalter)",
+      "email": "kontakt@example.com (Platzhalter)",
+      "phone": "+49 123 4567890 (Platzhalter)",
+      "representedBy": "Vorname Nachname (Platzhalter)",
+      "usteId": "DE123456789 (Platzhalter)"
+    },
+    "sections": [
+      {
+        "heading": "Verbraucherstreitbeilegung",
+        "body": " Wir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen."
+      },
+      {
+        "heading": "Urheberrecht",
+        "body": "Die durch den Anbieter erstellten Inhalte und Werke auf diesen Seiten unterliegen dem deutschen Urheberrecht. Vervielfältigung, Bearbeitung und Verbreitung außerhalb der Grenzen des Urheberrechts bedürfen der schriftlichen Zustimmung des jeweiligen Autors bzw. Erstellers."
+      },
+      {
+        "heading": "Haftung für Links",
+        "body": "Diese Anwendung enthält Links zu externen Websites, auf deren Inhalte wir keinen Einfluss haben. Für die Inhalte der verlinkten Seiten ist stets der jeweilige Anbieter verantwortlich. Bei Bekanntwerden von Rechtsverletzungen entfernen wir derartige Links umgehend."
+      }
+    ],
+    "placeholderHint": "Platzhalter-Hinweis: Name, Anschrift und Kontaktdaten sind Beispieldaten und müssen vor dem Produktivbetrieb durch die realen Angaben des Anbieters ersetzt werden."
+  },
   "about": {
     "title": "Über diese Anwendung",
     "intro": "Dieses Projekt wurde entwickelt, um Bewerbern zu helfen, den Überblick über ihre Bewerbungen zu behalten Es bietet ein zentrales Dashboard, in dem alle Bewerbungen samt Unternehmen, Kontakten, Status und deren Historie verwaltet werden können",
@@ -337,7 +431,8 @@
         "missingToken": "Token ist erforderlich",
         "invalidToken": "Ungültiger oder abgelaufener Token",
         "missingTokenOrPassword": "Token und neues Passwort sind erforderlich",
-        "passwordTooShort": "Das Passwort muss mindestens 2 Zeichen lang sein"
+        "passwordTooShort": "Das Passwort muss mindestens 2 Zeichen lang sein",
+        "invalidConsent": "Ungültige Einwilligungsangaben"
       },
       "token": {
         "invalid": "Ungültiger oder abgelaufener Token"

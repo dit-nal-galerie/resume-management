@@ -15,6 +15,8 @@
     "name": "Name",
     "close": "Close",
     "about": "About",
+    "privacy": "Privacy",
+    "impressum": "Imprint",
     "logout": "Logout",
     "loading": "Loading…",
     "saving": "Saving…",
@@ -276,6 +278,98 @@
     "de": "German",
     "en": "English"
   },
+  "consent": {
+    "title": "Cookie settings",
+    "text": "We use cookies to provide the core functionality of this application. Analytics cookies are only set with your consent.",
+    "acceptAll": "Accept all",
+    "necessaryOnly": "Necessary only",
+    "settings": "Settings",
+    "necessary": "Necessary",
+    "necessaryHint": "Required for login and saving your data. Cannot be disabled.",
+    "analytics": "Analytics",
+    "analyticsHint": "Anonymous usage statistics to improve the application.",
+    "save": "Save selection",
+    "sectionTitle": "Consent",
+    "statusLabel": "Status",
+    "statusNone": "No consent stored – only necessary cookies are used.",
+    "statusGranted": "Analytics cookies are allowed.",
+    "statusNecessary": "Only necessary cookies are allowed.",
+    "withdraw": "Withdraw",
+    "withdrawHint": "Withdrawing removes all consents. The cookie banner will be shown again.",
+    "withdrawSuccess": "Consent withdrawn. The cookie banner will be shown again.",
+    "withdrawError": "Withdrawal on the server failed – please try again."
+  },
+  "legal": {
+    "labels": {
+      "name": "Name",
+      "address": "Address",
+      "email": "E-mail",
+      "phone": "Phone",
+      "representedBy": "Represented by",
+      "usteId": "VAT ID"
+    }
+  },
+  "privacy": {
+    "title": "Privacy Policy",
+    "intro": "Protecting your personal data is important to us. This privacy policy explains what data we process when you visit and use this application.",
+    "operatorHeading": "Controller",
+    "operator": {
+      "name": "First name Last name (placeholder)",
+      "address": "Sample Street 1, 12345 Sample City (placeholder)",
+      "email": "privacy@example.com (placeholder)"
+    },
+    "sections": [
+      {
+        "heading": "What data we process",
+        "body": "We process the data you enter yourself: name, contact details, biography, skills as well as uploaded documents and images. When you access the application, technically required data such as IP address, time of access and browser identifier may be recorded in server logs."
+      },
+      {
+        "heading": "Purpose and legal basis",
+        "body": "Processing takes place to provide the services you request (Art. 6 (1) (b) GDPR). If you have given your consent, we additionally use anonymous usage statistics to improve the application (Art. 6 (1) (a) GDPR). You can withdraw your consent at any time via the cookie settings."
+      },
+      {
+        "heading": "Cookies and consent",
+        "body": "This application stores your cookie choice locally in your browser (localStorage). Analytics functions are only activated with your explicit consent. Storage required for login and session is essential for operation and cannot be disabled."
+      },
+      {
+        "heading": "Storage duration",
+        "body": "We only store personal data for as long as it is required to use the application or as long as statutory retention periods apply. Documents and images are stored in the database and deleted together with your account."
+      },
+      {
+        "heading": "Your rights",
+        "body": "You have the right to access, rectification, erasure, restriction of processing, data portability and objection. Please contact the address above. You also have the right to lodge a complaint with a supervisory authority."
+      }
+    ],
+    "placeholderHint": "Placeholder note: the controller details are sample data and must be replaced before production use."
+  },
+  "impressum": {
+    "title": "Imprint",
+    "intro": "Legal information about the provider of this application (details according to § 5 DDG).",
+    "operatorHeading": "Provider",
+    "operator": {
+      "name": "First name Last name (placeholder)",
+      "address": "Sample Street 1, 12345 Sample City (placeholder)",
+      "email": "contact@example.com (placeholder)",
+      "phone": "+49 123 4567890 (placeholder)",
+      "representedBy": "First name Last name (placeholder)",
+      "usteId": "DE123456789 (placeholder)"
+    },
+    "sections": [
+      {
+        "heading": "Consumer dispute resolution",
+        "body": "We are neither willing nor obliged to participate in dispute resolution proceedings before a consumer arbitration board."
+      },
+      {
+        "heading": "Copyright",
+        "body": "The content and works created by the provider on these pages are subject to German copyright law. Reproduction, editing and distribution beyond the limits of copyright require the written consent of the respective author or creator."
+      },
+      {
+        "heading": "Liability for links",
+        "body": "This application contains links to external websites over whose content we have no influence. The respective provider is always responsible for the content of the linked pages. If we become aware of any legal infringements, we will remove such links immediately."
+      }
+    ],
+    "placeholderHint": "Placeholder note: name, address and contact details are sample data and must be replaced with the provider's real details before production use."
+  },
   "about": {
     "title": "About this Application",
     "intro": "This project was created to help job seekers keep track of their applications. It provides a central dashboard where users can manage applications, companies, contacts, status and history.",
@@ -335,7 +429,8 @@
         "missingToken": "Token is required",
         "invalidToken": "Invalid or expired token",
         "missingTokenOrPassword": "Token and new password are required",
-        "passwordTooShort": "The password must be at least 2 characters long"
+        "passwordTooShort": "The password must be at least 2 characters long",
+        "invalidConsent": "Invalid consent data"
       },
       "token": {
         "invalid": "Invalid or expired token"

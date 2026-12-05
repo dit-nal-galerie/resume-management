@@ -112,7 +112,8 @@ const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
                 {dynamischenMenuItems.map((item, index) => (
                   <React.Fragment key={index}>{item}</React.Fragment>
                 ))}
-                {pageId !== PageId.Login && (
+                {/* Öffentliche Seiten (S-02): ohne Login kein Logout-Eintrag */}
+                {storedUser && pageId !== PageId.Login && (
                   <MenuItem>
                     {({ active }) => (
                       <button
