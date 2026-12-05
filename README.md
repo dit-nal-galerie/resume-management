@@ -48,6 +48,16 @@ Ein webbasiertes System, das Benutzern hilft, den Überblick über ihre Bewerbun
 * Verwendung von `t('key')` für alle Texte
 * Sprachauswahl via Dropdown geplant
 
+### 🍪 Einwilligung & Rechtliches
+
+* Cookie-Banner beim ersten Besuch („Alle akzeptieren" / „Nur notwendige" / „Einstellungen")
+* Analyse nur nach ausdrücklicher Einwilligung (localStorage `consent.v1`), notwendige Cookies immer aktiv
+* Öffentliche Datenschutzerklärung unter `/privacy` und Impressum unter `/impressum`
+* Links im „Über"-Dialog – beide Rechtsseiten ohne Login erreichbar, Texte platzhalterbasiert in `de` + `en`
+* Serverseitige Einwilligung für Angemeldete (Tabelle `user_consent`): Abgleich mit dem
+  localStorage beim Start und nach dem Login, Widerruf im Profil unter `/profile`
+  (Historie bleibt auf dem Server, Banner erscheint erneut)
+
 ## 📂 Projektstruktur (Auszug)
 
 ```
@@ -120,6 +130,9 @@ const Component = () => {
   (Docker, `backend-php/Dockerfile`, Health-Check `/health`)
 * **Datenbank (Demo):** TiDB Cloud Starter (free, Frankfurt, TLS), Schema aus `db/schema.sql`
   (frische Installationen/CI = `db/schema.sql`, Updates = `db/migrations/NNN_*.sql`)
+* **Migrationen:** `db/migrations/001_user_consent.sql` (S-03, Tabelle `user_consent`) manuell anwenden:
+  `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/001_user_consent.sql`
+  danach `/health` und `/db-check` prüfen
 * **Produktion:** `api.itprofi-4u.de` läuft separat und wird später angebunden
 
 **Lokale Entwicklung:**

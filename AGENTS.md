@@ -1,0 +1,286 @@
+# AGENTS.md
+
+## Project
+
+**resume-management** — Bewerbungs-/Resümee-Verwaltung (Job Application Platform).
+Monorepo: `frontend/` + `backend-php/` + `db/` + `interfaces/`.
+
+## Stack
+
+- Frontend: React 18 + TypeScript + Vite + Tailwind, i18n `de`/`en` (react-i18next)
+- Backend: PHP 8.3 + Slim 4 (JWT in HttpOnly-Cookie) — **the only backend** (Node `backend/` is removed, S-09)
+- Database: MySQL 8 / TiDB Cloud, migrations in `db/migrations/` + `db/schema.sql`
+- File storage: **BLOB in MySQL** (ADR-1), max 5 MB/file, quota 50 MB/user
+- PDF: **client-side** (jsPDF + html2canvas), preview via pdfjs/react-pdf (ADR-2) — no server PDF, no `pdf_jobs`
+- AI: `AiClient` behind OpenAI-compatible API, key only on BE (ADR-6)
+- Tests: Jest (FE), PHPUnit (BE), Playwright (E2E)
+
+## Rules
+
+### General (all agents)
+
+- Never push to `main` — everything via PR; CI (`test.yml`) must be green on the head commit before merge, and on `main` after merge.
+- Never modify the database schema directly — schema changes only as migration files via **Agent 1** (Database).
+- Never break existing tests; every task ships with tests for the changed layer + E2E for user-visible flows.
+- **i18n**: every new UI string goes into `de/translation.json` AND `en/translation.json` (Playwright runs with `locale: 'de-DE'`).
+- **API routes**: new endpoints use the **`/me/*` canonical** style (`/me/skills`, `/me/documents`, `/me/photo`, `/me/consent`, `/analytics/events`); new paths are added as aliases *in addition* to existing ones, never replacing them. Route names stay aligned across `frontend/src/shared/api/queries.ts` and `backend-php/src/Routes/api.php`.
+- Secrets only in env / `.gitignore` — never in git. Prettier is the canonical PHP formatter (`npm run check:php`).
+- Never commit without explicit user request.
+- All values/strings that reach the UI pass through the PHP API + i18n keys (no hardcoded German in FE components).
+
+---
+
+## Agent 0 - ORCHESTRATOR
+
+Pinned: (model TBD)
+
+Responsibilities:
+
+- Breaking down tasks into agent-sized work units
+- Assigning agents, task prioritization
+- Review coordination, merge decisions
+- Owns the backlog: **`ROADMAP_TASKS.md`** (statuses, sprints, bug tracker) — no parallel task files
+
+Does NOT:
+
+- Write code directly
+- Create database schemas
+- Create or apply migrations
+
+Owns:
+
+- `ROADMAP_TASKS.md` (Backlog / Task Board / Release Plans)
+
+---
+
+## Agent 1 - DATABASE
+
+Pinned: (model TBD)
+
+Responsibilities:
+
+- Schema design, migrations, seeders, query optimization
+
+Tables (ownership):
+
+- `users` + profile extensions (`photo`, `bio`, `keywords`, `title`), `authentification`, `anrede`, `titles`
+- `user_skills`, `documents`, `letter_templates`, `user_consent`, `audit_log`, `analytics_events`
+- `user_oauth` (M-01), `resumes`, `history`, `companies`, `contacts`, `states`
+- **No** `pdf_jobs` (client-side PDF), **no** `job_search` table (deep-links only, ADR-5)
+
+Deliverables (per schema change — always all three, then rollout by Agent 7):
+
+- `db/migrations/NNN_*.sql`
+- `db/schema.sql` (fresh install + CI)
+- `backend-php/tests/schema.sql` (PHPUnit/SQLite)
+- Row in both READMEs (Deployment section)
+- Column/contract notes for consuming agents (`users.keywords` = comma-separated, ≤20 items, lowercase)
+
+---
+
+## Agent 2 - BACKEND
+
+Pinned: (model TBD)
+
+Responsibilities:
+
+- REST APIs, validation (`ValidationService`), authentication/authorization (JWT)
+- Uniform error responses: always JSON `{"success":false,"error":"..."}` + correct status codes
+- Security fundamentals: input validation, ownership checks (loginid from JWT)
+- Review only for analytics endpoints (validation, JWT, consent-check) — Analytics writes them (Agent 5)
+
+APIs (canonical `/me/*`):
+
+- Profile: `GET /me`, `POST /createOrUpdateUser`, `GET /me/titles` + `GET /getAnrede`
+- Skills: `GET /me/skills`, `POST /me/skills`, `DELETE /me/skills/{id}`
+- Photo: `POST /me/photo`, `GET /me/photo`, `DELETE /me/photo`
+- Bio/Keywords: bio via `createOrUpdateUser`, `POST /me/generate-keywords`
+- Documents: `POST /me/documents`, `POST /me/documents/batch`, `GET /me/documents`, `GET /me/documents/{id}`, `DELETE /me/documents/{id}`
+- Consent: `GET /me/consent`, `POST /me/consent`, `POST /me/consent/withdraw`
+- Letter templates: `GET/POST/PUT/DELETE /me/letter-templates`
+- Workflow: **extend existing** `POST /changeResumeStatus` (+ history timeline) — no `/workflow/status`
+- States: `GET /states`
+- (L) Public: `GET /public/profile/{slug}`, `POST /me/publish`; (L) AI: `POST /ai/complete`, `GET /ai/health`
+
+Does NOT:
+
+- Generate PDFs (client-side, ADR-2)
+- Implement analytics write path (Agent 5)
+- Add new top-level routes that replace existing ones
+
+---
+
+## Agent 3 - FRONTEND
+
+Pinned: (model TBD)
+
+Responsibilities:
+
+- React components, UI/UX, state management (react-query + hooks)
+- i18n completeness (de + en) for everything it ships
+
+Global Layout (H-04):
+
+- Sticky Header (base: `PageHeader`)
+- Scroll only in body (no nested `overflow-y-auto`)
+- Sticky Footer (©, `/privacy`, `/impressum`, language)
+
+Features:
+
+- Profile (photo, bio, skills, **title (Dr./Prof.)** via `ProfileForm` select next to Anrede, keywords)
+- Documents (upload single/batch, list, delete, image preview, pdfjs multi-page preview)
+- PDF Portfolio (generate, preview, download, print — client-side)
+- Jobs page (deep-links LinkedIn/XING/StepStone/Indeed/Jobbörse, keywords prefill)
+- Letter templates (editor, `{{…}}` preview, PDF export)
+- Consent banner + settings (localStorage ↔ server sync)
+- Analytics dashboard `/stats` (CSS bars), tracking hook (consent-gated)
+- Themes light/dark/system, responsive 320/375/768/1024+
+
+---
+
+## Agent 4 - JOB SEARCH
+
+Pinned: (model TBD)
+
+Responsibilities:
+
+- Job link templates (deep-links, ADR-5): LinkedIn, XING, StepStone, Indeed, Jobbörse
+- Keywords prefill — **reads** `users.keywords` (generated by Agent 2, format fixed by Agent 1)
+
+Deliverables:
+
+- `frontend/src/shared/jobs/jobLinks.ts` (URL builder, UT-covered)
+- `/jobs` page + `job_link_clicked` tracking event (via Agent 5 pipeline)
+- Mapping of profile keywords → query params
+
+Does NOT:
+
+- Scrape job boards or call their APIs (ToS)
+- Write backend code
+
+---
+
+## Agent 5 - ANALYTICS
+
+Pinned: (model TBD)
+
+Responsibilities:
+
+- Event tracking spec + implementation end-to-end (write path is owned here; Agent 2 only reviews)
+
+Events (consent-gated client **and** server):
+
+- `page_view`, `feature_click`, `document_upload`, `pdf_generate`, `job_link_clicked`
+- `status_change`, `keyword_generate`, `template_export`
+
+Deliverables:
+
+- `POST /analytics/events` (batch ≤ 20; server checks `user_consent.analytics=true`, else 403)
+- `GET /analytics/summary` (aggregates 30/90 days)
+- FE: `shared/analytics/` (`track()` no-op without consent, `usePageView`, flush 10 events / 5 s)
+- `/stats` dashboard (CSS bars, own data only)
+
+---
+
+## Agent 6 - QA & SECURITY
+
+Pinned: (model TBD)
+
+Responsibilities:
+
+- Unit tests (Jest/PHPUnit), E2E tests (Playwright, German labels, `apiPath()`/`gotoPage()`)
+- Security review per feature, validation review
+- SonarQube triage & bugfixing loop (H-25): Blocker → Critical → Major, every fix gets a regression test; New Code quality gate stays green
+
+Security Checklist (per upload/endpoint feature):
+
+- Upload validation (finfo MIME allowlist `jpeg/png/webp/pdf`, 5 MB, random names, BLOB only)
+- SQL injection (prepared statements only)
+- XSS prevention (React escaping, no `dangerouslySetInnerHTML`)
+- JWT handling (HttpOnly cookie, expiry, ownership checks)
+- Input validation (lengths, formats, enums)
+- Consent gate verification (no analytics without consent — client and server)
+
+---
+
+## Agent 7 - DEPLOY
+
+Pinned: (model TBD)
+
+Responsibilities:
+
+- CI pipeline (GitHub Actions: PHP + Jest + SonarQube)
+- Demo deploys: Render (backend-php, Docker), Vercel (frontend), TiDB Cloud (schema)
+- Prod deploy: FTP/Plesk via `.opencode/skills/deploy/deploy-ftp.ps1`
+- **DB migration rollout per environment** (manual: `mysql < db/migrations/NNN_*.sql`) after every DB merge
+- Post-deploy verification: `GET /health` → `{"status":"ok"}`, `GET /db-check` → `success:true`, frontend 200, CORS
+- Release branches (`release/*`) and annotated tags
+
+Does NOT:
+
+- Write application code
+- Change the prod chain (`api.itprofi-4u.de`, `bewerbungs.itprofi-4u.de`, workflows) without explicit approval
+- Commit secrets — creds live in dashboards, `.deploy/ftp.env`, `config/*.json` (gitignored)
+
+Owns:
+
+- `render.yaml`
+- `frontend/vercel.json`
+- `.github/workflows/test.yml`
+- `.deploy/` (gitignored)
+- Migration rollout notes in both READMEs
+
+Hard Rules (from deploy skill):
+
+1. CI green on head before merge; watch CI on `main` after merge.
+2. Secrets never in git — in `render.yaml` only as `sync: false`.
+3. Every DB change ships as: migration + `db/schema.sql` + `backend-php/tests/schema.sql`, then manual apply to demo (TiDB) and prod (Plesk).
+4. After deploy verify `/health` and `/db-check`.
+5. FTP creds only in `.deploy/ftp.env`; SFTP preferred over FTP (plaintext passwords).
+
+---
+
+## TASK MATRIX
+
+| Feature | DB | Backend | Frontend | Jobs | Analytics | QA | Deploy |
+|---|---|---|---|---|---|---|---|
+| GDPR (consent save/withdraw) | X | X | X | | X | X | X |
+| Cookie Banner | | | X | | | X | |
+| Privacy Policy / Impressum | | | X | | | X | |
+| Sonar Analysis & Bugfixing | | X | X | | | X | X |
+| Legacy Cleanup (Node→PHP) | | X | | | | X | X |
+| Performance / Error Handling | | X | X | | | X | |
+| Audit Log | X | X | | | | X | X |
+| Profile (incl. Title) | X | X | X | | | X | X |
+| Photo Upload | X | X | X | | | X | X |
+| Biography | X | X | X | | | X | X |
+| Skills | X | X | X | | | X | X |
+| Keywords | X | X | X | X | | X | X |
+| Documents | X | X | X | | | X | X |
+| PDF Portfolio (client) | | | X | | | X | |
+| Job Search (deep-links) | | | X | X | | X | |
+| Job Workflow (changeResumeStatus) | X | X | X | | | X | X |
+| Letter Templates | X | X | X | | | X | X |
+| Analytics Events | X | | X | | X | X | X |
+| Analytics Dashboard | | | X | | X | X | |
+| Responsive Layout | | | X | | | X | |
+| Font Awesome | | | X | | | X | |
+| Dark / Light Theme | | | X | | | X | |
+| Social Login (Google/Microsoft) | X | X | X | | | X | X |
+| Public Profile / PDF | X | X | X | | | X | X |
+| Accessibility (WCAG) | | | X | | | X | |
+| Full Redesign (UI Kit/UX) | | | X | | | X | |
+| AI (adapter + features) | | X | X | | | X | X |
+
+Rule: **Deploy X** wherever DB X (manual migration rollout) or CI/env changes are involved.
+
+---
+
+## Definition of Done (every task)
+
+- [ ] Build passes (`npx tsc -p frontend --noEmit`, `npx eslint .` = 0 errors)
+- [ ] Tests pass (`npm run test:all`, `cd backend-php && composer test`, `npm run test:e2e`)
+- [ ] i18n: new strings in **both** `de/translation.json` and `en/translation.json`
+- [ ] Documentation updated (both READMEs: Features + Deployment/migration + env vars)
+- [ ] Code review (PR, CI green before and after merge)
+- [ ] DB change? → migration + `db/schema.sql` + `backend-php/tests/schema.sql` together; Agent 7 rolls out to demo+prod and verifies `/health` + `/db-check`
