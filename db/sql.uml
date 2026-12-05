@@ -71,7 +71,17 @@ class History {
     +stateid : INT {FK}
 }
 
+class User_consent {
+    +loginid : INT {PK, FK}
+    +necessary : BOOLEAN
+    +analytics : BOOLEAN
+    +decided_at : TIMESTAMP
+    +withdrawn_at : TIMESTAMP
+    +version : INT
+}
+
 Users "1" --> "1" Authentification : loginid
+User_consent "0..*" --> "1" Authentification : loginid
 Users "1" --> "0..*" Companies : ref
 Users "1" --> "0..*" Contacts : ref
 Users "1" --> "0..*" Resumes : userid

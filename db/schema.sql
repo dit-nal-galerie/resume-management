@@ -116,6 +116,19 @@ CREATE TABLE history (
     FOREIGN KEY (stateid) REFERENCES states(stateid)
 );
 
+-- Таблица Einwilligungen (Cookie-Consent, S-03 / ADR-10)
+-- Eine Zeile je Nutzer; withdrawn_at = NULL bedeutet "Einwilligung aktiv".
+CREATE TABLE user_consent (
+    loginid INT NOT NULL, -- PK = authentification.id (loginid aus JWT)
+    necessary TINYINT(1) NOT NULL DEFAULT 1, -- Notwendige Cookies - immer TRUE
+    analytics TINYINT(1) NOT NULL DEFAULT 0, -- Analyse nur mit Einwilligung
+    decided_at TIMESTAMP NULL DEFAULT NULL, -- Zeitpunkt der letzten Entscheidung
+    withdrawn_at TIMESTAMP NULL DEFAULT NULL, -- Zeitpunkt des Widerrufs (NULL = aktiv)
+    version INT NOT NULL DEFAULT 1, -- Schema-Version (consent.v1)
+    PRIMARY KEY (loginid),
+    FOREIGN KEY (loginid) REFERENCES authentification (id) ON DELETE CASCADE
+);
+
 INSERT INTO anrede (id, text) VALUES
 (0, ''),
 (1, 'backend.db.salutation.mr'),

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Dialog } from '@headlessui/react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 interface AboutModalProps {
@@ -51,6 +52,24 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
               <li key={i}>{item}</li>
             ))}
           </ul>
+
+          {/* Rechtliche Seiten (S-02): immer erreichbar, auch ohne Login */}
+          <div className="mt-6 flex items-center gap-4 border-t border-gray-200 pt-4">
+            <Link
+              to="/privacy"
+              onClick={onClose}
+              className="text-sm text-blue-600 underline hover:text-blue-800"
+            >
+              {t('common.privacy')}
+            </Link>
+            <Link
+              to="/impressum"
+              onClick={onClose}
+              className="text-sm text-blue-600 underline hover:text-blue-800"
+            >
+              {t('common.impressum')}
+            </Link>
+          </div>
 
           <div className="mt-6 text-right">
             <button

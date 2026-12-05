@@ -15,6 +15,20 @@ const resources = {
   },
 };
 
+// Nur "de" und "en" sind erlaubt; alles andere faellt auf Englisch zurueck
+// (Regression: "Beim ersten Laden wird die Seite als Englisch erkannt").
+const supportedLngs = ['de', 'en'];
+
+// <html lang> mit der aktiven Sprache synchron halten (WCAG 3.1.1) — der
+// statische Wert aus index.html wird beim Init und bei jedem Wechsel ueberschrieben.
+const syncDocumentLang = (lng: string) => {
+  if (typeof document !== 'undefined' && lng) {
+    document.documentElement.lang = lng;
+  }
+};
+
+i18n.on('languageChanged', syncDocumentLang);
+
 i18n
   // detect user language
   .use(LanguageDetector)
@@ -23,7 +37,8 @@ i18n
   // init i18next
   .init({
     resources,
-    fallbackLng: 'de',
+    supportedLngs,
+    fallbackLng: 'en',
     debug: process.env.NODE_ENV === 'development',
     interpolation: {
       escapeValue: false, // not needed for react as it escapes by default
@@ -33,5 +48,9 @@ i18n
       caches: ['localStorage'],
     },
   });
+
+// Initiales <html lang>-Attribut (languageChanged deckt auch den Init ab,
+// dieser Aufruf sichert den Startzustand ab).
+syncDocumentLang(i18n.language);
 
 export default i18n;

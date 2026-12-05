@@ -407,3 +407,86 @@ export async function getContacts(params: {
 
   return parseJsonResponse<Contact[]>(res, 'getContacts');
 }
+
+// ==================== Consent (S-03, ADR-10) ====================
+
+/** Einwilligung, wie sie der Server in user_consent speichert. */
+export interface ServerConsent {
+  necessary: boolean;
+  analytics: boolean;
+  decidedAt: string | null;
+  withdrawnAt: string | null;
+  version: number;
+}
+
+/** Ergebnis von GET /me/consent: auth=false bedeutet "nicht eingeloggt". */
+export type MeConsentResult = { auth: false } | { auth: true; consent: ServerConsent | null };
+
+async function readConsentResponse(res: Response, ctx: string): Promise<ServerConsent | null> {
+  const data = await parseJsonResponse<{
+    success: boolean;
+    consent: ServerConsent | null;
+    error?: string;
+  }>(res, ctx);
+
+  if (!data.success) {
+    throw new Error(data.error ?? 'api.error.server');
+  }
+
+  return data.consent;
+}
+
+/**
+ * GET /me/consent – 401 wird als "nicht eingeloggt" gemeldet (kein Fehler),
+ * damit der Sync lokale Entscheidungen anonymer Nutzer unangetastet lässt.
+ */
+export async function getMeConsent(): Promise<MeConsentResult> {
+  const res = await fetch(`${API_URL}/me/consent`, {
+    method: 'GET',
+    credentials: 'include',
+  });
+
+  if (res.status === 401) {
+    return { auth: false };
+  }
+
+  if (!res.ok) {
+    throw new Error('api.error.server');
+  }
+
+  return { auth: true, consent: await readConsentResponse(res, 'getMeConsent') };
+}
+
+/** POST /me/consent – speichert die Entscheidung (necessary immer true). */
+export async function saveMeConsent(
+  analytics: boolean,
+  version: number
+): Promise<ServerConsent | null> {
+  const res = await fetch(`${API_URL}/me/consent`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ analytics, version }),
+  });
+
+  if (!res.ok) {
+    throw new Error('api.error.server');
+  }
+
+  return readConsentResponse(res, 'saveMeConsent');
+}
+
+/** POST /me/consent/withdraw – Widerruf; die Historie bleibt auf dem Server. */
+export async function withdrawMeConsent(): Promise<ServerConsent | null> {
+  const res = await fetch(`${API_URL}/me/consent/withdraw`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+  });
+
+  if (!res.ok) {
+    throw new Error('api.error.server');
+  }
+
+  return readConsentResponse(res, 'withdrawMeConsent');
+}

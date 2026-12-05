@@ -44,10 +44,7 @@ class DBSslOptionsTest extends TestCase
     $options = DB::sslOptions();
 
     $this->assertArrayHasKey(PDO::MYSQL_ATTR_SSL_CA, $options);
-    $this->assertSame(
-      '/etc/ssl/certs/isrgrootx1.pem',
-      $options[PDO::MYSQL_ATTR_SSL_CA],
-    );
+    $this->assertSame('/etc/ssl/certs/isrgrootx1.pem', $options[PDO::MYSQL_ATTR_SSL_CA]);
   }
 
   private function setCa(?string $value): void
