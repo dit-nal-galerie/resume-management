@@ -7,6 +7,7 @@ import { FormField } from '../ui/FormField';
 import i18n from '../../utils/i18n/i18n';
 import PageHeader from '../ui/PageHeader';
 import { getUserAnredeAndName, login } from '../../shared/api/queries';
+import { useConsent } from '../../shared/consent/ConsentContext';
 import { PageId } from '../ui/PageId';
 import { User } from '../../../../interfaces';
 
@@ -18,6 +19,7 @@ const Login: React.FC = () => {
   const [errors, setErrors] = useState<{ loginname?: string; password?: string }>({});
   const navigate = useNavigate();
   const loginInputRef = useRef<HTMLInputElement>(null);
+  const { syncWithServer } = useConsent();
 
   useEffect(() => {
     getUserAnredeAndName()
@@ -55,6 +57,8 @@ const Login: React.FC = () => {
 
       if (userData) {
         console.log('Login response:', JSON.stringify(userData));
+        // S-03: localStorage <-> Server abgleichen, sobald jemand angemeldet ist.
+        void syncWithServer();
         goToResume();
       } else {
         setServerError(t('login.invalidCredentials'));

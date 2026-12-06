@@ -49,6 +49,17 @@ A web-based system that helps users keep track of their job applications. Every 
 - Use of `t('key')` for all texts
 - Language selection via dropdown planned
 
+### 🍪 Consent & Legal
+
+- Cookie banner on first visit ("Accept all" / "Necessary only" / "Settings")
+- Consent is only stored (localStorage `consent.v1`), necessary cookies always active;
+  the actual analytics events follow with the analytics dashboard `/stats` (backlog L-15/L-16)
+- Public privacy policy at `/privacy` and imprint at `/impressum`
+- Links in the "About" dialog – both legal pages reachable without login, texts are placeholders in `de` + `en`
+- Server-side consent for logged-in users (table `user_consent`): synced with localStorage on
+  start and after login; withdrawal comes with `/stats` (L-16) (history stays on the server,
+  the cookie banner is shown again)
+
 ## 📂 Project Structure (excerpt)
 
 ```
@@ -121,6 +132,9 @@ const Component = () => {
   (Docker, `backend-php/Dockerfile`, health check `/health`)
 - **Database (demo):** TiDB Cloud Starter (free, Frankfurt, TLS), schema from `db/schema.sql`
   (fresh installs/CI = `db/schema.sql`, updates = `db/migrations/NNN_*.sql`)
+- **Migrations:** apply `db/migrations/001_user_consent.sql` (S-03, table `user_consent`) manually:
+  `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/001_user_consent.sql`,
+  then verify `/health` and `/db-check`
 - **Production:** `api.itprofi-4u.de` runs separately and will be connected later
 
 **Local development:**

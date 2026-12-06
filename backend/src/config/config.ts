@@ -14,13 +14,16 @@ interface Config {
 // Функция для загрузки конфигурации
 function resolveEnvPath(env: string): string {
   let dir = __dirname;
+
   // eslint-disable-next-line no-constant-condition
   while (true) {
     const candidate = path.join(dir, `${env}.json`);
+
     if (fs.existsSync(candidate)) {
       return candidate;
     }
     const parent = path.dirname(dir);
+
     if (parent === dir) {
       return path.join(dir, `${env}.json`);
     }

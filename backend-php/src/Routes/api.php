@@ -10,6 +10,7 @@ use App\Controllers\PasswordResetController;
 use App\Controllers\CompanyController;
 use App\Controllers\ContactController;
 use App\Controllers\HistoryController;
+use App\Controllers\ConsentController;
 use App\Config\ConfigLoader;
 use App\Config\DB;
 
@@ -82,6 +83,13 @@ return function (App $app) {
   //
   $app->get('/getStates', [ResumeController::class, 'getStates']);
   $app->get('/states', [ResumeController::class, 'getStates']); // Alias
+
+  //
+  // 8. Consent / Einwilligung (S-03, ADR-10)
+  //
+  $app->get('/me/consent', [ConsentController::class, 'getConsent']);
+  $app->post('/me/consent', [ConsentController::class, 'saveConsent']);
+  $app->post('/me/consent/withdraw', [ConsentController::class, 'withdrawConsent']);
 
   //
   // 9. DB-Check (Diagnose)
