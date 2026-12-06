@@ -20,12 +20,14 @@
 ## Текущее состояние (анализ)
 
 - **FE**: React 18 + TS + Vite + Tailwind, i18n de/en, react-query, headlessui + heroicons.
-  Маршруты: `/login`, `/profile`, `/resumes`, `/resume/:resumeId`, `/changeaccess`, `/restore`, `/reset-password`.
-  `PageHeader` уже `sticky top-0`. Footer, Layout, consent, аналитика, PDF, загрузка файлов, темы — **нет**.
+  Маршруты: `/login`, `/profile`, `/resumes`, `/resume/:resumeId`, `/changeaccess`, `/restore`, `/reset-password`,
+  `/privacy`, `/impressum`. Consent-Banner + ConsentContext (S-01) + Rechtsseiten (S-02) sind da.
+  Footer, Layout, **Аналитика (нет — L-15/L-16)**, PDF, загрузка файлов, темы — **нет**.
 - **BE (Slim 4, единственный BE)**: JWT-cookie auth (`AuthService::getUserIdFromToken`),
-  users/resumes/companies/contacts/history/password-reset/states. Upload, публичных маршрутов, AI, аналитики — **нет**.
+  users/resumes/companies/contacts/history/password-reset/states, consent (`/me/consent`, S-03).
+  Upload, публичных маршрутов, AI, аналитики — **нет**.
   Node-`backend/` (22 маршрута, все покрыты PHP) — удалить в S-09.
-- **DB**: 9 таблиц (`db/schema.sql`); **`db/migrations/` пуст → первая миграция = `001`**.
+- **DB**: 10 таблиц (`db/schema.sql`); миграции нумеруются с `001` — применена `001_user_consent`.
 - **Тесты**: Jest (FE), PHPUnit (PHP, SQLite in-memory), Playwright E2E, CI `test.yml`.
 - **Деплой**: Render (backend-php, Docker), Vercel (frontend), TiDB Cloud (demo), Plesk/FTP (prod) — skill `deploy`.
 
@@ -69,7 +71,7 @@
 | 005 | `user_skills.sql` | H-09 |
 | 006 | `documents.sql` | H-11 |
 | 007 | `letter_templates.sql` | H-19 |
-| 008 | `analytics_events.sql` | H-22 |
+| 008 | `analytics_events.sql` | L-15 |
 | 009 | `states_extension.sql` | H-18 |
 | 010 | `user_oauth.sql` | M-01/M-02 |
 | 011 | `users_public_social.sql` (public_slug, is_public, linkedin, xing) | L-01/L-03 |
@@ -87,7 +89,7 @@
 - [x] `frontend/src/components/common/ConsentBanner.tsx`: «Alle akzeptieren» / «Nur notwendige» / «Einstellungen» (модалка с переключателями, necessary всегда true).
 - [x] Хук/Context `useConsent()`: localStorage `consent.v1` `{necessary, analytics, ts, version}`.
 - [x] i18n de+en; UT (рендер, сохранение, повторный показ); E2E `consent.spec.ts` (баннер → клик → reload не появляется).
-- **Критерии**: до клика ни одно событие аналитики не уходит (S-04).
+- **Критерии**: до клика ни одно событие аналитики не уходит (Gate — **L-15**).
 - **Готово (2026-12-05)**: `shared/consent/{consent.ts,ConsentContext.tsx}`, монтирование в `App.tsx`, UT 13, E2E 4 (всего 11 зелёные); `support.ts`: `gotoPage` сеет consent, `gotoPageFresh` для consent-тестов.
 
 #### S-02 · Privacy Policy + Impressum — FE · ~1.5 дн. `[x]`
@@ -99,20 +101,24 @@
 #### S-03 · Сохранение и отзыв согласия — BE, DB, FE, UT, E2E · ~2.5 дн. `[x]`
 - [x] Миграция `001_user_consent` (`loginid FK, necessary, analytics, decided_at, withdrawn_at, version`).
 - [x] `GET /me/consent`, `POST /me/consent`, `POST /me/consent/withdraw` → `ConsentController` → `ConsentService`.
-- [x] FE: синхронизация localStorage ↔ сервер при логине; секция «Einwilligung» в профиле с «Widerrufen».
-- [x] UT: save/withdraw/повтор, только свои; E2E: логин → отозвать → баннер снова виден.
-- **Критерии**: отзыв мгновенно блокирует аналитику, история сохраняется.
+- [x] FE: синхронизация localStorage ↔ сервер при логине (`ConsentProvider.syncWithServer()`); API-функции `getMeConsent/saveMeConsent/withdrawMeConsent`.
+- [x] UT: save/withdraw/повтор, только свои; E2E: sync-Фоллы (server > local, upload nach Login, Server-Widerruf).
+- **Критерии**: серверное согласие синхронизируется с localStorage, история при отзыве сохраняется.
+- **Перенесено (2026-12-05)**: UI-секция «Einwilligung / Widerrufen» (`ConsentSection`) — аналитики ещё нет,
+  поэтому кнопка убрана из `/profile` и лежит в `frontend/src/components/analytics/ConsentSection.tsx`;
+  возврат — с Analytics-Dashboard `/stats` (**L-16**), см. также **L-15** (серверный consent-gate).
+- **Перенесено (2026-12-06)**: S-04 (Gate аналитики) вынесен из фазы 1 → **L-15** (фаза 4), т.к. аналитики пока нет.
 - **Готово (2026-12-05)**: `db/migrations/001_user_consent.sql` + `db/schema.sql` + `backend-php/tests/schema.sql`
   (SQLite-DDL загружается тестом из файла); `ConsentService` (portables Upsert, без `ON DUPLICATE KEY`),
   ошибки 401/400; FE: `getMeConsent/saveMeConsent/withdrawMeConsent` в `queries.ts`,
   `ConsentProvider.syncWithServer()` (сервер → localStorage, локальное → сервер, 401 = аноним),
-  `withdraw()` очищает локально и шлёт на сервер; `ConsentSection` в `Profile`, вызов `syncWithServer()`
+  `withdraw()` очищает локально и шлёт на сервер; `ConsentSection` (UI → `components/analytics/`, возврат на `/stats` с L-16), вызов `syncWithServer()`
   после логина; i18n `consent.*` + `backend.error.validation.invalidConsent` de+en;
   PHPUnit 10 (+ RoutesSmoke), Jest 10 (+10 UT), E2E `consent-sync.spec.ts` 4; UML обновлён.
 
-#### S-04 · Блокировка аналитики до согласия — FE · ~1 дн. `[ ]`
-- [ ] `shared/analytics/`: `track(event, payload)` = no-op без `consent.analytics === true`; хук `usePageView()` как точка расширения для H-22; при withdraw — очистка очереди.
-- [ ] UT: no-op до согласия, отправка после, очистка при отзыве.
+#### S-04 · Блокировка аналитики до согласия — FE · ~1 дн. `[ ]` → **перенесён в L-15** (фаза 4)
+> **Перенесено (2026-12-06)**: аналитики в приложении ещё нет, поэтому Gate живёт вместе с ней —
+> см. **L-15** в начале фазы 4. Спринт 1 = только Cookie-S-Einwilligung (S-01…S-03).
 
 ### 1.2 Техническая стабилизация
 
@@ -242,17 +248,11 @@
 
 #### H-21 · Экспорт письма в PDF — FE, E2E · ~1.5 дн. `[ ]` — общий `generateTextPdf.ts` поверх конвейера H-14, «Als PDF»/«Drucken».
 
-### 2.8 Аналитика (Endpoint пишет Analytics полностью)
+### 2.8 Аналитика
 
-#### H-22 · Посещаемость страниц — DB, FE, Analytics, UT · ~2 дн. `[ ]`
-- [ ] Миграция `008_analytics_events` (`loginid NULL, session_hash, event, path, meta, created_at`, индексы `(event, created_at)`, `(loginid)`).
-- [ ] `POST /analytics/events` (пишет **Agent 5**): батч ≤20, **серверная** проверка `user_consent.analytics=true` (вторая линия обороны); без consent → 403.
-- [ ] FE: `usePageView()` из S-04 — flush по 10 событий / 5 сек.
-- [ ] UT: consent-gate, батч-валидация, flush-логика.
-
-#### H-23 · Использование функций — FE · ~1 дн. `[ ]` — `track('feature_used')` в PDF, экспорт письма, загрузка документа, смена статуса, клик по вакансии, генерация keywords (reuse S-04 gate).
-
-#### H-24 · Статистика PDF и откликов — Analytics, FE, UT · ~2.5 дн. `[ ]` — `GET /analytics/summary` (30/90 дней), `/stats` с CSS-барами, только свои данные, пустое состояние; E2E под consent.
+> **Перенесено (2026-12-06) в фазу 4**: аналитики в продукте пока нет, поэтому новые задачи
+> **L-15** (page views + gate) и **L-16** (дашборд `/stats` + Widerruf) стоят в начале фазы 4
+> как новый функционал. Бывшие H-22/H-23/H-24 см. там же.
 
 ---
 
@@ -277,7 +277,27 @@
 
 ---
 
-## Фаза 4 — Низкий приоритет (~33.5 дней)
+## Фаза 4 — Низкий приоритет (~38 дней)
+
+### 4.0 Аналитика (новый функционал; перенесено сюда 2026-12-06)
+
+> В продукте аналитики **пока нет** — реализовано только Cookie-S-Einwilligung (S-01…S-03).
+> Задачи идут первыми в фазе 4, потому что остальной Low-Priority-Backlog их не блокирует.
+
+#### L-15 · Аналитика вызовов страниц (page views) — DB, FE, BE, UT · ~3 дн. `[ ]`
+- [ ] **Gate (бывш. S-04)**: `shared/analytics/` — `track(event, payload)` = no-op без `consent.analytics === true`;
+  хук `usePageView()`; flush-очередь по 10 событий / 5 с; при `withdraw()` — очистка очереди.
+- [ ] Миграция `008_analytics_events` (`loginid NULL, session_hash, event, path, meta, created_at`, индексы `(event, created_at)`, `(loginid)`) — **№008 сохранить**.
+- [ ] `POST /analytics/events` (пишет **Agent 5**): батч ≤20, **серверная** проверка `user_consent.analytics=true` (вторая линия обороны); без consent → 403.
+- [ ] FE: `track('page_view')` на смену маршрута (`usePageView`); события `feature_used` для PDF, экспорт письма, загрузка документа, смена статуса, клик по вакансии, генерация keywords (бывш. H-23).
+- [ ] i18n de+en, UT: no-op до согласия / отправка после / очистка при отзыве, consent-gate, батч-валидация, flush.
+- **Критерии**: без согласия ни одно событие не уходит (клиент и сервер); согласие = S-01…S-03.
+
+#### L-16 · Дашборд `/stats` + Widerruf der Einwilligung — Analytics, FE, UT, E2E · ~3 дн. `[ ]`
+- [ ] `GET /analytics/summary` (30/90 дней), `/stats` с CSS-барами (ADR-3), только свои данные, пустое состояние.
+- [ ] **Змонтировать `frontend/src/components/analytics/ConsentSection.tsx`** (лежит там с S-03, в `/profile` не входит): статус согласия + «Widerrufen» → `withdraw()` (local + `POST /me/consent/withdraw`), баннер появляется снова.
+- [ ] E2E: под согласие — `/stats` показывает данные; Widerruf → баннер + Events stoppen.
+- **Критерии**: пользователь видит статистику и может отозвать согласие в одном месте.
 
 #### L-01 · Публичный профиль — DB, BE, FE, UT, E2E · ~4 дн. `[ ]`
 - [ ] Миграция `011`: `public_slug UNIQUE NULL`, `is_public`, `linkedin_url`, `xing_url`.
@@ -310,7 +330,7 @@
 ## Зависимости
 
 ```
-S-01 ─┬─ S-03 ─ S-04 ──────────────┬─ H-22 ─ H-23 ─ H-24
+S-01 ─┬─ S-03 (Einwilligung) ────────┬─ L-15 (Gate + PageViews) ─ L-16 (/stats + Widerruf)
 S-02 ─┴─ (ссылки → футер H-04)      │
 S-05, S-08 — независимо; S-06 раньше всех FE-задач
 S-07 ──┬─ H-07 (фото)               │
@@ -326,6 +346,7 @@ H-19 ─┬─ H-20 ─ H-21 (конвейер H-14)
 H-18 — расширение changeResumeStatus, параллельно H-17
 H-25 — после S-05/S-06, параллельно остальным фазы 2
 M-01 ─ M-02 · M-03 ─ M-04 (после H-02)
+L-15 ─ L-16 — аналитика, зависит только от S-03 (параллельно L-01…L-14)
 L-04…L-08 — после H-05, параллельно M-*
 L-11 ─┬─ L-12 (H-19+H-21) · L-13 (H-17) · L-14 (H-10)
 ```
@@ -334,7 +355,7 @@ L-11 ─┬─ L-12 (H-19+H-21) · L-13 (H-17) · L-14 (H-10)
 
 | # | Задачи | Результат |
 |---|---|---|
-| 1 | S-01, S-02, S-03, S-04 | GDPR-база: баннер, юр. страницы, согласие, gate аналитики |
+| 1 | S-01, S-02, S-03 | GDPR-база: баннер, юр. страницы, Cookie-S-Einwilligung (S-04 → L-15) |
 | 2 | S-05, S-06 | Производительность + единые ошибки |
 | 3 | S-07, S-08, H-25 | Upload-Sicherheit + Audit-Log + SonarQube-Baseline & Bugfixing |
 | 4 | S-09 + H-01, H-02, H-03 | PHP-only + иконки, токены, читаемость |
@@ -344,10 +365,10 @@ L-11 ─┬─ L-12 (H-19+H-21) · L-13 (H-17) · L-14 (H-10)
 | 8 | H-14, H-15, H-16 | PDF-портфолио (клиент) |
 | 9 | H-17, H-18 | Поиск вакансий + workflow откликов |
 | 10 | H-19, H-20, H-21 | Шаблоны писем |
-| 11 | H-22, H-23, H-24 | Аналитика |
-| 12 | M-01, M-02 | Google + Microsoft вход |
-| 13 | M-03, M-04 | Темы (light/dark/system) |
-| 14 | M-05…M-08 | Частичный редизайн + мобильная версия |
+| 11 | M-01, M-02 | Google + Microsoft вход |
+| 12 | M-03, M-04 | Темы (light/dark/system) |
+| 13 | M-05…M-08 | Частичный редизайн + мобильная версия |
+| 14 | L-15, L-16 | **Аналитика** (page views + `/stats`, новый функционал) |
 | 15 | L-01, L-02, L-03 | Публичный профиль/PDF/соцсети |
 | 16 | L-04…L-08 | Accessibility WCAG AA |
 | 17 | L-09, L-10 | Полный редизайн |
@@ -387,11 +408,11 @@ npm run test:e2e                    # Playwright
 
 | Фаза | Задач | Оценка (дни) |
 |---|---|---|
-| 1 — Стабилизация | 9 (S-01…S-09) | ~18.5 |
-| 2 — Высокий приоритет | 25 (H-01…H-26, без H-06) | ~53 |
+| 1 — Стабилизация | 8 (S-01…S-09, без S-04 → L-15) | ~17.5 |
+| 2 — Высокий приоритет | 22 (H-01…H-26, без H-06, H-22…H-24 → L-15/L-16) | ~47.5 |
 | 3 — Средний приоритет | 8 (M-01…M-08) | ~16 |
-| 4 — Низкий приоритет | 14 (L-01…L-14) | ~33.5 |
-| **Итого** | **56 задач** | **~121 чел.-день** |
+| 4 — Низкий приоритет | 16 (L-01…L-16, аналитика L-15/L-16 в начале) | ~39.5 |
+| **Итого** | **54 задачи** | **~120.5 чел.-день** |
 
 **Оценка в токенах (PHP-only)**: итоговый дифф ~0.5–0.7M, расход агента ~9.5–15M
 (фазы 1–3 ≈ 8–12M ≈ 42 задачи). Оценки грубые (±50%) — пересматривать после каждого спринта.

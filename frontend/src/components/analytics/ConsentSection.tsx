@@ -1,7 +1,12 @@
-// src/components/profile/ConsentSection.tsx
-// S-03: Einwilligungs-Status im Profil mit "Widerrufen".
+// src/components/analytics/ConsentSection.tsx
+// S-03: Einwilligungs-Status mit "Widerrufen".
 // Der Widerruf wird zuerst lokal ausgeführt (Banner erscheint erneut) und
 // dann auf dem Server historisiert (user_consent.withdrawn_at).
+//
+// Hinweis (Sprint-1-Anpassung): Die Sektion ist bewusst NOCH NICHT eingebunden –
+// die Analyse selbst gibt es erst mit L-15/L-16 (/stats). Bis dahin bleibt der
+// Widerruf Backend-/Context-seitig verfügbar (UT decken das ab); das UI kommt
+// mit dem Analytics-Dashboard unter /stats (L-16) an dieser Stelle zurück.
 
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';

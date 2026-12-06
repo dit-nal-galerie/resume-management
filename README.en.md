@@ -52,11 +52,12 @@ A web-based system that helps users keep track of their job applications. Every 
 ### 🍪 Consent & Legal
 
 - Cookie banner on first visit ("Accept all" / "Necessary only" / "Settings")
-- Analytics only with explicit consent (localStorage `consent.v1`), necessary cookies always active
+- Consent is only stored (localStorage `consent.v1`), necessary cookies always active;
+  the actual analytics events follow with the analytics dashboard `/stats` (backlog L-15/L-16)
 - Public privacy policy at `/privacy` and imprint at `/impressum`
 - Links in the "About" dialog – both legal pages reachable without login, texts are placeholders in `de` + `en`
 - Server-side consent for logged-in users (table `user_consent`): synced with localStorage on
-  start and after login, withdrawable in the profile at `/profile` (history stays on the server,
+  start and after login; withdrawal comes with `/stats` (L-16) (history stays on the server,
   the cookie banner is shown again)
 
 ## 📂 Project Structure (excerpt)

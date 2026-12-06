@@ -52,7 +52,9 @@ test.describe('Einwilligung: Sync & Widerruf (S-03)', () => {
     });
 
     await expect(page.getByTestId('consent-banner')).toBeHidden();
-    await expect(page.getByTestId('consent-status')).toHaveText(/Analyse-Cookies sind erlaubt/);
+    // Status-Anzeige (ConsentSection) liegt erst mit L-16 unter /stats –
+    // hier zählt nur, dass der Serverstand den localStorage gewinnt.
+    await expect(page.getByTestId('consent-section')).toHaveCount(0);
   });
 
   test('Nach dem Login wird die lokale Entscheidung hochgeladen', async ({ page }) => {
@@ -123,9 +125,7 @@ test.describe('Einwilligung: Sync & Widerruf (S-03)', () => {
     await expect(page.getByTestId('consent-banner')).toBeHidden();
   });
 
-  test('Widerruf im Profil zeigt das Cookie-Banner erneut', async ({ page }) => {
-    let withdrawCalls = 0;
-
+  test('Profil zeigt keine Einwilligungs-Sektion (kommt mit /stats, L-16)', async ({ page }) => {
     await page.route(apiPath('/meanrede'), unauthorized);
     await page.route(apiPath('/me'), (route) =>
       route.fulfill({
@@ -146,35 +146,18 @@ test.describe('Einwilligung: Sync & Widerruf (S-03)', () => {
         body: JSON.stringify({ success: true, consent: consentActive }),
       })
     );
-    await page.route(apiPath('/me/consent/withdraw'), (route) => {
-      withdrawCalls += 1;
-
-      return route.fulfill({
-        status: 200,
-        body: JSON.stringify({
-          success: true,
-          consent: {
-            ...consentActive,
-            analytics: false,
-            withdrawnAt: '2026-12-05 12:00:00',
-          },
-        }),
-      });
-    });
 
     await gotoPage(page, '/profile');
 
-    await expect(page.getByTestId('consent-withdraw')).toBeVisible();
-    await page.getByTestId('consent-withdraw').click();
+    // Widerruf-UI liegt bis zum Analytics-Dashboard (L-16) NICHT im Profil.
+    await expect(page.getByTestId('consent-section')).toHaveCount(0);
+    await expect(page.getByTestId('consent-withdraw')).toHaveCount(0);
+    // Sync greift trotzdem: Serverentscheidung steht im localStorage
+    await page.waitForFunction(() => {
+      const raw = window.localStorage.getItem('consent.v1');
 
-    await expect(page.getByTestId('consent-withdraw-success')).toBeVisible();
-    await expect(page.getByTestId('consent-banner')).toBeVisible();
-    expect(withdrawCalls).toBe(1);
-
-    // Lokal ist die Einwilligung gelöscht
-    const stored = await page.evaluate(() => window.localStorage.getItem('consent.v1'));
-
-    expect(stored).toBeNull();
+      return raw !== null && JSON.parse(raw).analytics === true;
+    });
   });
 
   test('Widerruf auf dem Server -> Banner auch nach dem Neuladen', async ({ page }) => {

@@ -51,11 +51,12 @@ Ein webbasiertes System, das Benutzern hilft, den Überblick über ihre Bewerbun
 ### 🍪 Einwilligung & Rechtliches
 
 * Cookie-Banner beim ersten Besuch („Alle akzeptieren" / „Nur notwendige" / „Einstellungen")
-* Analyse nur nach ausdrücklicher Einwilligung (localStorage `consent.v1`), notwendige Cookies immer aktiv
+* Einwilligung wird nur gespeichert (localStorage `consent.v1`), notwendige Cookies immer aktiv;
+  die Analyse-Events selbst folgen mit dem Analytics-Dashboard `/stats` (Backlog L-15/L-16)
 * Öffentliche Datenschutzerklärung unter `/privacy` und Impressum unter `/impressum`
 * Links im „Über"-Dialog – beide Rechtsseiten ohne Login erreichbar, Texte platzhalterbasiert in `de` + `en`
 * Serverseitige Einwilligung für Angemeldete (Tabelle `user_consent`): Abgleich mit dem
-  localStorage beim Start und nach dem Login, Widerruf im Profil unter `/profile`
+  localStorage beim Start und nach dem Login; Widerruf folgt mit `/stats` (L-16)
   (Historie bleibt auf dem Server, Banner erscheint erneut)
 
 ## 📂 Projektstruktur (Auszug)

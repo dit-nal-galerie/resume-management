@@ -3,7 +3,6 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 import ProfileForm from './ProfileForm';
-import ConsentSection from './ConsentSection';
 import { getAnrede, getUserProfile, updateUserData } from '../../shared/api/queries';
 import LoginForm from '../login/LoginForm';
 import PageHeader from '../ui/PageHeader';
@@ -204,9 +203,6 @@ const Profile = () => {
             </button>
           </div>
         </form>
-
-        {/* Einwilligung verwalten (S-03): Status + Widerruf */}
-        <ConsentSection />
       </div>
     </div>
   );

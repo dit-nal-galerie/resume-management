@@ -1,5 +1,5 @@
-// src/components/profile/__tests__/ConsentSection.test.tsx
-// S-03: Einwilligungs-Status im Profil + Widerruf.
+// src/components/analytics/__tests__/ConsentSection.test.tsx
+// S-03: Einwilligungs-Status + Widerruf (kommt mit L-16 unter /stats).
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
