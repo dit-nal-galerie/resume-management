@@ -28,6 +28,7 @@ Monorepo: `frontend/` + `backend-php/` + `db/` + `interfaces/`.
 - Secrets only in env / `.gitignore` — never in git. Prettier is the canonical PHP formatter (`npm run check:php`).
 - Never commit without explicit user request.
 - All values/strings that reach the UI pass through the PHP API + i18n keys (no hardcoded German in FE components).
+- **SRP (Single Responsibility Principle)**: every module, class, service and React component has exactly one reason to change. Keep controllers thin, one concern per service (e.g. `FileStorageService` ≠ `UploadQuotaService`), presentation separate from data logic in components/hooks. If a unit grows beyond one responsibility — split it in the same PR; reviewers check this.
 
 ---
 
