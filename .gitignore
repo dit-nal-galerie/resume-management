@@ -38,3 +38,6 @@ yarn-error.log*
 
 # php-cs-fixer cache
 .php-cs-fixer.cache
+
+# lokale Tools (nicht Teil des Produkts)
+task-manager/

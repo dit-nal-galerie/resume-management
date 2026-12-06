@@ -119,6 +119,7 @@ npm run test:e2e                  # Playwright (starts Vite itself)
 
 Hard rules:
 
+- **SRP (Single Responsibility Principle)** - one reason to change per module/class/component: thin controllers, one concern per service, presentation separated from data logic. Split units that outgrow a single responsibility in the same PR.
 - No secrets in git (`.env`, DB/Mail creds, `JWT_SECRET` -> dashboards / `.gitignore`).
 - Prettier is the canonical formatter for PHP (`lint:php` = `prettier --check`).
 - Never delete `backend/` (Node) - it is legacy but its Jest suite must stay green.
