@@ -24,6 +24,9 @@ A web-based system that helps users keep track of their job applications. Every 
 
 ## ✨ Features
 
+- File upload security: `FileStorageService` (finfo MIME allowlist jpeg/png/webp/pdf, 5 MB,
+  random names, BLOB) + `UploadQuotaService` (50 MB/user) — foundation for H-07/H-11
+
 ### 🔑 Users & Authentication
 
 - Registration & login (login name + password)
