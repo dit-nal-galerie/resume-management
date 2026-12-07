@@ -432,7 +432,11 @@
         "invalidToken": "Ungültiger oder abgelaufener Token",
         "missingTokenOrPassword": "Token und neues Passwort sind erforderlich",
         "passwordTooShort": "Das Passwort muss mindestens 2 Zeichen lang sein",
-        "invalidConsent": "Ungültige Einwilligungsangaben"
+        "invalidConsent": "Ungültige Einwilligungsangaben",
+        "invalidFileType": "Dateityp wird nicht unterstützt",
+        "fileTooLarge": "Datei ist zu groß (maximal 5 MB)",
+        "extensionMismatch": "Dateiendung passt nicht zum Dateityp",
+        "quotaExceeded": "Speicherlimit erreicht (maximal 50 MB)"
       },
       "token": {
         "invalid": "Ungültiger oder abgelaufener Token"

@@ -430,7 +430,11 @@
         "invalidToken": "Invalid or expired token",
         "missingTokenOrPassword": "Token and new password are required",
         "passwordTooShort": "The password must be at least 2 characters long",
-        "invalidConsent": "Invalid consent data"
+        "invalidConsent": "Invalid consent data",
+        "invalidFileType": "File type is not supported",
+        "fileTooLarge": "File is too large (maximum 5 MB)",
+        "extensionMismatch": "File extension does not match the file type",
+        "quotaExceeded": "Storage limit reached (maximum 50 MB)"
       },
       "token": {
         "invalid": "Invalid or expired token"
