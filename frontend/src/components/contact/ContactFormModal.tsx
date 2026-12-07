@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Anrede, Contact } from '../../../../interfaces';
 import { useTranslation } from 'react-i18next';
 import { FormField, inputClasses } from '../ui/FormField';
-import { getAnrede } from '../../shared/api/queries';
+import { useAnrede } from '../../features/dictionaries/hooks';
 
 type ContactFormModalProps = {
   isOpen: boolean;
@@ -20,21 +20,14 @@ const ContactFormModal: React.FC<ContactFormModalProps> = ({
 }) => {
   const { t } = useTranslation();
   const [contactData, setContactData] = useState<Contact>(contact);
-  const [anreden, setAnreden] = useState<Anrede[]>([]);
+  const { data: anredenData, error: anredeError } = useAnrede();
+  const anreden: Anrede[] = anredenData ?? [];
 
   useEffect(() => {
-    const fetchAnreden = async () => {
-      try {
-        const result = await getAnrede();
-
-        setAnreden(result);
-      } catch (error) {
-        console.error(t('common.error'), error);
-      }
-    };
-
-    fetchAnreden();
-  }, []);
+    if (anredeError) {
+      console.error(t('common.error'), anredeError);
+    }
+  }, [anredeError, t]);
 
   useEffect(() => {
     if (isOpen) {

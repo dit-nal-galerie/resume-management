@@ -15,9 +15,9 @@ import {
   getCompanies,
   getContacts,
   updateOrCreateResume,
-  getStates,
 } from '../../shared/api/queries';
 import { useResumeById } from '../../features/resumes/hooks';
+import { useStates } from '../../features/dictionaries/hooks';
 import { Company, Resume, Contact } from '../../../../interfaces';
 import { PageLoader } from '../ui/Loader';
 
@@ -78,12 +78,20 @@ export default function ResumeEditContainer({ initial }: { initial: Resume | nul
   //         .catch(() => setStoredUser(null));
   // }, []);
 
-  // States laden
+  // States laden (Wörterbuch-Cache mit staleTime 10 Min., S-05)
+  const { data: statesData, error: statesError } = useStates();
+
   React.useEffect(() => {
-    getStates()
-      .then(setStatusList)
-      .catch((err) => console.error('getStates failed:', err));
-  }, []);
+    if (statesData) {
+      setStatusList(statesData);
+    }
+  }, [statesData]);
+
+  React.useEffect(() => {
+    if (statesError) {
+      console.error('getStates failed:', statesError);
+    }
+  }, [statesError]);
   // Resume laden via Hook
   const {
     data: fetchedResume,

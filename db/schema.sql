@@ -7,8 +7,15 @@ USE bewerbungs;
 CREATE TABLE authentification (
     id INT AUTO_INCREMENT PRIMARY KEY,
     loginname VARCHAR(40) NOT NULL,
-    password VARCHAR(255) NOT NULL
+    password VARCHAR(255) NOT NULL,
+    -- S-05: Login/Passwort-Reset suchen per WHERE loginname = ...
+    KEY idx_authentification_loginname (loginname)
 );
+
+-- Hinweis (S-05): die Indizes ueber die Fremdschluessel-Spalten
+-- resumes(ref), history(resumeid) und companies(ref) legt InnoDB bei den
+-- FOREIGN KEY-Constraints weiter unten automatisch an (Migration
+-- 010_performance_indexes.sql prueft sie nur und ergaenzt sie fehlende).
 
 CREATE TABLE password_reset_tokens (
     id INT AUTO_INCREMENT PRIMARY KEY,
