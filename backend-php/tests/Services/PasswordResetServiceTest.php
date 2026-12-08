@@ -57,7 +57,7 @@ class PasswordResetServiceTest extends TestCase
 
     $this->assertIsArray($result);
     $this->assertFalse($result['success']);
-    $this->assertSame('User not found', $result['error']);
+    $this->assertSame('backend.error.notFound.userNotFound', $result['error']);
   }
 
   public function testValidateToken(): void

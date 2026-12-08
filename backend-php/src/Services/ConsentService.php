@@ -105,13 +105,13 @@ class ConsentService
 
     $data = (array) $request->getParsedBody();
 
-    if (!array_key_exists('analytics', $data) || !is_bool($data['analytics'])) {
+    if (!ValidationService::requireFields($data, ['analytics']) || !is_bool($data['analytics'])) {
       return $this->invalidBody($response);
     }
 
     $version = $data['version'] ?? 1;
 
-    if (!is_int($version) || $version < 1) {
+    if (!ValidationService::isPositiveInt($version)) {
       return $this->invalidBody($response);
     }
 

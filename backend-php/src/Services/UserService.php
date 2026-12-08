@@ -24,7 +24,7 @@ class UserService
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$user) {
-      return ['success' => false, 'error' => 'User not found'];
+      return ['success' => false, 'error' => 'backend.error.notFound.userNotFound'];
     }
 
     return ['success' => true, 'user' => $user];
@@ -35,11 +35,13 @@ class UserService
    */
   public function createOrUpdateUser($data, $res): Response
   {
-    if (
-      !isset($data['email']) ||
-      ($data['isNew'] &&
-        (empty($data['loginname']) || empty($data['password']) || empty($data['password2'])))
-    ) {
+    $data = (array) $data;
+    $isNew = !empty($data['isNew']);
+    $valid =
+      ValidationService::requireFields($data, ['email']) &&
+      (!$isNew || ValidationService::requireFields($data, ['loginname', 'password', 'password2']));
+
+    if (!$valid) {
       $res
         ->getBody()
         ->write(json_encode(['message' => 'backend.error.validation.missingRequiredFields']));
@@ -115,9 +117,9 @@ class UserService
       return $res->withStatus(201)->withHeader('Content-Type', 'application/json');
     } catch (\Exception $e) {
       $this->db->rollBack();
-      $res
-        ->getBody()
-        ->write(json_encode(['message' => 'backend.error.internal', 'error' => $e->getMessage()]));
+      // Keine Fehlerdetails im Response (S-06) – nur ins Log.
+      error_log('[createUser] ' . $e->getMessage());
+      $res->getBody()->write(json_encode(['message' => 'backend.error.internal']));
       return $res->withStatus(500)->withHeader('Content-Type', 'application/json');
     }
   }
@@ -178,11 +180,15 @@ class UserService
 
   public function login($data)
   {
+    $data = (array) $data;
     $loginname = $data['loginname'] ?? null;
     $password = $data['password'] ?? null;
 
-    if (!$loginname || !$password) {
-      return ['success' => false, 'error' => 'Missing loginname or password'];
+    if (
+      !ValidationService::isNonEmptyString($loginname) ||
+      !ValidationService::isNonEmptyString($password)
+    ) {
+      return ['success' => false, 'error' => 'backend.error.validation.missingFields'];
     }
 
     $stmt = $this->db->prepare(
@@ -192,7 +198,7 @@ class UserService
     $auth = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$auth || !password_verify($password, $auth['password'])) {
-      return ['success' => false, 'error' => 'Invalid login credentials'];
+      return ['success' => false, 'error' => 'backend.error.auth.wrongPassword'];
     }
 
     $loginid = $auth['id'];
@@ -208,7 +214,7 @@ class UserService
     $user = $stmtUser->fetch(PDO::FETCH_ASSOC);
 
     if (!$user) {
-      return ['success' => false, 'error' => 'User info not found'];
+      return ['success' => false, 'error' => 'backend.error.notFound.userInfoNotFound'];
     }
 
     $payload = [

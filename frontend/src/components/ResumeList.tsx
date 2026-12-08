@@ -9,6 +9,8 @@ import { PageId } from './ui/PageId';
 import { HistoryModal } from './resume/modals/HistoryModal';
 import { StatusModal } from './resume/modals/StatusModal';
 import { getResumesWithUsers, getUserAnredeAndName } from '../shared/api/queries';
+import { ApiError } from '../shared/api/apiRequest';
+import ApiErrorAlert from './ui/ApiErrorAlert';
 
 import { useStates } from '../features/dictionaries/hooks';
 import MultiSelectStatusPopover from './common/MultiSelectStatusPopover';
@@ -52,11 +54,19 @@ const ResumeList: React.FC = () => {
   }, []);
 
   // Resumes laden (ohne Backend-Filter)
+  const [loadErrorKey, setLoadErrorKey] = useState<string | null>(null);
+
   useEffect(() => {
     getResumesWithUsers()
-      .then((data) => setResumes(data))
-      .catch((err) => console.error(t('resumeList.loadError'), err));
-  }, [refresh, t]);
+      .then((data) => {
+        setResumes(data);
+        setLoadErrorKey(null);
+      })
+      .catch((err: unknown) => {
+        // S-06: i18n-Key statt Rohtext, Anzeige via ApiErrorAlert
+        setLoadErrorKey(err instanceof ApiError ? err.messageKey : 'api.error.server');
+      });
+  }, [refresh]);
 
   // Client-seitige Filterung
   const displayResumes = useMemo(() => {
@@ -133,6 +143,13 @@ const ResumeList: React.FC = () => {
   return (
     <div className="mx-auto max-w-5xl rounded-lg bg-white p-6 shadow-md">
       <PageHeader pageTitle={pageTitle} pageId={PageId.ResumeList} />
+
+      {/* Ladefehler der Liste (S-06): meldbar + Neustart */}
+      {loadErrorKey && (
+        <div className="mb-4">
+          <ApiErrorAlert messageKey={loadErrorKey} onRetry={() => setRefresh((prev) => !prev)} />
+        </div>
+      )}
 
       {/* Filterleiste */}
       <div className="mb-4 flex flex-col items-start gap-3 md:flex-row md:items-end">

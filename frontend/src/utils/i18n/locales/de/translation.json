@@ -273,8 +273,15 @@
       "contact_fetch_failed": "Kontakte konnten nicht geladen werden",
       "history_fetch_failed": "Historie konnte nicht geladen werden",
       "access_save_failed": "Zugangsdaten konnten nicht gespeichert werden",
-      "anrede_fetch_failed": "Anrede konnte nicht geladen werden"
+      "anrede_fetch_failed": "Anrede konnte nicht geladen werden",
+      "network": "Netzwerkfehler – keine Verbindung zum Server",
+      "password_reset_request_failed": "Passwort-Reset-Anfrage fehlgeschlagen"
     }
+  },
+  "errorBoundary": {
+    "title": "Etwas ist schiefgelaufen",
+    "text": "Diese Seite konnte nicht dargestellt werden. Bitte versuchen Sie es erneut.",
+    "retry": "Erneut versuchen"
   },
   "language": {
     "de": "Deutsch",
@@ -417,9 +424,13 @@
       }
     },
     "error": {
+      "internal": "Interner Serverfehler",
+      "methodNotAllowed": "Methode nicht erlaubt",
       "validation": {
         "missingFields": "Alle Pflichtfelder müssen ausgefüllt sein",
         "missingRequiredFields": "Pflichtfelder fehlen",
+        "badRequest": "Ungültige Anfrage",
+        "userAlreadyExists": "Benutzer existiert bereits",
         "missingUserId": "Fehlende Nutzer-ID",
         "missingResumeData": "Fehlende erforderliche Resume-Daten ref, position, stateId",
         "missingParameters": "Fehlende Parameter",
@@ -446,13 +457,18 @@
         "oldPasswordWrong": "Altes Passwort ist falsch",
         "authNotFound": "Authentifizierung nicht gefunden",
         "noPermission": "Keine Berechtigung",
-        "unauthorized": "Nicht autorisiert"
+        "unauthorized": "Nicht autorisiert",
+        "invalidPassword": "Ungültiges Passwort",
+        "invalidToken": "Ungültiger oder abgelaufener Token",
+        "invalidTokenPayload": "Ungültige Token-Daten",
+        "missingToken": "Token ist erforderlich"
       },
       "notFound": {
         "userNotFound": "Benutzer nicht gefunden",
         "resumeNotFound": "Resume nicht gefunden",
         "applicationNotFound": "Bewerbung nicht gefunden",
-        "userInfoNotFound": "Benutzerinformationen nicht gefunden"
+        "userInfoNotFound": "Benutzerinformationen nicht gefunden",
+        "route": "Route nicht gefunden"
       },
       "conflict": {
         "emailTaken": "E-Mail ist bereits vergeben",

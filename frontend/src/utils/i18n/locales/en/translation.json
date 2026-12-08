@@ -272,7 +272,32 @@
     "contact_fetch_failed": "Failed to fetch contacts.",
     "history_fetch_failed": "Failed to fetch history.",
     "access_save_failed": "Failed to save access data.",
-    "anrede_fetch_failed": "Failed to fetch salutation data."
+    "anrede_fetch_failed": "Failed to fetch salutation data.",
+    "error": {
+      "server": "Server error. Please try again later.",
+      "network": "Network error – no connection to the server",
+      "login_failed": "Login failed.",
+      "user_fetch_failed": "Failed to fetch user data.",
+      "user_update_failed": "Failed to update user.",
+      "token_required": "Token is required.",
+      "token_invalid": "Token validation failed.",
+      "password_reset_failed": "Password reset failed.",
+      "password_reset_request_failed": "Password reset request failed.",
+      "resume_save_failed": "Failed to save application.",
+      "resume_fetch_failed": "Failed to fetch application.",
+      "status_change_failed": "Failed to change status.",
+      "company_fetch_failed": "Failed to fetch companies.",
+      "contact_save_failed": "Failed to save or update contact.",
+      "contact_fetch_failed": "Failed to fetch contacts.",
+      "history_fetch_failed": "Failed to fetch history.",
+      "access_save_failed": "Failed to save access data.",
+      "anrede_fetch_failed": "Failed to fetch salutation data."
+    }
+  },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "text": "This page could not be displayed. Please try again.",
+    "retry": "Try again"
   },
   "language": {
     "de": "German",
@@ -415,9 +440,13 @@
       }
     },
     "error": {
+      "internal": "Internal server error",
+      "methodNotAllowed": "Method not allowed",
       "validation": {
         "missingFields": "All required fields must be filled in.",
         "missingRequiredFields": "Required fields are missing.",
+        "badRequest": "Invalid request",
+        "userAlreadyExists": "User already exists",
         "missingUserId": "Missing user ID.",
         "missingResumeData": "Missing required resume data (ref, position, stateId).",
         "missingParameters": "Missing parameters.",
@@ -444,13 +473,18 @@
         "oldPasswordWrong": "Old password is incorrect.",
         "authNotFound": "Authentication not found.",
         "noPermission": "No permission.",
-        "unauthorized": "unauthorized"
+        "unauthorized": "unauthorized",
+        "invalidPassword": "Invalid password",
+        "invalidToken": "Invalid or expired token",
+        "invalidTokenPayload": "Invalid token payload",
+        "missingToken": "Token is required"
       },
       "notFound": {
         "userNotFound": "User not found.",
         "resumeNotFound": "Resume not found.",
         "applicationNotFound": "Application not found.",
-        "userInfoNotFound": "User information not found."
+        "userInfoNotFound": "User information not found.",
+        "route": "Route not found"
       },
       "conflict": {
         "emailTaken": "Email is already taken.",

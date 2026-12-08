@@ -68,12 +68,15 @@ describe('login / logout', () => {
     expect(fetchMock).toHaveBeenNthCalledWith(2, `${API}/me`, expect.anything());
   });
 
-  it('login meldet Fehlerantworten als api.error.login_failed', async () => {
-    // Server-Fehler (400/401/404) -> einheitlicher Fehler (Verhalten wie bisher)
-    fetchMock.mockResolvedValueOnce(raw('{"error":"bad creds"}', false, 401));
+  it('login meldet Fehlerantworten als i18n-Key aus dem Body', async () => {
+    // S-06: Key-Prioritaet Body (error/message) -> fallbackKey -> Status-Default.
+    // Der Server liefert heute den i18n-Key, nicht den Rohtext.
+    fetchMock.mockResolvedValueOnce(
+      raw('{"error":"backend.error.auth.wrongPassword"}', false, 401)
+    );
 
     await expect(api.login({ loginname: 'demo', password: 'x' })).rejects.toThrow(
-      'api.error.login_failed'
+      'backend.error.auth.wrongPassword'
     );
   });
 
@@ -127,12 +130,13 @@ describe('Profil', () => {
     expect(fetchMock).toHaveBeenCalledWith(`${API}/createOrUpdateUser`, expect.anything());
   });
 
-  it('updateUserData wirft bei HTTP-Fehler den statusText', async () => {
+  it('updateUserData wirft bei HTTP-Fehler den fallbackKey (kein Rohtext)', async () => {
+    // S-06: statusText ist Rohtext und wird nicht mehr verwendet.
     fetchMock.mockResolvedValueOnce(
       fakeResponse({ ok: false, status: 400, statusText: 'Bad Request', body: {} })
     );
 
-    await expect(api.updateUserData({} as never)).rejects.toThrow('Bad Request');
+    await expect(api.updateUserData({} as never)).rejects.toThrow('api.error.user_update_failed');
   });
 
   it('getUserAnredeAndName liefert Name und Anrede-Text', async () => {
@@ -226,12 +230,13 @@ describe('updateAccessData', () => {
     });
   });
 
-  it('liefert success:false mit Fehlertext bei Netzwerkfehler', async () => {
+  it('liefert success:false mit api.error.network bei Netzwerkfehler', async () => {
+    // S-06: nie der Rohtext des fetch-Fehlers, immer der i18n-Key.
     fetchMock.mockRejectedValueOnce(new Error('offline'));
 
     await expect(api.updateAccessData({})).resolves.toEqual({
       success: false,
-      message: 'offline',
+      message: 'api.error.network',
     });
   });
 

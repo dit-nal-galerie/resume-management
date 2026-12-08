@@ -3,6 +3,7 @@ namespace App\Controllers;
 
 use App\Config\DB;
 use App\Services\AuthService;
+use App\Services\ValidationService;
 use Firebase\JWT\JWT;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -17,17 +18,23 @@ class UserController
   }
   public function createOrUpdateUser($request, $res): Response
   {
-    $data = $request->getParsedBody();
-    if (
-      !isset($data['email']) ||
-      ($data['isNew'] &&
-        (empty($data['loginname']) || empty($data['password']) || empty($data['password2'])))
-    ) {
-      $res->getBody()->write('backend.error.validation.missingRequiredFields');
-      return $res->withStatus(400);
+    $data = (array) $request->getParsedBody();
+    $isNew = !empty($data['isNew']);
+    $valid =
+      ValidationService::requireFields($data, ['email']) &&
+      (!$isNew || ValidationService::requireFields($data, ['loginname', 'password', 'password2']));
+
+    if (!$valid) {
+      $res->getBody()->write(
+        json_encode([
+          'success' => false,
+          'error' => 'backend.error.validation.missingRequiredFields',
+        ]),
+      );
+      return $res->withStatus(400)->withHeader('Content-Type', 'application/json');
     }
 
-    if (!empty($data['isNew'])) {
+    if ($isNew) {
       return $this->createUser($data, $res);
     } else {
       $loginid = AuthService::getUserIdFromToken($request);
@@ -44,8 +51,12 @@ class UserController
   private function createUser(array $data, Response $res): Response
   {
     if ($data['password'] !== $data['password2']) {
-      $res->getBody()->write('backend.error.validation.passwordMismatch');
-      return $res->withStatus(400);
+      $res
+        ->getBody()
+        ->write(
+          json_encode(['success' => false, 'error' => 'backend.error.validation.passwordMismatch']),
+        );
+      return $res->withStatus(400)->withHeader('Content-Type', 'application/json');
     }
 
     // Prüfen ob Username oder Email existieren
@@ -55,8 +66,13 @@ class UserController
     ]);
 
     if ($stmt->fetch()) {
-      $res->getBody()->write('backend.error.validation.userAlreadyExists');
-      return $res->withStatus(409); // Conflict
+      $res->getBody()->write(
+        json_encode([
+          'success' => false,
+          'error' => 'backend.error.validation.userAlreadyExists',
+        ]),
+      );
+      return $res->withStatus(409)->withHeader('Content-Type', 'application/json'); // Conflict
     }
 
     $stmt = $this->db->prepare('SELECT userid FROM users WHERE email = :email ');
@@ -65,8 +81,13 @@ class UserController
     ]);
 
     if ($stmt->fetch()) {
-      $res->getBody()->write('backend.error.validation.userAlreadyExists');
-      return $res->withStatus(409); // Conflict
+      $res->getBody()->write(
+        json_encode([
+          'success' => false,
+          'error' => 'backend.error.validation.userAlreadyExists',
+        ]),
+      );
+      return $res->withStatus(409)->withHeader('Content-Type', 'application/json'); // Conflict
     }
     // Neue User anlegen
     $this->db->beginTransaction();
@@ -102,16 +123,24 @@ VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalC
       return $res->withStatus(201)->withHeader('Content-Type', 'application/json');
     } catch (\Exception $e) {
       $this->db->rollBack();
-      $res->getBody()->write('backend.error.internal: ' . $e->getMessage());
-      return $res->withStatus(500);
+      // Keine Fehlerdetails im Response (S-06) – nur ins Log.
+      error_log('[createUser] ' . $e->getMessage());
+      $res
+        ->getBody()
+        ->write(json_encode(['success' => false, 'error' => 'backend.error.internal']));
+      return $res->withStatus(500)->withHeader('Content-Type', 'application/json');
     }
   }
 
   private function updateUser(array $data, Response $res, int $userId): Response
   {
     if (!$userId) {
-      $res->getBody()->write('backend.error.auth.invalidTokenPayload');
-      return $res->withStatus(401);
+      $res
+        ->getBody()
+        ->write(
+          json_encode(['success' => false, 'error' => 'backend.error.auth.invalidTokenPayload']),
+        );
+      return $res->withStatus(401)->withHeader('Content-Type', 'application/json');
     }
 
     // Passwort prüfen
@@ -120,8 +149,10 @@ VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalC
 
     $row = $stmt->fetch(\PDO::FETCH_ASSOC);
     if (!$row || !password_verify($data['password'], $row['password'])) {
-      $res->getBody()->write('backend.error.auth.invalidPassword');
-      return $res->withStatus(401);
+      $res
+        ->getBody()
+        ->write(json_encode(['success' => false, 'error' => 'backend.error.auth.invalidPassword']));
+      return $res->withStatus(401)->withHeader('Content-Type', 'application/json');
     }
 
     // Update in users
@@ -239,8 +270,11 @@ VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalC
     $loginname = $body['loginname'] ?? null;
     $password = $body['password'] ?? null;
 
-    if (!$loginname || !$password) {
-      $payload = ['error' => 'Missing loginname or password'];
+    if (
+      !ValidationService::isNonEmptyString($loginname) ||
+      !ValidationService::isNonEmptyString($password)
+    ) {
+      $payload = ['success' => false, 'error' => 'backend.error.validation.missingFields'];
       $response->getBody()->write(json_encode($payload));
       return $response->withStatus(400)->withHeader('Content-Type', 'application/json');
     }
@@ -257,7 +291,9 @@ VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalC
       $response->getBody()->write(json_encode(['insertId' => $insertId]));
       return $response->withHeader('Content-Type', 'application/json');
     } catch (\PDOException $e) {
-      $payload = ['error' => $e->getMessage()];
+      // Keine Fehlerdetails im Response (S-06) – nur ins Log.
+      error_log('[createAccount] ' . $e->getMessage());
+      $payload = ['success' => false, 'error' => 'backend.error.internal'];
       $response->getBody()->write(json_encode($payload));
       return $response->withStatus(500)->withHeader('Content-Type', 'application/json');
     }
@@ -273,8 +309,11 @@ VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalC
     $loginname = $body['loginname'] ?? null;
     $password = $body['password'] ?? null;
 
-    if (!$loginname || !$password) {
-      $payload = ['success' => false, 'error' => 'Missing loginname or password'];
+    if (
+      !ValidationService::isNonEmptyString($loginname) ||
+      !ValidationService::isNonEmptyString($password)
+    ) {
+      $payload = ['success' => false, 'error' => 'backend.error.validation.missingFields'];
       $response->getBody()->write(json_encode($payload));
       return $response->withStatus(400)->withHeader('Content-Type', 'application/json');
     }
@@ -369,13 +408,16 @@ VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalC
     $password2 = $body['password2'] ?? null;
     $changePassword = !empty($body['changePassword']);
 
-    if (!$loginId || !$loginname || !$email || !$oldPassword) {
+    if (
+      !$loginId ||
+      !ValidationService::requireFields($body, ['loginname', 'email', 'oldPassword'])
+    ) {
       $response
         ->getBody()
         ->write(json_encode(['error' => 'backend.error.validation.missingFields']));
       return $response->withStatus(401)->withHeader('Content-Type', 'application/json');
     }
-    if ($changePassword && (!$newPassword || !$password2)) {
+    if ($changePassword && !ValidationService::requireFields($body, ['password', 'password2'])) {
       $response
         ->getBody()
         ->write(json_encode(['error' => 'backend.error.validation.missingFields']));
@@ -405,11 +447,10 @@ VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalC
 
       // 2) Проверяем старый пароль
       if (!password_verify($oldPassword, $row['password'])) {
-        $response->getBody()->write(
-          json_encode([
-            'error' => 'backend.error.auth.oldPasswordWrong' + ' ' + $oldPassword,
-          ]),
-        );
+        // S-06: nur den i18n-Key – das alte Passwort darf nie in der Antwort stehen.
+        $response
+          ->getBody()
+          ->write(json_encode(['error' => 'backend.error.auth.oldPasswordWrong']));
         return $response->withStatus(411)->withHeader('Content-Type', 'application/json');
       }
 
