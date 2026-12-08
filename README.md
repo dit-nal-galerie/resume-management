@@ -134,9 +134,12 @@ const Component = () => {
   (Docker, `backend-php/Dockerfile`, Health-Check `/health`)
 * **Datenbank (Demo):** TiDB Cloud Starter (free, Frankfurt, TLS), Schema aus `db/schema.sql`
   (frische Installationen/CI = `db/schema.sql`, Updates = `db/migrations/NNN_*.sql`)
-* **Migrationen:** `db/migrations/001_user_consent.sql` (S-03, Tabelle `user_consent`) manuell anwenden:
-  `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/001_user_consent.sql`
-  danach `/health` und `/db-check` prüfen
+* **Migrationen:** manuell anwenden, danach `/health` und `/db-check` prüfen:
+  * `db/migrations/001_user_consent.sql` (S-03, Tabelle `user_consent`):
+    `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/001_user_consent.sql`
+  * `db/migrations/010_performance_indexes.sql` (S-05, Index `authentification.loginname`
+    sowie Prüfung/Nachziehen der FK-Indizes `resumes(ref)`, `history(resumeid)`, `companies(ref)`):
+    `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/010_performance_indexes.sql`
 * **Produktion:** `api.itprofi-4u.de` läuft separat und wird später angebunden
 
 **Lokale Entwicklung:**

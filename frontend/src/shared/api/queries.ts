@@ -12,10 +12,9 @@ export const API_URL =
     : (import.meta.env.VITE_API_URL_NODE ?? 'http://localhost:3001');
 
 // Hilfsparser
-async function parseJsonResponse<T>(res: Response, ctx: string): Promise<T> {
+async function parseJsonResponse<T>(res: Response): Promise<T> {
   const text = await res.text();
 
-  console.log(`Response body ${ctx}:`, API_URL, text);
   try {
     return JSON.parse(text) as T;
   } catch {
@@ -43,8 +42,6 @@ export async function login(payload: {
 
   const text = await res.text();
 
-  console.log('Login response:', res.status, text);
-
   // Server sendet bei Fehler {success:false,error:...} + 400/401/404
   if (!res.ok) {
     try {
@@ -62,12 +59,10 @@ export async function login(payload: {
 }
 
 export async function logout(): Promise<void> {
-  const res = await fetch(`${API_URL}/logout`, {
+  await fetch(`${API_URL}/logout`, {
     method: 'POST',
     credentials: 'include',
   });
-
-  console.log('Response status logout:', API_URL, res.status);
 }
 
 export async function getUserProfile(): Promise<User> {
@@ -79,7 +74,7 @@ export async function getUserProfile(): Promise<User> {
 
   if (!res.ok) throw new Error('api.error.user_fetch_failed');
 
-  return parseJsonResponse<User>(res, 'getUserProfile');
+  return parseJsonResponse<User>(res);
 }
 
 export async function updateUserData(user: User): Promise<User> {
@@ -95,7 +90,7 @@ export async function updateUserData(user: User): Promise<User> {
     // throw new Error('api.error.user_save_failed');
   }
 
-  return parseJsonResponse<User>(res, 'updateUserData');
+  return parseJsonResponse<User>(res);
 }
 
 // export async function createOrUpdateUser(user: User): Promise<User> {
@@ -112,7 +107,7 @@ export async function requestPasswordReset(email: string, loginname: string): Pr
 
   if (!res.ok) throw new Error('api.error.password_reset_request_failed');
 
-  return parseJsonResponse<ApiResponse>(res, 'requestPasswordReset');
+  return parseJsonResponse<ApiResponse>(res);
 }
 
 export async function resetPassword(payload: {
@@ -127,7 +122,7 @@ export async function resetPassword(payload: {
 
   if (!res.ok) throw new Error('api.error.password_reset_failed');
 
-  return parseJsonResponse<ApiResponse>(res, 'resetPassword');
+  return parseJsonResponse<ApiResponse>(res);
 }
 
 export async function validateToken(token: string): Promise<ApiResponse> {
@@ -138,7 +133,7 @@ export async function validateToken(token: string): Promise<ApiResponse> {
 
   if (!res.ok) throw new Error('api.error.token_invalid');
 
-  return parseJsonResponse<ApiResponse>(res, 'validateToken');
+  return parseJsonResponse<ApiResponse>(res);
 }
 
 export interface UpdateAccessDataResponse {
@@ -155,11 +150,9 @@ export async function updateAccessData(payload: Partial<User>): Promise<UpdateAc
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    const data = await parseJsonResponse<UpdateAccessDataResponse>(res, 'updateAccessData');
+    const data = await parseJsonResponse<UpdateAccessDataResponse>(res);
 
     if (!res.ok) {
-      console.log('updateAccessData failed:', res.status, data);
-
       return { success: false, message: 'api.error.access_save_failed' };
     }
 
@@ -183,7 +176,7 @@ export async function getUserAnredeAndName(): Promise<UserAnredeName> {
 
   if (!res.ok) throw new Error('api.error.user_fetch_failed');
 
-  return parseJsonResponse<UserAnredeName>(res, 'getUserAnredeAndName');
+  return parseJsonResponse<UserAnredeName>(res);
 }
 
 // ==================== Dictionaries ====================
@@ -199,7 +192,7 @@ export async function getStates(): Promise<StateDto[]> {
 
   if (!res.ok) throw new Error('api.error.server');
 
-  return parseJsonResponse<StateDto[]>(res, 'getStates');
+  return parseJsonResponse<StateDto[]>(res);
 }
 
 export async function getAnrede(): Promise<AnredeDto[]> {
@@ -210,7 +203,7 @@ export async function getAnrede(): Promise<AnredeDto[]> {
 
   if (!res.ok) throw new Error('api.error.server');
 
-  return parseJsonResponse<AnredeDto[]>(res, 'getAnrede');
+  return parseJsonResponse<AnredeDto[]>(res);
 }
 
 // ==================== Resumes ====================
@@ -224,7 +217,7 @@ export async function getResumesWithUsers(): Promise<Resume[]> {
 
   if (!res.ok) throw new Error('api.error.resume_fetch_failed');
 
-  return parseJsonResponse<Resume[]>(res, 'getResumesWithUsers');
+  return parseJsonResponse<Resume[]>(res);
 }
 
 // export async function getResumeById(params: { resumeId: number; refId: number }): Promise<Resume> {
@@ -236,7 +229,7 @@ export async function getResumesWithUsers(): Promise<Resume[]> {
 //     headers: { 'Content-Type': 'application/json' },
 //   });
 //   if (!res.ok) throw new Error('api.error.resume_fetch_failed');
-//   return parseJsonResponse<Resume>(res, 'getResumeById');
+//   return parseJsonResponse<Resume>(res);
 // }
 
 export async function getResumeById(params: { resumeId: number; refId: number }): Promise<Resume> {
@@ -271,9 +264,6 @@ export async function getResumeById(params: { resumeId: number; refId: number })
 
       const text = await res.text();
 
-      // eslint-disable-next-line no-console
-      console.log('getResumeById attempt:', attempt.method, attempt.url, res.status, text);
-
       if (!res.ok) {
         // 404/401/500 → nächstes Muster probieren
         continue;
@@ -305,7 +295,7 @@ export async function updateOrCreateResume(payload: Resume): Promise<Resume> {
 
   if (!res.ok) throw new Error('api.error.resume_save_failed');
 
-  return parseJsonResponse<Resume>(res, 'updateOrCreateResume');
+  return parseJsonResponse<Resume>(res);
 }
 
 export async function getHistoryByResumeId(params: {
@@ -330,8 +320,6 @@ export async function getHistoryByResumeId(params: {
       });
 
       const text = await res.text();
-
-      console.log('getHistoryByResumeId attempt:', attempt.method, attempt.url, res.status, text);
 
       if (!res.ok) continue;
 
@@ -362,7 +350,7 @@ export async function changeResumeStatus(payload: {
 
   if (!res.ok) throw new Error('api.error.status_change_failed');
 
-  return parseJsonResponse<ApiResponse>(res, 'changeResumeStatus');
+  return parseJsonResponse<ApiResponse>(res);
 }
 
 // ==================== Contacts & Companies ====================
@@ -377,7 +365,7 @@ export async function createOrUpdateContact(payload: Contact): Promise<Contact> 
 
   if (!res.ok) throw new Error('api.error.contact_save_failed');
 
-  return parseJsonResponse<Contact>(res, 'createOrUpdateContact');
+  return parseJsonResponse<Contact>(res);
 }
 
 export async function getCompanies(isRecruter = false): Promise<Company[]> {
@@ -389,7 +377,7 @@ export async function getCompanies(isRecruter = false): Promise<Company[]> {
 
   if (!res.ok) throw new Error('api.error.company_fetch_failed');
 
-  return parseJsonResponse<Company[]>(res, 'getCompanies');
+  return parseJsonResponse<Company[]>(res);
 }
 
 export async function getContacts(params: {
@@ -405,7 +393,7 @@ export async function getContacts(params: {
 
   if (!res.ok) throw new Error('api.error.contact_fetch_failed');
 
-  return parseJsonResponse<Contact[]>(res, 'getContacts');
+  return parseJsonResponse<Contact[]>(res);
 }
 
 // ==================== Consent (S-03, ADR-10) ====================
@@ -422,12 +410,12 @@ export interface ServerConsent {
 /** Ergebnis von GET /me/consent: auth=false bedeutet "nicht eingeloggt". */
 export type MeConsentResult = { auth: false } | { auth: true; consent: ServerConsent | null };
 
-async function readConsentResponse(res: Response, ctx: string): Promise<ServerConsent | null> {
+async function readConsentResponse(res: Response): Promise<ServerConsent | null> {
   const data = await parseJsonResponse<{
     success: boolean;
     consent: ServerConsent | null;
     error?: string;
-  }>(res, ctx);
+  }>(res);
 
   if (!data.success) {
     throw new Error(data.error ?? 'api.error.server');
@@ -454,7 +442,7 @@ export async function getMeConsent(): Promise<MeConsentResult> {
     throw new Error('api.error.server');
   }
 
-  return { auth: true, consent: await readConsentResponse(res, 'getMeConsent') };
+  return { auth: true, consent: await readConsentResponse(res) };
 }
 
 /** POST /me/consent – speichert die Entscheidung (necessary immer true). */
@@ -473,7 +461,7 @@ export async function saveMeConsent(
     throw new Error('api.error.server');
   }
 
-  return readConsentResponse(res, 'saveMeConsent');
+  return readConsentResponse(res);
 }
 
 /** POST /me/consent/withdraw – Widerruf; die Historie bleibt auf dem Server. */
@@ -488,5 +476,5 @@ export async function withdrawMeConsent(): Promise<ServerConsent | null> {
     throw new Error('api.error.server');
   }
 
-  return readConsentResponse(res, 'withdrawMeConsent');
+  return readConsentResponse(res);
 }

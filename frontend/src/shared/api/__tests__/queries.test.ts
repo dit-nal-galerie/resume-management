@@ -1,0 +1,523 @@
+// src/shared/api/__tests__/queries.test.ts
+// S-05: Coverage fuer die API-Wrapper (console.log entfernt, ctx-Parameter
+// entfallen). `import.meta.env` wird durch frontend/jest.transform.cjs zu {}
+// ersetzt - es gilt deshalb der php-Default 'http://localhost:8888'.
+
+import * as api from '../queries';
+
+const API = 'http://localhost:8888';
+
+const fetchMock = jest.fn();
+
+type FakeInit = {
+  ok?: boolean;
+  status?: number;
+  statusText?: string;
+  body?: unknown;
+  text?: string;
+};
+
+/** Minimaler Response-Doppelgaenger (nur ok/status/text werden gebraucht). */
+const fakeResponse = (init: FakeInit = {}): Response => {
+  const ok = init.ok ?? true;
+  const status = init.status ?? (ok ? 200 : 500);
+  const text = init.text ?? (init.body === undefined ? '' : (JSON.stringify(init.body) as string));
+
+  return {
+    ok,
+    status,
+    statusText: init.statusText ?? (ok ? 'OK' : 'Error'),
+    text: async () => text,
+  } as unknown as Response;
+};
+
+const json = (body: unknown, init: Omit<FakeInit, 'body' | 'text'> = {}): Response =>
+  fakeResponse({ ...init, body });
+
+const raw = (text: string, ok = true, status = ok ? 200 : 500): Response =>
+  fakeResponse({ text, ok, status });
+
+beforeEach(() => {
+  fetchMock.mockReset();
+  Object.defineProperty(globalThis, 'fetch', {
+    value: fetchMock,
+    configurable: true,
+    writable: true,
+  });
+});
+
+describe('API-Grundlagen', () => {
+  it('API_URL faellt ohne Env auf den php-Default zurueck', () => {
+    expect(api.API_URL).toBe('http://localhost:8888');
+  });
+});
+
+describe('login / logout', () => {
+  it('login holt nach dem Cookie das volle Profil', async () => {
+    const user = { loginname: 'demo', name: 'Demo', email: 'd@example.org', anrede: 1 };
+
+    fetchMock.mockResolvedValueOnce(json({ name: 'Demo' })).mockResolvedValueOnce(json(user));
+
+    await expect(api.login({ loginname: 'demo', password: 'x' })).resolves.toEqual(user);
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      `${API}/login`,
+      expect.objectContaining({ method: 'POST', credentials: 'include' })
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(2, `${API}/me`, expect.anything());
+  });
+
+  it('login meldet Fehlerantworten als api.error.login_failed', async () => {
+    // Server-Fehler (400/401/404) -> einheitlicher Fehler (Verhalten wie bisher)
+    fetchMock.mockResolvedValueOnce(raw('{"error":"bad creds"}', false, 401));
+
+    await expect(api.login({ loginname: 'demo', password: 'x' })).rejects.toThrow(
+      'api.error.login_failed'
+    );
+  });
+
+  it('login meldet nicht-JSON-Fehlerseiten ebenfalls als api.error.login_failed', async () => {
+    fetchMock.mockResolvedValueOnce(raw('<html>500</html>', false, 500));
+
+    await expect(api.login({ loginname: 'demo', password: 'x' })).rejects.toThrow(
+      'api.error.login_failed'
+    );
+  });
+
+  it('logout ruft /logout auf und wirft nicht', async () => {
+    fetchMock.mockResolvedValueOnce(raw(''));
+
+    await expect(api.logout()).resolves.toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API}/logout`,
+      expect.objectContaining({ method: 'POST', credentials: 'include' })
+    );
+  });
+});
+
+describe('Profil', () => {
+  it('getUserProfile liefert das geparste Profil', async () => {
+    const user = { loginname: 'demo', name: 'Demo' };
+
+    fetchMock.mockResolvedValueOnce(json(user));
+
+    await expect(api.getUserProfile()).resolves.toEqual(user);
+    expect(fetchMock).toHaveBeenCalledWith(`${API}/me`, expect.anything());
+  });
+
+  it('getUserProfile wirft bei HTTP-Fehler api.error.user_fetch_failed', async () => {
+    fetchMock.mockResolvedValueOnce(raw('', false, 401));
+
+    await expect(api.getUserProfile()).rejects.toThrow('api.error.user_fetch_failed');
+  });
+
+  it('kaputtes JSON laesst parseJsonResponse api.error.server werfen', async () => {
+    fetchMock.mockResolvedValueOnce(raw('kein-json'));
+
+    await expect(api.getUserProfile()).rejects.toThrow('api.error.server');
+  });
+
+  it('updateUserData speichert und liefert das Profil zurueck', async () => {
+    const user = { loginname: 'demo', name: 'Neu' };
+
+    fetchMock.mockResolvedValueOnce(json(user));
+
+    await expect(api.updateUserData(user as never)).resolves.toEqual(user);
+    expect(fetchMock).toHaveBeenCalledWith(`${API}/createOrUpdateUser`, expect.anything());
+  });
+
+  it('updateUserData wirft bei HTTP-Fehler den statusText', async () => {
+    fetchMock.mockResolvedValueOnce(
+      fakeResponse({ ok: false, status: 400, statusText: 'Bad Request', body: {} })
+    );
+
+    await expect(api.updateUserData({} as never)).rejects.toThrow('Bad Request');
+  });
+
+  it('getUserAnredeAndName liefert Name und Anrede-Text', async () => {
+    fetchMock.mockResolvedValueOnce(json({ name: 'Demo', anredeText: 'db.salutation.mr' }));
+
+    await expect(api.getUserAnredeAndName()).resolves.toEqual({
+      name: 'Demo',
+      anredeText: 'db.salutation.mr',
+    });
+  });
+
+  it('getUserAnredeAndName wirft bei HTTP-Fehler', async () => {
+    fetchMock.mockResolvedValueOnce(raw('', false, 500));
+
+    await expect(api.getUserAnredeAndName()).rejects.toThrow('api.error.user_fetch_failed');
+  });
+});
+
+describe('Passwort-Reset', () => {
+  it('requestPasswordReset liefert die ApiResponse', async () => {
+    fetchMock.mockResolvedValueOnce(json({ success: true }));
+
+    await expect(api.requestPasswordReset('a@b.de', 'demo')).resolves.toEqual({ success: true });
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API}/request-password-reset`,
+      expect.objectContaining({ method: 'POST' })
+    );
+  });
+
+  it('requestPasswordReset wirft bei HTTP-Fehler', async () => {
+    fetchMock.mockResolvedValueOnce(raw('', false, 404));
+
+    await expect(api.requestPasswordReset('a@b.de', 'demo')).rejects.toThrow(
+      'api.error.password_reset_request_failed'
+    );
+  });
+
+  it('resetPassword liefert die ApiResponse', async () => {
+    fetchMock.mockResolvedValueOnce(json({ success: true }));
+
+    await expect(api.resetPassword({ token: 't', password: 'p' })).resolves.toEqual({
+      success: true,
+    });
+  });
+
+  it('resetPassword wirft bei HTTP-Fehler', async () => {
+    fetchMock.mockResolvedValueOnce(raw('', false, 400));
+
+    await expect(api.resetPassword({ token: 't', password: 'p' })).rejects.toThrow(
+      'api.error.password_reset_failed'
+    );
+  });
+
+  it('validateToken encodiert das Token in der Query', async () => {
+    fetchMock.mockResolvedValueOnce(json({ success: true }));
+
+    await expect(api.validateToken('a b')).resolves.toEqual({ success: true });
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API}/validate-token?token=a%20b`,
+      expect.objectContaining({ method: 'GET' })
+    );
+  });
+
+  it('validateToken wirft bei HTTP-Fehler', async () => {
+    fetchMock.mockResolvedValueOnce(raw('', false, 401));
+
+    await expect(api.validateToken('t')).rejects.toThrow('api.error.token_invalid');
+  });
+});
+
+describe('updateAccessData', () => {
+  it('liefert die Serverantwort bei Erfolg', async () => {
+    fetchMock.mockResolvedValueOnce(json({ success: true, message: 'ok' }));
+
+    await expect(api.updateAccessData({ email: 'a@b.de' })).resolves.toEqual({
+      success: true,
+      message: 'ok',
+    });
+  });
+
+  it('liefert success:false bei HTTP-Fehler', async () => {
+    // Wichtig: der Fehlerpfad parst den Body zuerst - leeres JSON wirft
+    // api.error.server, deshalb hier ein gueltiger (aber fehlgeschlagener) Body.
+    fetchMock.mockResolvedValueOnce(
+      fakeResponse({ ok: false, status: 400, body: { success: false } })
+    );
+
+    await expect(api.updateAccessData({})).resolves.toEqual({
+      success: false,
+      message: 'api.error.access_save_failed',
+    });
+  });
+
+  it('liefert success:false mit Fehlertext bei Netzwerkfehler', async () => {
+    fetchMock.mockRejectedValueOnce(new Error('offline'));
+
+    await expect(api.updateAccessData({})).resolves.toEqual({
+      success: false,
+      message: 'offline',
+    });
+  });
+
+  it('liefert success:false mit api.error.server bei kaputtem JSON', async () => {
+    fetchMock.mockResolvedValueOnce(raw('kein-json'));
+
+    await expect(api.updateAccessData({})).resolves.toEqual({
+      success: false,
+      message: 'api.error.server',
+    });
+  });
+});
+
+describe('Woerterbuecher', () => {
+  it('getStates liefert die Liste', async () => {
+    fetchMock.mockResolvedValueOnce(json([{ stateid: 1, text: 'state.new' }]));
+
+    await expect(api.getStates()).resolves.toEqual([{ stateid: 1, text: 'state.new' }]);
+    expect(fetchMock).toHaveBeenCalledWith(`${API}/getStates`, expect.anything());
+  });
+
+  it('getStates wirft bei HTTP-Fehler api.error.server', async () => {
+    fetchMock.mockResolvedValueOnce(raw('', false, 500));
+
+    await expect(api.getStates()).rejects.toThrow('api.error.server');
+  });
+
+  it('getAnrede liefert die Liste', async () => {
+    fetchMock.mockResolvedValueOnce(json([{ id: 1, text: 'db.salutation.mr' }]));
+
+    await expect(api.getAnrede()).resolves.toEqual([{ id: 1, text: 'db.salutation.mr' }]);
+    expect(fetchMock).toHaveBeenCalledWith(`${API}/getAnrede`, expect.anything());
+  });
+
+  it('getAnrede wirft bei HTTP-Fehler api.error.server', async () => {
+    fetchMock.mockResolvedValueOnce(raw('', false, 500));
+
+    await expect(api.getAnrede()).rejects.toThrow('api.error.server');
+  });
+});
+
+describe('Resumes', () => {
+  it('getResumesWithUsers liefert die Liste', async () => {
+    fetchMock.mockResolvedValueOnce(json([{ resumeId: 1 }]));
+
+    await expect(api.getResumesWithUsers()).resolves.toEqual([{ resumeId: 1 }]);
+  });
+
+  it('getResumesWithUsers wirft bei HTTP-Fehler', async () => {
+    fetchMock.mockResolvedValueOnce(raw('', false, 500));
+
+    await expect(api.getResumesWithUsers()).rejects.toThrow('api.error.resume_fetch_failed');
+  });
+
+  it('updateOrCreateResume speichert und liefert das Resume', async () => {
+    const resume = { resumeId: 1, position: 'Dev' };
+
+    fetchMock.mockResolvedValueOnce(json(resume));
+
+    await expect(api.updateOrCreateResume(resume as never)).resolves.toEqual(resume);
+  });
+
+  it('updateOrCreateResume wirft bei HTTP-Fehler', async () => {
+    fetchMock.mockResolvedValueOnce(raw('', false, 400));
+
+    await expect(api.updateOrCreateResume({} as never)).rejects.toThrow(
+      'api.error.resume_save_failed'
+    );
+  });
+});
+
+describe('getResumeById (Fallback-Kette)', () => {
+  const params = { resumeId: 7, refId: 3 };
+
+  it('nimmt das erste URL-Muster bei Erfolg', async () => {
+    fetchMock.mockResolvedValueOnce(json({ resumeId: 7 }));
+
+    await expect(api.getResumeById(params)).resolves.toEqual({ resumeId: 7 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe(`${API}/resume/7?ref=3`);
+  });
+
+  it('springt zum zweiten Muster, wenn das erste 404 liefert', async () => {
+    fetchMock
+      .mockResolvedValueOnce(raw('', false, 404))
+      .mockResolvedValueOnce(json({ resumeId: 7 }));
+
+    await expect(api.getResumeById(params)).resolves.toEqual({ resumeId: 7 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1][0]).toBe(`${API}/resume?resumeId=7&refId=3`);
+  });
+
+  it('springt weiter, wenn das erste Muster kaputtes JSON liefert', async () => {
+    fetchMock.mockResolvedValueOnce(raw('kein-json')).mockResolvedValueOnce(json({ resumeId: 7 }));
+
+    await expect(api.getResumeById(params)).resolves.toEqual({ resumeId: 7 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('faengt Netzwerkfehler ab und probiert das naechste Muster', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    fetchMock.mockRejectedValueOnce(new Error('netz')).mockResolvedValueOnce(json({ resumeId: 7 }));
+
+    await expect(api.getResumeById(params)).resolves.toEqual({ resumeId: 7 });
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('wirft api.error.resume_fetch_failed, wenn alle Muster scheitern', async () => {
+    fetchMock.mockRejectedValue(new Error('netz'));
+
+    await expect(api.getResumeById(params)).rejects.toThrow('api.error.resume_fetch_failed');
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+  });
+});
+
+describe('getHistoryByResumeId (Fallback-Kette)', () => {
+  const params = { resumeId: 7, refId: 3 };
+
+  it('nimmt das erste URL-Muster bei Erfolg', async () => {
+    fetchMock.mockResolvedValueOnce(json([{ historyid: 1 }]));
+
+    await expect(api.getHistoryByResumeId(params)).resolves.toEqual([{ historyid: 1 }]);
+    expect(fetchMock.mock.calls[0][0]).toBe(`${API}/resume/7/history?ref=3`);
+  });
+
+  it('springt zum POST-Muster, wenn die Get-Muster scheitern', async () => {
+    fetchMock
+      .mockResolvedValueOnce(raw('', false, 404))
+      .mockResolvedValueOnce(raw('', false, 404))
+      .mockResolvedValueOnce(json([{ historyid: 1 }]));
+
+    await expect(api.getHistoryByResumeId(params)).resolves.toEqual([{ historyid: 1 }]);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock.mock.calls[2][0]).toBe(`${API}/getHistoryByResumeId`);
+  });
+
+  it('wirft api.error.history_fetch_failed, wenn alle Muster scheitern', async () => {
+    fetchMock.mockRejectedValue(new Error('netz'));
+
+    await expect(api.getHistoryByResumeId(params)).rejects.toThrow(
+      'api.error.history_fetch_failed'
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('Status, Kontakte, Firmen', () => {
+  it('changeResumeStatus liefert die ApiResponse', async () => {
+    fetchMock.mockResolvedValueOnce(json({ success: true }));
+
+    await expect(
+      api.changeResumeStatus({ resumeId: 1, stateId: 2, date: '2026-12-07' })
+    ).resolves.toEqual({ success: true });
+  });
+
+  it('changeResumeStatus wirft bei HTTP-Fehler', async () => {
+    fetchMock.mockResolvedValueOnce(raw('', false, 400));
+
+    await expect(
+      api.changeResumeStatus({ resumeId: 1, stateId: 2, date: '2026-12-07' })
+    ).rejects.toThrow('api.error.status_change_failed');
+  });
+
+  it('createOrUpdateContact speichert den Kontakt', async () => {
+    const contact = { contactid: 1, vorname: 'A', name: 'B' };
+
+    fetchMock.mockResolvedValueOnce(json(contact));
+
+    await expect(api.createOrUpdateContact(contact as never)).resolves.toEqual(contact);
+  });
+
+  it('createOrUpdateContact wirft bei HTTP-Fehler', async () => {
+    fetchMock.mockResolvedValueOnce(raw('', false, 400));
+
+    await expect(api.createOrUpdateContact({} as never)).rejects.toThrow(
+      'api.error.contact_save_failed'
+    );
+  });
+
+  it('getCompanies baut die isRecruter-Query', async () => {
+    fetchMock.mockResolvedValueOnce(json([]));
+
+    await expect(api.getCompanies(true)).resolves.toEqual([]);
+    expect(fetchMock.mock.calls[0][0]).toBe(`${API}/companies?isRecruter=true`);
+  });
+
+  it('getCompanies defaultet isRecruter auf false', async () => {
+    fetchMock.mockResolvedValueOnce(json([]));
+
+    await expect(api.getCompanies()).resolves.toEqual([]);
+    expect(fetchMock.mock.calls[0][0]).toBe(`${API}/companies?isRecruter=false`);
+  });
+
+  it('getCompanies wirft bei HTTP-Fehler', async () => {
+    fetchMock.mockResolvedValueOnce(raw('', false, 500));
+
+    await expect(api.getCompanies()).rejects.toThrow('api.error.company_fetch_failed');
+  });
+
+  it('getContacts baut ref/company-Query', async () => {
+    fetchMock.mockResolvedValueOnce(json([{ contactid: 1 }]));
+
+    await expect(api.getContacts({ refId: 5, companyId: 9 })).resolves.toEqual([{ contactid: 1 }]);
+    expect(fetchMock.mock.calls[0][0]).toBe(`${API}/contacts?ref=5&company=9`);
+  });
+
+  it('getContacts wirft bei HTTP-Fehler', async () => {
+    fetchMock.mockResolvedValueOnce(raw('', false, 500));
+
+    await expect(api.getContacts({ refId: 5, companyId: 9 })).rejects.toThrow(
+      'api.error.contact_fetch_failed'
+    );
+  });
+});
+
+describe('Consent (S-03)', () => {
+  const consent = {
+    necessary: true,
+    analytics: false,
+    decidedAt: '2026-12-07',
+    withdrawnAt: null,
+    version: 1,
+  };
+
+  it('getMeConsent meldet 401 als auth:false (kein Fehler)', async () => {
+    fetchMock.mockResolvedValueOnce(raw('', false, 401));
+
+    await expect(api.getMeConsent()).resolves.toEqual({ auth: false });
+    expect(fetchMock).toHaveBeenCalledWith(`${API}/me/consent`, expect.anything());
+  });
+
+  it('getMeConsent liefert Einwilligung bei Erfolg', async () => {
+    fetchMock.mockResolvedValueOnce(json({ success: true, consent }));
+
+    await expect(api.getMeConsent()).resolves.toEqual({ auth: true, consent });
+  });
+
+  it('getMeConsent wirft bei sonstigem HTTP-Fehler', async () => {
+    fetchMock.mockResolvedValueOnce(raw('', false, 500));
+
+    await expect(api.getMeConsent()).rejects.toThrow('api.error.server');
+  });
+
+  it('saveMeConsent postet analytics+version und liefert die Einwilligung', async () => {
+    fetchMock.mockResolvedValueOnce(json({ success: true, consent }));
+
+    await expect(api.saveMeConsent(true, 3)).resolves.toEqual(consent);
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API}/me/consent`,
+      expect.objectContaining({ method: 'POST', body: '{"analytics":true,"version":3}' })
+    );
+  });
+
+  it('saveMeConsent wirft bei HTTP-Fehler', async () => {
+    fetchMock.mockResolvedValueOnce(raw('', false, 500));
+
+    await expect(api.saveMeConsent(false, 1)).rejects.toThrow('api.error.server');
+  });
+
+  it('readConsentResponse wirft den Serverfehler (success:false)', async () => {
+    fetchMock.mockResolvedValueOnce(json({ success: false, error: 'consent.expired' }));
+
+    await expect(api.saveMeConsent(false, 1)).rejects.toThrow('consent.expired');
+  });
+
+  it('readConsentResponse faellt ohne error-Feld auf api.error.server zurueck', async () => {
+    fetchMock.mockResolvedValueOnce(json({ success: false }));
+
+    await expect(api.saveMeConsent(false, 1)).rejects.toThrow('api.error.server');
+  });
+
+  it('withdrawMeConsent liefert die historisierte Einwilligung', async () => {
+    fetchMock.mockResolvedValueOnce(json({ success: true, consent: null }));
+
+    await expect(api.withdrawMeConsent()).resolves.toBeNull();
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API}/me/consent/withdraw`,
+      expect.objectContaining({ method: 'POST' })
+    );
+  });
+
+  it('withdrawMeConsent wirft bei HTTP-Fehler', async () => {
+    fetchMock.mockResolvedValueOnce(raw('', false, 500));
+
+    await expect(api.withdrawMeConsent()).rejects.toThrow('api.error.server');
+  });
+});

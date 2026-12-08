@@ -7,7 +7,7 @@ export default defineConfig({
     react(),
     visualizer({
       filename: 'bundle-stats.html',
-      open: true, // automatisch nach Build öffnen
+      open: false, // Report nicht automatisch im Browser öffnen (CI/Skripte)
       gzipSize: true,
       brotliSize: true,
     }),

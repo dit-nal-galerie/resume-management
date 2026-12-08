@@ -1,0 +1,133 @@
+// src/__tests__/App.test.tsx
+// S-05: Code-Splitting - App rendert Login (eager) und laedt alle lazy
+// Routen ueber Suspense (PageLoader -> Komponente). Die API wird komplett
+// gemockt, damit keine Netzwerkaufrufe stattfinden.
+
+import React from 'react';
+import { render, screen, waitFor, act } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+import App from '../App';
+import i18n from 'utils/i18n/i18n';
+import { validateToken } from '../shared/api/queries';
+
+jest.mock('@tanstack/react-query-devtools', () => ({
+  ReactQueryDevtools: () => null,
+}));
+
+// Alle API-Wrapper mocken (App + Login + Consent + lazy Routen greifen darauf zu)
+jest.mock('../shared/api/queries', () => ({
+  __esModule: true,
+  API_URL: 'http://localhost:8888',
+  login: jest.fn().mockResolvedValue(null),
+  logout: jest.fn().mockResolvedValue(undefined),
+  getUserProfile: jest.fn().mockResolvedValue({
+    loginid: 1,
+    loginname: 'demo',
+    name: 'Demo',
+    email: 'demo@example.org',
+    anrede: 1,
+    city: '',
+    street: '',
+    houseNumber: '',
+    postalCode: '',
+  }),
+  updateUserData: jest.fn().mockResolvedValue({}),
+  requestPasswordReset: jest.fn().mockResolvedValue({ success: true }),
+  resetPassword: jest.fn().mockResolvedValue({ success: true }),
+  validateToken: jest.fn().mockResolvedValue({ success: true }),
+  updateAccessData: jest.fn().mockResolvedValue({ success: true }),
+  getUserAnredeAndName: jest.fn().mockResolvedValue({ name: 'Demo', anredeText: '' }),
+  getStates: jest.fn().mockResolvedValue([]),
+  getAnrede: jest.fn().mockResolvedValue([]),
+  getResumesWithUsers: jest.fn().mockResolvedValue([]),
+  getResumeById: jest.fn().mockResolvedValue(null),
+  updateOrCreateResume: jest.fn().mockResolvedValue({}),
+  getHistoryByResumeId: jest.fn().mockResolvedValue([]),
+  changeResumeStatus: jest.fn().mockResolvedValue({ success: true }),
+  createOrUpdateContact: jest.fn().mockResolvedValue({}),
+  getCompanies: jest.fn().mockResolvedValue([]),
+  getContacts: jest.fn().mockResolvedValue([]),
+  getMeConsent: jest.fn().mockResolvedValue({ auth: false }),
+  saveMeConsent: jest.fn().mockResolvedValue(null),
+  withdrawMeConsent: jest.fn().mockResolvedValue(null),
+}));
+
+const mockValidateToken = validateToken as jest.Mock;
+
+const renderApp = () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+
+  return render(
+    <QueryClientProvider client={client}>
+      <App />
+    </QueryClientProvider>
+  );
+};
+
+/** Route wechseln, wie es ein Klick/Link tut (BrowserRouter lauscht auf popstate). */
+const goto = async (path: string) => {
+  await act(async () => {
+    window.history.pushState({}, '', path);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+};
+
+/** Prueft, dass die (ggf. lazy geladene) Seite ihre Ueberschrift rendert. */
+const expectHeading = async (expected: string) => {
+  const headings = await screen.findAllByRole('heading', { level: 2 });
+
+  expect(headings.some((h) => (h.textContent ?? '').trim().startsWith(expected.trim()))).toBe(true);
+};
+
+describe('App (S-05 Code-Splitting)', () => {
+  beforeAll(async () => {
+    await i18n.changeLanguage('de');
+  });
+
+  it('rendert den Login-Bereich auf / (eager, kein Suspense noetig)', async () => {
+    renderApp();
+
+    await expectHeading(i18n.t('login.title'));
+    expect(screen.getByLabelText(i18n.t('login.username'))).toBeInTheDocument();
+  });
+
+  it('laedt alle lazy Routen ueber Suspense', async () => {
+    renderApp();
+
+    // Profil (lazy)
+    await goto('/profile');
+    await expectHeading(`${i18n.t('profile.title')} ${i18n.t('common.edit')}`);
+
+    // Resumeliste (lazy)
+    await goto('/resumes');
+    await expectHeading(i18n.t('resumeList.title'));
+
+    // Resume-Edit (lazy, neue Bewerbung)
+    await goto('/resume/0');
+    await expectHeading(i18n.t('resumeEdit.createTitle'));
+
+    // Zugangsdaten (lazy)
+    await goto('/changeaccess');
+    await expectHeading(i18n.t('resumeList.changeAccess'));
+
+    // Passwort anfordern (lazy)
+    await goto('/restore');
+    await expectHeading(i18n.t('passwordReset.requestTitle'));
+
+    // Passwort zuruecksetzen (lazy) - Token wird gegen die API geprueft
+    mockValidateToken.mockClear();
+    await goto('/reset-password?token=abc');
+    await expectHeading(i18n.t('resumeList.changeAccess'));
+    await waitFor(() => expect(mockValidateToken).toHaveBeenCalledWith('abc'));
+
+    // Rechtsseiten (lazy)
+    await goto('/privacy');
+    await expectHeading(i18n.t('common.privacy'));
+
+    await goto('/impressum');
+    await expectHeading(i18n.t('common.impressum'));
+  });
+});

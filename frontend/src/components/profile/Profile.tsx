@@ -3,7 +3,8 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 import ProfileForm from './ProfileForm';
-import { getAnrede, getUserProfile, updateUserData } from '../../shared/api/queries';
+import { getUserProfile, updateUserData } from '../../shared/api/queries';
+import { useAnrede } from '../../features/dictionaries/hooks';
 import LoginForm from '../login/LoginForm';
 import PageHeader from '../ui/PageHeader';
 import { PageId } from '../ui/PageId';
@@ -43,9 +44,6 @@ const Profile = () => {
 
   useEffect(() => {
     const fetchProfile = async () => {
-      const anredeData = await getAnrede();
-
-      setAnredeOptions(anredeData);
       if (!isNew) {
         const data = await getUserProfile();
 
@@ -138,6 +136,14 @@ const Profile = () => {
     }
   };
   const [anredeOptions, setAnredeOptions] = useState<{ id: number; text: string }[]>([]);
+  const { data: anredeData } = useAnrede();
+
+  // Anrede-Wörterbuch (staleTime 10 Min.) in die Select-Optionen übernehmen
+  useEffect(() => {
+    if (anredeData) {
+      setAnredeOptions(anredeData);
+    }
+  }, [anredeData]);
   const handleFieldChange = (field: keyof User, value: string | number): void => {
     setFormData((prevState) => ({
       ...prevState,
