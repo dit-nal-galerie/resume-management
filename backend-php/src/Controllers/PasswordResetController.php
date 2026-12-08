@@ -5,6 +5,7 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use App\Config\DB;
 use App\Services\PasswordResetService;
+use App\Services\ValidationService;
 
 class PasswordResetController
 {
@@ -22,19 +23,19 @@ class PasswordResetController
 
   public function sendResetEmail(Request $request, Response $response): Response
   {
-    $data = $request->getParsedBody();
+    $data = (array) $request->getParsedBody();
 
-    if (empty($data['email']) || empty($data['loginname'])) {
+    if (!ValidationService::requireFields($data, ['email', 'loginname'])) {
       $response->getBody()->write(
         json_encode([
           'success' => false,
-          'error' => 'Email and loginname are required.',
+          'error' => 'backend.error.validation.missingFields',
         ]),
       );
       return $response->withStatus(400)->withHeader('Content-Type', 'application/json');
     }
 
-    $result = $this->service->sendResetEmail($data['email'], $data['loginname']);
+    $result = $this->service->sendResetEmail((string) $data['email'], (string) $data['loginname']);
     $response->getBody()->write(json_encode($result));
     return $response->withHeader('Content-Type', 'application/json');
   }
@@ -86,7 +87,10 @@ class PasswordResetController
     $token = $args['token'] ?? ($data['token'] ?? null);
     $password = $data['password'] ?? ($data['newPassword'] ?? null);
 
-    if (!$token || !$password) {
+    if (
+      !ValidationService::isNonEmptyString($token) ||
+      !ValidationService::isNonEmptyString($password)
+    ) {
       $response->getBody()->write(
         json_encode([
           'success' => false,

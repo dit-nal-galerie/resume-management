@@ -7,6 +7,7 @@ import { FormField } from '../ui/FormField';
 import i18n from '../../utils/i18n/i18n';
 import PageHeader from '../ui/PageHeader';
 import { getUserAnredeAndName, login } from '../../shared/api/queries';
+import { ApiError } from '../../shared/api/apiRequest';
 import { useConsent } from '../../shared/consent/ConsentContext';
 import { PageId } from '../ui/PageId';
 import { User } from '../../../../interfaces';
@@ -69,8 +70,18 @@ const Login: React.FC = () => {
         // loginInputRef.current?.focus();
       }
     } catch (error) {
-      setServerError(t('common.serverError'));
-      console.log('Login error:', error);
+      // S-06: Fehler als i18n-Key (ApiError), kein Rohtext.
+      const messageKey = error instanceof ApiError ? error.messageKey : 'api.error.server';
+
+      setServerError(t(messageKey));
+
+      if (error instanceof ApiError && error.status === 401) {
+        // Falsche Zugangsdaten: zusätzlich die Felder markieren.
+        setErrors({
+          loginname: t('login.checkUsername'),
+          password: t('login.checkPassword'),
+        });
+      }
       // loginInputRef.current?.focus();
     }
   };

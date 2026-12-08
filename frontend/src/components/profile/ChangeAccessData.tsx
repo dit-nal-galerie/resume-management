@@ -84,7 +84,8 @@ const ChangeAccessData: React.FC = () => {
         alert(t('profile.saveSuccess'));
         navigate('/resumes');
       } else {
-        alert(t('profile.saveError') + ': ' + response.message);
+        // message ist ein i18n-Key (S-06) – übersetzen statt roh anzuzeigen.
+        alert(t('profile.saveError') + ': ' + t(response.message ?? 'api.error.server'));
       }
     } catch (error) {
       alert(t('profile.saveError'));

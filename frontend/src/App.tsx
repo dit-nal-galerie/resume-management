@@ -4,6 +4,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import Login from './components/login/Login';
 
 import ConsentBanner from './components/common/ConsentBanner';
+import ErrorBoundary from './components/common/ErrorBoundary';
 import { ConsentProvider } from './shared/consent/ConsentContext';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { PageLoader } from './components/ui/Loader';
@@ -19,6 +20,10 @@ const RequestPasswordReset = lazy(() => import('./components/login/RequestPasswo
 const ResetPassword = lazy(() => import('./components/login/ResetPassword'));
 const LegalPage = lazy(() => import('./components/legal/LegalPage'));
 
+// S-06: jede Route bekommt ihr eigenes ErrorBoundary (Fehler einer Seite
+// blenden nur diese Seite um). Kleiner Helper, damit die Routen lesbar bleiben.
+const page = (node: React.ReactNode): React.ReactElement => <ErrorBoundary>{node}</ErrorBoundary>;
+
 /**
  * Die Haupt-App-Komponente, die das Routing und die globalen Layout-Elemente verwaltet.
  * Verwendet React Router Dom v6 für die Navigation.
@@ -30,78 +35,78 @@ const App: React.FC = () => (
     <BrowserRouter>
       <Routes>
         {/* Route für die Startseite und die explizite Login-Seite (eager) */}
-        <Route path="/" element={<Login />} />
-        <Route path="/login" element={<Login />} />
+        <Route path="/" element={page(<Login />)} />
+        <Route path="/login" element={page(<Login />)} />
         {/* Route für die Profilseite des Benutzers */}
         <Route
           path="/profile"
-          element={
+          element={page(
             <Suspense fallback={<PageLoader />}>
               <Profile />
             </Suspense>
-          }
+          )}
         />
         {/* Route für die Anzeige der Liste der Lebensläufe */}
         <Route
           path="/resumes"
-          element={
+          element={page(
             <Suspense fallback={<PageLoader />}>
               <ResumeList />
             </Suspense>
-          }
+          )}
         />
         {/* Route für die Bearbeitung eines spezifischen Lebenslaufs, mit einem dynamischen Parameter ':resumeId' */}
         <Route
           path="/resume/:resumeId"
-          element={
+          element={page(
             <Suspense fallback={<PageLoader />}>
               <ResumeEditContainer initial={null} />
             </Suspense>
-          }
+          )}
         />
         {/* Route zum Ändern von Zugangsdaten */}
         <Route
           path="/changeaccess"
-          element={
+          element={page(
             <Suspense fallback={<PageLoader />}>
               <ChangeAccessData />
             </Suspense>
-          }
+          )}
         />
         {/* Route zur Anforderung einer Passwortzurücksetzung */}
         <Route
           path="/restore"
-          element={
+          element={page(
             <Suspense fallback={<PageLoader />}>
               <RequestPasswordReset />
             </Suspense>
-          }
+          )}
         />
         {/* Route zum Zurücksetzen des Passworts nach Anforderung */}
         <Route
           path="/reset-password"
-          element={
+          element={page(
             <Suspense fallback={<PageLoader />}>
               <ResetPassword />
             </Suspense>
-          }
+          )}
         />
         {/* Öffentliche Rechtsseiten (S-02): ohne Login erreichbar */}
         <Route
           path="/privacy"
-          element={
+          element={page(
             <Suspense fallback={<PageLoader />}>
               <LegalPage type="privacy" />
             </Suspense>
-          }
+          )}
         />
         <Route
           path="/impressum"
-          element={
+          element={page(
             <Suspense fallback={<PageLoader />}>
               <LegalPage type="impressum" />
             </Suspense>
-          }
+          )}
         />
       </Routes>
       {/* Cookie-Consent-Banner (S-01): bis zur Entscheidung sichtbar */}

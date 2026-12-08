@@ -34,7 +34,7 @@ class PasswordResetService
     $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
     if (!$row) {
-      return ['success' => false, 'error' => 'User not found'];
+      return ['success' => false, 'error' => 'backend.error.notFound.userNotFound'];
     }
 
     // 2. Token generieren

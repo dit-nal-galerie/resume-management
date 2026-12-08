@@ -1,26 +1,15 @@
 // src/shared/api/queries.ts
-// Präzise Typen für alle Endpunkte, passend zu deinen Komponenten
+// Präzise Typen für alle Endpunkte, passend zu deinen Komponenten.
+//
+// S-06: Transport läuft ausschließlich über apiRequest (fetch, Cookies,
+// Fehlermodell) – Fehler sind ApiError mit HTTP-Status + i18n-Key, nie
+// Rohtext. Export-Signaturen bleiben unverändert.
 
 import { Resume, HistoryEntry, Contact, User, Company } from '../../../../interfaces';
+import { ApiError, apiRequest } from './apiRequest';
 
-// ENV
-const API_TYPE = import.meta.env.VITE_API_TYPE ?? 'php';
-
-export const API_URL =
-  API_TYPE === 'php'
-    ? (import.meta.env.VITE_API_URL_PHP ?? 'http://localhost:8888')
-    : (import.meta.env.VITE_API_URL_NODE ?? 'http://localhost:3001');
-
-// Hilfsparser
-async function parseJsonResponse<T>(res: Response): Promise<T> {
-  const text = await res.text();
-
-  try {
-    return JSON.parse(text) as T;
-  } catch {
-    throw new Error('api.error.server');
-  }
-}
+// ENV (Basis-URL lebt im Transport, hier weiterhin als Export verfügbar)
+export { API_URL } from './env';
 
 export interface ApiResponse {
   success: boolean;
@@ -33,25 +22,13 @@ export async function login(payload: {
   loginname: string;
   password: string;
 }): Promise<User | null> {
-  const res = await fetch(`${API_URL}/login`, {
+  // Bei Fehler wirft apiRequest den Server-Key (z. B. backend.error.auth.wrongPassword).
+  await apiRequest('/login', {
     method: 'POST',
-    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
+    fallbackKey: 'api.error.login_failed',
   });
-
-  const text = await res.text();
-
-  // Server sendet bei Fehler {success:false,error:...} + 400/401/404
-  if (!res.ok) {
-    try {
-      const err = JSON.parse(text) as { error?: string; message?: string };
-
-      throw new Error(err.error || err.message || 'api.error.login_failed');
-    } catch {
-      throw new Error('api.error.login_failed');
-    }
-  }
 
   // Bei Erfolg setzt Server Cookie + gibt {name: "..."} zurück.
   // => Danach vollständiges Profil nachladen:
@@ -59,81 +36,58 @@ export async function login(payload: {
 }
 
 export async function logout(): Promise<void> {
-  await fetch(`${API_URL}/logout`, {
-    method: 'POST',
-    credentials: 'include',
-  });
+  // Abmelden ist best effort: auch wenn der Server nicht antwortet, wird
+  // der Nutzer lokal abgemeldet (PageHeader navigiert ohnehin zum Login).
+  try {
+    await apiRequest('/logout', { method: 'POST' });
+  } catch {
+    // bewusst verschluckt – kein Fehler-UI für den Logout
+  }
 }
 
 export async function getUserProfile(): Promise<User> {
-  const res = await fetch(`${API_URL}/me`, {
-    method: 'GET',
-    credentials: 'include',
+  return apiRequest<User>('/me', {
     headers: { 'Content-Type': 'application/json' },
+    fallbackKey: 'api.error.user_fetch_failed',
   });
-
-  if (!res.ok) throw new Error('api.error.user_fetch_failed');
-
-  return parseJsonResponse<User>(res);
 }
 
 export async function updateUserData(user: User): Promise<User> {
-  const res = await fetch(`${API_URL}/createOrUpdateUser`, {
+  return apiRequest<User>('/createOrUpdateUser', {
     method: 'POST',
-    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(user),
+    fallbackKey: 'api.error.user_update_failed',
   });
-
-  if (!res.ok) {
-    throw new Error(res.statusText);
-    // throw new Error('api.error.user_save_failed');
-  }
-
-  return parseJsonResponse<User>(res);
 }
 
-// export async function createOrUpdateUser(user: User): Promise<User> {
-//   user.isNew = true;
-//   return updateUserData(user);
-// }
-
 export async function requestPasswordReset(email: string, loginname: string): Promise<ApiResponse> {
-  const res = await fetch(`${API_URL}/request-password-reset`, {
+  return apiRequest<ApiResponse>('/request-password-reset', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, loginname }),
+    fallbackKey: 'api.error.password_reset_request_failed',
   });
-
-  if (!res.ok) throw new Error('api.error.password_reset_request_failed');
-
-  return parseJsonResponse<ApiResponse>(res);
 }
 
 export async function resetPassword(payload: {
   token: string;
   password: string;
 }): Promise<ApiResponse> {
-  const res = await fetch(`${API_URL}/reset-password`, {
+  return apiRequest<ApiResponse>('/reset-password', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
+    fallbackKey: 'api.error.password_reset_failed',
   });
-
-  if (!res.ok) throw new Error('api.error.password_reset_failed');
-
-  return parseJsonResponse<ApiResponse>(res);
 }
 
 export async function validateToken(token: string): Promise<ApiResponse> {
-  const res = await fetch(`${API_URL}/validate-token?token=${encodeURIComponent(token)}`, {
+  return apiRequest<ApiResponse>(`/validate-token?token=${encodeURIComponent(token)}`, {
     method: 'GET',
     headers: { 'Content-Type': 'application/json' },
+    fallbackKey: 'api.error.token_invalid',
   });
-
-  if (!res.ok) throw new Error('api.error.token_invalid');
-
-  return parseJsonResponse<ApiResponse>(res);
 }
 
 export interface UpdateAccessDataResponse {
@@ -143,22 +97,16 @@ export interface UpdateAccessDataResponse {
 }
 
 export async function updateAccessData(payload: Partial<User>): Promise<UpdateAccessDataResponse> {
+  // Vertrag für ChangeAccessData: nie werfen, immer {success, message} liefern.
   try {
-    const res = await fetch(`${API_URL}/changeAccessData`, {
+    return await apiRequest<UpdateAccessDataResponse>('/changeAccessData', {
       method: 'POST',
-      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
+      fallbackKey: 'api.error.access_save_failed',
     });
-    const data = await parseJsonResponse<UpdateAccessDataResponse>(res);
-
-    if (!res.ok) {
-      return { success: false, message: 'api.error.access_save_failed' };
-    }
-
-    return data;
   } catch (e: unknown) {
-    const message = e instanceof Error ? e.message : 'api.error.server';
+    const message = e instanceof ApiError ? e.messageKey : 'api.error.server';
 
     return { success: false, message };
   }
@@ -168,15 +116,10 @@ export type UserAnredeName = { name: string; anredeText: string };
 
 export async function getUserAnredeAndName(): Promise<UserAnredeName> {
   // Alte Route laut Projekt: '/meanrede'
-  const res = await fetch(`${API_URL}/meanrede`, {
-    method: 'GET',
-    credentials: 'include',
+  return apiRequest<UserAnredeName>('/meanrede', {
     headers: { 'Content-Type': 'application/json' },
+    fallbackKey: 'api.error.user_fetch_failed',
   });
-
-  if (!res.ok) throw new Error('api.error.user_fetch_failed');
-
-  return parseJsonResponse<UserAnredeName>(res);
 }
 
 // ==================== Dictionaries ====================
@@ -185,117 +128,76 @@ export type StateDto = { stateid: number; text: string };
 export type AnredeDto = { id: number; key?: string; text: string };
 
 export async function getStates(): Promise<StateDto[]> {
-  const res = await fetch(`${API_URL}/getStates`, {
-    method: 'GET',
+  return apiRequest<StateDto[]>('/getStates', {
     headers: { 'Content-Type': 'application/json' },
+    fallbackKey: 'api.error.server',
   });
-
-  if (!res.ok) throw new Error('api.error.server');
-
-  return parseJsonResponse<StateDto[]>(res);
 }
 
 export async function getAnrede(): Promise<AnredeDto[]> {
-  const res = await fetch(`${API_URL}/getAnrede`, {
-    method: 'GET',
+  return apiRequest<AnredeDto[]>('/getAnrede', {
     headers: { 'Content-Type': 'application/json' },
+    fallbackKey: 'api.error.server',
   });
-
-  if (!res.ok) throw new Error('api.error.server');
-
-  return parseJsonResponse<AnredeDto[]>(res);
 }
 
 // ==================== Resumes ====================
 
 export async function getResumesWithUsers(): Promise<Resume[]> {
-  const res = await fetch(`${API_URL}/getResumesWithUsers`, {
-    method: 'GET',
-    credentials: 'include',
+  return apiRequest<Resume[]>('/getResumesWithUsers', {
     headers: { 'Content-Type': 'application/json' },
+    fallbackKey: 'api.error.resume_fetch_failed',
   });
-
-  if (!res.ok) throw new Error('api.error.resume_fetch_failed');
-
-  return parseJsonResponse<Resume[]>(res);
 }
-
-// export async function getResumeById(params: { resumeId: number; refId: number }): Promise<Resume> {
-//   const { resumeId, refId } = params;
-//   const url = `${API_URL}/getResumeById?resumeId=${resumeId}&refId=${refId}`;
-//   const res = await fetch(url, {
-//     method: 'GET',
-//     credentials: 'include',
-//     headers: { 'Content-Type': 'application/json' },
-//   });
-//   if (!res.ok) throw new Error('api.error.resume_fetch_failed');
-//   return parseJsonResponse<Resume>(res);
-// }
 
 export async function getResumeById(params: { resumeId: number; refId: number }): Promise<Resume> {
   const { resumeId, refId } = params;
 
   // Kandidaten-URLs (meist genutzte Muster)
-  const tries: Array<{ method: 'GET' | 'POST'; url: string; body?: unknown }> = [
+  const tries: Array<{ method: 'GET' | 'POST'; path: string; body?: unknown }> = [
     // 1) /resume/{id}?ref=0
-    { method: 'GET', url: `${API_URL}/resume/${resumeId}?ref=${refId}` },
+    { method: 'GET', path: `/resume/${resumeId}?ref=${refId}` },
 
     // 2) /resume?resumeId=..&refId=..
-    { method: 'GET', url: `${API_URL}/resume?resumeId=${resumeId}&refId=${refId}` },
+    { method: 'GET', path: `/resume?resumeId=${resumeId}&refId=${refId}` },
 
     // 3) /getResumeById?resumeId=..&refId=..
-    { method: 'GET', url: `${API_URL}/getResumeById?resumeId=${resumeId}&refId=${refId}` },
+    { method: 'GET', path: `/getResumeById?resumeId=${resumeId}&refId=${refId}` },
 
     // 4) /getResumeById/{id}?refId=..
-    { method: 'GET', url: `${API_URL}/getResumeById/${resumeId}?refId=${refId}` },
+    { method: 'GET', path: `/getResumeById/${resumeId}?refId=${refId}` },
 
     // 5) POST /getResumeById mit JSON-Body
-    { method: 'POST', url: `${API_URL}/getResumeById`, body: { resumeId, refId } },
+    { method: 'POST', path: '/getResumeById', body: { resumeId, refId } },
   ];
 
   for (const attempt of tries) {
     try {
-      const res = await fetch(attempt.url, {
+      // 404/401/500, kaputtes JSON oder Netzwerk → nächstes Muster
+      return await apiRequest<Resume>(attempt.path, {
         method: attempt.method,
-        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: attempt.method === 'POST' ? JSON.stringify(attempt.body) : undefined,
       });
-
-      const text = await res.text();
-
-      if (!res.ok) {
-        // 404/401/500 → nächstes Muster probieren
-        continue;
-      }
-
-      try {
-        return JSON.parse(text) as Resume;
-      } catch {
-        // JSON kaputt → nächstes Muster probieren
-        continue;
-      }
     } catch (e) {
       // Netzwerk/Fetch-Error → nächstes Muster probieren
       // eslint-disable-next-line no-console
-      console.warn('getResumeById network error for', attempt.url, e);
+      console.warn('getResumeById network error for', attempt.path, e);
+      continue;
     }
   }
 
   // Nichts hat funktioniert
-  throw new Error('api.error.resume_fetch_failed');
+  throw new ApiError(0, 'api.error.resume_fetch_failed');
 }
+
 export async function updateOrCreateResume(payload: Resume): Promise<Resume> {
-  const res = await fetch(`${API_URL}/updateOrCreateResume`, {
+  return apiRequest<Resume>('/updateOrCreateResume', {
     method: 'POST',
-    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
+    fallbackKey: 'api.error.resume_save_failed',
   });
-
-  if (!res.ok) throw new Error('api.error.resume_save_failed');
-
-  return parseJsonResponse<Resume>(res);
 }
 
 export async function getHistoryByResumeId(params: {
@@ -304,36 +206,27 @@ export async function getHistoryByResumeId(params: {
 }): Promise<HistoryEntry[]> {
   const { resumeId, refId } = params;
 
-  const tries: Array<{ method: 'GET' | 'POST'; url: string; body?: unknown }> = [
-    { method: 'GET', url: `${API_URL}/resume/${resumeId}/history?ref=${refId}` },
-    { method: 'GET', url: `${API_URL}/getHistoryByResumeId?resumeId=${resumeId}&refId=${refId}` },
-    { method: 'POST', url: `${API_URL}/getHistoryByResumeId`, body: { resumeId, refId } },
+  const tries: Array<{ method: 'GET' | 'POST'; path: string; body?: unknown }> = [
+    { method: 'GET', path: `/resume/${resumeId}/history?ref=${refId}` },
+    { method: 'GET', path: `/getHistoryByResumeId?resumeId=${resumeId}&refId=${refId}` },
+    { method: 'POST', path: '/getHistoryByResumeId', body: { resumeId, refId } },
   ];
 
   for (const attempt of tries) {
     try {
-      const res = await fetch(attempt.url, {
+      return await apiRequest<HistoryEntry[]>(attempt.path, {
         method: attempt.method,
-        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: attempt.method === 'POST' ? JSON.stringify(attempt.body) : undefined,
       });
-
-      const text = await res.text();
-
-      if (!res.ok) continue;
-
-      try {
-        return JSON.parse(text) as HistoryEntry[];
-      } catch {
-        continue;
-      }
     } catch (e) {
-      console.warn('getHistoryByResumeId network error for', attempt.url, e);
+      // eslint-disable-next-line no-console
+      console.warn('getHistoryByResumeId network error for', attempt.path, e);
+      continue;
     }
   }
 
-  throw new Error('api.error.history_fetch_failed');
+  throw new ApiError(0, 'api.error.history_fetch_failed');
 }
 
 export async function changeResumeStatus(payload: {
@@ -341,43 +234,30 @@ export async function changeResumeStatus(payload: {
   stateId: number;
   date: string;
 }): Promise<ApiResponse> {
-  const res = await fetch(`${API_URL}/changeResumeStatus`, {
+  return apiRequest<ApiResponse>('/changeResumeStatus', {
     method: 'POST',
-    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
+    fallbackKey: 'api.error.status_change_failed',
   });
-
-  if (!res.ok) throw new Error('api.error.status_change_failed');
-
-  return parseJsonResponse<ApiResponse>(res);
 }
 
 // ==================== Contacts & Companies ====================
 
 export async function createOrUpdateContact(payload: Contact): Promise<Contact> {
-  const res = await fetch(`${API_URL}/createOrUpdateContact`, {
+  return apiRequest<Contact>('/createOrUpdateContact', {
     method: 'POST',
-    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
+    fallbackKey: 'api.error.contact_save_failed',
   });
-
-  if (!res.ok) throw new Error('api.error.contact_save_failed');
-
-  return parseJsonResponse<Contact>(res);
 }
 
 export async function getCompanies(isRecruter = false): Promise<Company[]> {
-  const res = await fetch(`${API_URL}/companies?isRecruter=${isRecruter || false}`, {
-    method: 'GET',
-    credentials: 'include',
+  return apiRequest<Company[]>(`/companies?isRecruter=${isRecruter || false}`, {
     headers: { 'Content-Type': 'application/json' },
+    fallbackKey: 'api.error.company_fetch_failed',
   });
-
-  if (!res.ok) throw new Error('api.error.company_fetch_failed');
-
-  return parseJsonResponse<Company[]>(res);
 }
 
 export async function getContacts(params: {
@@ -385,15 +265,11 @@ export async function getContacts(params: {
   companyId: number;
 }): Promise<Contact[]> {
   const { refId, companyId } = params;
-  const res = await fetch(`${API_URL}/contacts?ref=${refId}&company=${companyId}`, {
-    method: 'GET',
-    credentials: 'include',
+
+  return apiRequest<Contact[]>(`/contacts?ref=${refId}&company=${companyId}`, {
     headers: { 'Content-Type': 'application/json' },
+    fallbackKey: 'api.error.contact_fetch_failed',
   });
-
-  if (!res.ok) throw new Error('api.error.contact_fetch_failed');
-
-  return parseJsonResponse<Contact[]>(res);
 }
 
 // ==================== Consent (S-03, ADR-10) ====================
@@ -410,15 +286,14 @@ export interface ServerConsent {
 /** Ergebnis von GET /me/consent: auth=false bedeutet "nicht eingeloggt". */
 export type MeConsentResult = { auth: false } | { auth: true; consent: ServerConsent | null };
 
-async function readConsentResponse(res: Response): Promise<ServerConsent | null> {
-  const data = await parseJsonResponse<{
-    success: boolean;
-    consent: ServerConsent | null;
-    error?: string;
-  }>(res);
-
+function readConsentData(data: {
+  success: boolean;
+  consent: ServerConsent | null;
+  error?: string;
+}): ServerConsent | null {
   if (!data.success) {
-    throw new Error(data.error ?? 'api.error.server');
+    // Server meldet Fehler trotz 200 – Key aus dem Body, sonst Global-Fallback.
+    throw new ApiError(0, data.error ?? 'api.error.server');
   }
 
   return data.consent;
@@ -429,20 +304,21 @@ async function readConsentResponse(res: Response): Promise<ServerConsent | null>
  * damit der Sync lokale Entscheidungen anonymer Nutzer unangetastet lässt.
  */
 export async function getMeConsent(): Promise<MeConsentResult> {
-  const res = await fetch(`${API_URL}/me/consent`, {
-    method: 'GET',
-    credentials: 'include',
-  });
+  try {
+    const data = await apiRequest<{
+      success: boolean;
+      consent: ServerConsent | null;
+      error?: string;
+    }>('/me/consent', { fallbackKey: 'api.error.server' });
 
-  if (res.status === 401) {
-    return { auth: false };
+    return { auth: true, consent: readConsentData(data) };
+  } catch (e: unknown) {
+    if (e instanceof ApiError && e.status === 401) {
+      return { auth: false };
+    }
+
+    throw e;
   }
-
-  if (!res.ok) {
-    throw new Error('api.error.server');
-  }
-
-  return { auth: true, consent: await readConsentResponse(res) };
 }
 
 /** POST /me/consent – speichert die Entscheidung (necessary immer true). */
@@ -450,31 +326,31 @@ export async function saveMeConsent(
   analytics: boolean,
   version: number
 ): Promise<ServerConsent | null> {
-  const res = await fetch(`${API_URL}/me/consent`, {
+  const data = await apiRequest<{
+    success: boolean;
+    consent: ServerConsent | null;
+    error?: string;
+  }>('/me/consent', {
     method: 'POST',
-    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ analytics, version }),
+    fallbackKey: 'api.error.server',
   });
 
-  if (!res.ok) {
-    throw new Error('api.error.server');
-  }
-
-  return readConsentResponse(res);
+  return readConsentData(data);
 }
 
 /** POST /me/consent/withdraw – Widerruf; die Historie bleibt auf dem Server. */
 export async function withdrawMeConsent(): Promise<ServerConsent | null> {
-  const res = await fetch(`${API_URL}/me/consent/withdraw`, {
+  const data = await apiRequest<{
+    success: boolean;
+    consent: ServerConsent | null;
+    error?: string;
+  }>('/me/consent/withdraw', {
     method: 'POST',
-    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
+    fallbackKey: 'api.error.server',
   });
 
-  if (!res.ok) {
-    throw new Error('api.error.server');
-  }
-
-  return readConsentResponse(res);
+  return readConsentData(data);
 }
