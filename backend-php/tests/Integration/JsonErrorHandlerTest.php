@@ -6,6 +6,7 @@ use App\Config\AppFactory;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Slim\Exception\HttpException;
 use Slim\Psr7\Factory\ServerRequestFactory;
 
 /**
@@ -88,5 +89,32 @@ class JsonErrorHandlerTest extends TestCase
 
     $this->assertTrue($response->hasHeader('Access-Control-Allow-Origin'));
     $this->assertNotSame('', $response->getHeaderLine('Access-Control-Allow-Origin'));
+  }
+
+  public function testHttpExceptionCarriesStatusAndMappedKey(): void
+  {
+    // Slim-HttpExceptions tragen den Status im Code: jeder Zweig von
+    // classify()/keyForStatus() (0 → 400, 401, 403, 429 → badRequest,
+    // ≥500 → internal) muss den passenden Key liefern – ohne Details.
+    $cases = [
+      [0, 400, 'backend.error.validation.badRequest'],
+      [401, 401, 'backend.error.auth.unauthorized'],
+      [403, 403, 'backend.error.auth.noPermission'],
+      [429, 429, 'backend.error.validation.badRequest'],
+      [503, 503, 'backend.error.internal'],
+    ];
+
+    foreach ($cases as [$code, $status, $key]) {
+      $app = AppFactory::create(true);
+      $app->get('/s06-http-exception', function ($request) use ($code) {
+        throw new HttpException($request, 'secret-http-detail', $code);
+      });
+
+      $response = $app->handle($this->request('GET', '/s06-http-exception'));
+      $body = (string) $response->getBody();
+
+      $this->assertJsonError($response, $status, $key);
+      $this->assertStringNotContainsString('secret-http-detail', $body);
+    }
   }
 }

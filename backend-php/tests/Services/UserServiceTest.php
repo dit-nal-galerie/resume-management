@@ -21,12 +21,14 @@ class UserServiceTest extends TestCase
     $hash = password_hash('secret', PASSWORD_DEFAULT);
     $this->pdo->exec("INSERT INTO authentification (loginname, password) VALUES ('john', '$hash')");
 
+    // CHECK erzwingt einen Fehler beim INSERT, um den catch-Pfad
+    // (Rollback + error_log ohne Details) zu erreichen.
     $this->pdo->exec(
-      'CREATE TABLE users (
+      "CREATE TABLE users (
         userid INTEGER PRIMARY KEY AUTOINCREMENT,
         loginid INTEGER,
         name TEXT,
-        email TEXT,
+        email TEXT CHECK (email IS NULL OR email <> 'blocked@example.com'),
         anrede INTEGER,
         city TEXT,
         street TEXT,
@@ -34,7 +36,7 @@ class UserServiceTest extends TestCase
         postalCode TEXT,
         phone TEXT,
         mobile TEXT
-      )',
+      )",
     );
     $this->pdo->exec(
       "INSERT INTO users (loginid, name, email, anrede, city, street, houseNumber, postalCode)
@@ -284,5 +286,100 @@ class UserServiceTest extends TestCase
     // Kein authentification-Eintrag für loginid 999 → Passwortprüfung schlägt fehl
     $this->assertSame(401, $response->getStatusCode());
     $this->assertSame('backend.error.auth.invalidPassword', $this->jsonBody($response)['message']);
+  }
+
+  /* ----------------------------------------------------------------------
+   * S-06: bisher ungedeckte Fehlerpfade
+   * -------------------------------------------------------------------- */
+
+  public function testGetUserProfileUnknownIdReturnsNotFound(): void
+  {
+    $profile = $this->service->getUserProfile(999);
+
+    $this->assertFalse($profile['success']);
+    $this->assertSame('backend.error.notFound.userNotFound', $profile['error']);
+  }
+
+  public function testLoginMissingFieldsReturnsValidationError(): void
+  {
+    $result = $this->service->login([]);
+
+    $this->assertFalse($result['success']);
+    $this->assertSame('backend.error.validation.missingFields', $result['error']);
+  }
+
+  public function testLoginWithoutProfileReturnsUserInfoNotFound(): void
+  {
+    $hash = password_hash('secret', PASSWORD_DEFAULT);
+    $this->pdo->exec(
+      "INSERT INTO authentification (id, loginname, password) VALUES (2, 'orphan', '$hash')",
+    );
+
+    $result = $this->service->login(['loginname' => 'orphan', 'password' => 'secret']);
+
+    $this->assertFalse($result['success']);
+    $this->assertSame('backend.error.notFound.userInfoNotFound', $result['error']);
+  }
+
+  public function testCreateUserDatabaseFailureRollsBackWithoutDetails(): void
+  {
+    // INSERT in users verletzt die CHECK-Regel → catch-Pfad (S-06: nur
+    // i18n-Key im Body, Details ausschließlich im error_log).
+    $logFile = tempnam(sys_get_temp_dir(), 's06log');
+    $previous = ini_get('error_log');
+    ini_set('error_log', $logFile);
+
+    try {
+      $response = $this->service->createOrUpdateUser(
+        [
+          'isNew' => true,
+          'loginname' => 'blocked',
+          'password' => 'pw',
+          'password2' => 'pw',
+          'email' => 'blocked@example.com',
+        ],
+        $this->makeResponse(),
+      );
+    } finally {
+      ini_set('error_log', $previous === false ? '' : $previous);
+    }
+
+    $logged =
+      is_string($logFile) && file_exists($logFile) ? (string) file_get_contents($logFile) : '';
+    if (is_string($logFile) && file_exists($logFile)) {
+      unlink($logFile);
+    }
+
+    $this->assertSame(500, $response->getStatusCode());
+    $this->assertSame('backend.error.internal', $this->jsonBody($response)['message']);
+    // Rollback: die authentification-Zeile aus demselben Transaktionsstart fehlt wieder.
+    $this->assertSame(
+      1,
+      (int) $this->pdo->query('SELECT COUNT(*) FROM authentification')->fetchColumn(),
+    );
+    $this->assertStringContainsString('[createUser]', $logged);
+    $this->assertStringNotContainsString(
+      'blocked@example.com',
+      (string) json_encode($this->jsonBody($response)),
+    );
+  }
+
+  public function testUpdateUserRejectsTokenWithoutLoginid(): void
+  {
+    $response = $this->service->createOrUpdateUser(
+      [
+        'isNew' => false,
+        'email' => 'john@example.com',
+        'password' => 'secret',
+        'token' => $this->makeToken(['loginid' => 0]),
+      ],
+      $this->makeResponse(),
+    );
+
+    $this->assertSame(401, $response->getStatusCode());
+    $this->assertSame(
+      'backend.error.auth.invalidTokenPayload',
+      $this->jsonBody($response)['message'],
+    );
   }
 }
