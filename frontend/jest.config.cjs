@@ -5,6 +5,12 @@ module.exports = {
   testEnvironment: 'jsdom',
   roots: ['<rootDir>/src'],
   setupFilesAfterEnv: ['<rootDir>/src/setupTests.ts'],
+  // queries.ts nutzt `import.meta.env` - Jest kann das nicht parsen.
+  // ts-jest plus kleinen Aufräum-Transformer (siehe jest.transform.cjs),
+  // ansonsten identisch zu `preset: 'ts-jest'`.
+  transform: {
+    '^.+\\.tsx?$': '<rootDir>/jest.transform.cjs',
+  },
   moduleFileExtensions: ['ts', 'tsx', 'js'],
   testMatch: ['**/__tests__/**/*.+(ts|tsx|js)'],
   moduleNameMapper: {
