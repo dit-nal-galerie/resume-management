@@ -21,7 +21,7 @@ description: Deploy-Pipeline des Projekts resume-management - GitHub CI/PR, Rend
 2. **Prod-Kette nicht aendern** (`api.itprofi-4u.de`, bestehende prod-Workflows), ohne explizite Freigabe.
 3. **Vor jedem Merge:** Workflow `CI` muss auf dem Head-Commit gruen sein.
 4. **Nach jedem Merge:** CI auf `main` beobachten, bis sie gruen ist.
-5. `backend/` (Express) ist nur nicht Teil des Deploys - Code nicht loeschen.
+5. **PHP-only:** `backend-php` ist das einzige Backend; das Node-`backend/` wurde in S-09 entfernt (nicht wieder einfuehren). Der Deploy umfasst nur `backend-php` + `frontend/dist`.
 6. **FTP-Zugangsdaten nur in `.deploy/ftp.env`** (gitignored) oder aus der Umgebungsvariablen - nie im Skill, im Skript oder in git. Andere Secrets liegen auf dem Hosting in `/config/` (ausserhalb der Docroots).
 
 ## Schritt-fuer-Schritt
@@ -49,7 +49,7 @@ description: Deploy-Pipeline des Projekts resume-management - GitHub CI/PR, Rend
 
 ### 4. Vercel (Frontend)
 - Projekt-Import aus GitHub, **Root Directory: `frontend`**, Build `npm run build`
-- Env: `VITE_API_TYPE=php`, `VITE_API_URL_PHP=/api` (relativer Pfad!)
+- Env: `VITE_API_URL_PHP=/api` (relativer Pfad!)
 - **`frontend/vercel.json` ist Pflicht** (liegt im Root Directory, nicht im Repo-Root):
   - `/api/:path*` -> Render-Backend-URL: same-origin Proxy. Ohne ihn waere
     Frontend (`*.vercel.app`) und Backend (`*.onrender.com`) cross-site, das

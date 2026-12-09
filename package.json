@@ -2,34 +2,27 @@
   "name": "resume-management-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "Monorepo for the Resume Management application, containing both frontend and backend services.",
+  "description": "Monorepo for the Resume Management application, containing the React frontend and the PHP (Slim 4) backend.",
   "workspaces": [
-    "frontend",
-    "backend"
+    "frontend"
   ],
   "scripts": {
     "start:frontend": "npm run start --workspace=frontend",
-    "start:backend": "npm run start --workspace=backend",
-    "start:all": "concurrently \"npm run start --workspace=frontend\" \"npm run start --workspace=backend\"",
-    "build:all": "npm run build --workspace=frontend && npm run build --workspace=backend",
-    "test:all": "npm test --workspace=frontend && npm test --workspace=backend",
+    "build:all": "npm run build --workspace=frontend",
+    "test:all": "npm test --workspace=frontend",
     "test:e2e": "npm run test:e2e --workspace=frontend",
     "install:all": "npm install",
-    "format": "npm run format:frontend && npm run format:backend && npm run format:php",
+    "format": "npm run format:frontend && npm run format:php",
     "format:frontend": "prettier --write \"frontend/**/*.{js,jsx,ts,tsx,json,css,md}\"",
-    "format:backend": "prettier --write \"backend/**/*.{js,ts,json,md}\"",
     "format:php": "prettier --plugin=@prettier/plugin-php --parser=php --write \"backend-php/**/*.php\"",
     "check:php": "prettier --plugin=@prettier/plugin-php --parser=php --check \"backend-php/**/*.php\"",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "lint:frontend": "eslint frontend --fix",
-    "lint:backend": "eslint backend --fix",
     "lint:php": "prettier --plugin=@prettier/plugin-php --parser=php --check \"backend-php/**/*.php\""
   },
   "devDependencies": {
     "@prettier/plugin-php": "^0.24.0",
-    "@types/cookie-parser": "^1.4.9",
-    "concurrently": "^8.2.2",
     "eslint": "^8.57.1",
     "eslint-config-prettier": "^10.1.5",
     "eslint-plugin-react-hooks": "^5.2.0",
@@ -44,12 +37,9 @@
     "resume",
     "management",
     "react",
-    "node",
-    "express"
+    "php",
+    "slim"
   ],
   "author": "Ihr Name oder Team",
-  "license": "ISC",
-  "dependencies": {
-    "cookie-parser": "^1.4.7"
-  }
+  "license": "ISC"
 }
