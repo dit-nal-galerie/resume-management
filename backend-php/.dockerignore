@@ -3,6 +3,8 @@ vendor/
 tests/
 docker/
 db/
+coverage/
+*.log
 .settings/
 .env
 .env.*

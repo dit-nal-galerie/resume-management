@@ -4,6 +4,7 @@ import LanguageDetector from 'i18next-browser-languagedetector';
 
 import translationDE from './locales/de/translation.json';
 import translationEN from './locales/en/translation.json';
+import { SUPPORTED_LANGUAGES } from './languages';
 
 // the translations
 const resources = {
@@ -15,9 +16,10 @@ const resources = {
   },
 };
 
-// Nur "de" und "en" sind erlaubt; alles andere faellt auf Englisch zurueck
-// (Regression: "Beim ersten Laden wird die Seite als Englisch erkannt").
-const supportedLngs = ['de', 'en'];
+// Nur "de" und "en" sind erlaubt (SINGLE SOURCE: utils/i18n/languages.ts);
+// alles andere faellt auf Englisch zurueck (Regression: "Beim ersten Laden
+// wird die Seite als Englisch erkannt").
+const supportedLngs: string[] = [...SUPPORTED_LANGUAGES];
 
 // <html lang> mit der aktiven Sprache synchron halten (WCAG 3.1.1) — der
 // statische Wert aus index.html wird beim Init und bei jedem Wechsel ueberschrieben.

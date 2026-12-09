@@ -7,6 +7,7 @@ class CompanyServiceTest extends TestCase
   use TestHelpers;
 
   private CompanyService $service;
+  private PDO $pdo;
 
   protected function setUp(): void
   {
@@ -25,6 +26,7 @@ class CompanyServiceTest extends TestCase
       )',
     );
     $this->service = new CompanyService($pdo);
+    $this->pdo = $pdo;
   }
 
   public function testAddCompanyRequiresAuth(): void
@@ -73,5 +75,41 @@ class CompanyServiceTest extends TestCase
     $this->assertSame('Acme', $rows[0]['name']);
     $this->assertSame(1, (int) $rows[0]['ref']);
     $this->assertSame(1, (int) $rows[0]['isRecruter']);
+  }
+
+  /**
+   * H-25 (php:S2761): isRecruter wird per (int)(bool) nach DB geschrieben -
+   * die Kanten des Bool-Casts duerfen sich durch die Refactorung nicht aendern.
+   */
+  public function testAddCompanyCastsIsRecruterToBool(): void
+  {
+    $cases = [[true, 1], ['1', 1], ['recruiting', 1], [false, 0], [0, 0], ['0', 0], ['', 0]];
+
+    foreach ($cases as $index => [$input, $expected]) {
+      $request = $this->makeAuthRequest('POST', '/addCompany', [
+        'name' => "Firma {$index}",
+        'isRecruter' => $input,
+      ]);
+      $response = $this->service->addCompany($request, $this->makeResponse());
+
+      $this->assertSame(201, $response->getStatusCode(), "Case {$index}");
+    }
+
+    // Ohne isRecruter-Feld bleibt der DB-Default 0
+    $response = $this->service->addCompany(
+      $this->makeAuthRequest('POST', '/addCompany', ['name' => 'Ohne Feld']),
+      $this->makeResponse(),
+    );
+    $this->assertSame(201, $response->getStatusCode());
+
+    $rows = $this->pdo
+      ->query('SELECT name, isrecruter FROM companies ORDER BY companyId')
+      ->fetchAll(PDO::FETCH_ASSOC);
+
+    $this->assertCount(count($cases) + 1, $rows);
+    foreach ($cases as $index => [$input, $expected]) {
+      $this->assertSame($expected, (int) $rows[$index]['isrecruter'], "Case {$index}");
+    }
+    $this->assertSame(0, (int) $rows[count($cases)]['isrecruter']);
   }
 }

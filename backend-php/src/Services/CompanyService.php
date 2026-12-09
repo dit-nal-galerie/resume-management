@@ -111,7 +111,8 @@ class CompanyService
       'street' => $data['street'] ?? null,
       'houseNumber' => $data['houseNumber'] ?? null,
       'postalCode' => $data['postalCode'] ?? null,
-      'isrecruter' => isset($data['isRecruter']) ? (int) !!$data['isRecruter'] : 0,
+      // (int)(bool) statt des doppelten "!": expliziter Bool-Cast (S2761)
+      'isrecruter' => isset($data['isRecruter']) ? (int) (bool) $data['isRecruter'] : 0,
       'ref' => (int) $loginid,
     ]);
     $companyId = (int) $this->db->lastInsertId();

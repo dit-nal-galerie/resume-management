@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { FormField } from '../ui/FormField';
 import { requestPasswordReset } from '../../shared/api/queries';
+import { isEmailLike } from '../../utils/validation';
 
 const RequestPasswordReset: React.FC = () => {
   const { t } = useTranslation();
@@ -31,7 +32,7 @@ const RequestPasswordReset: React.FC = () => {
     if (!email) {
       newErrors.email = t('passwordReset.emailRequired');
       hasErrors = true;
-    } else if (!/\S+@\S+\.\S+/.test(email)) {
+    } else if (!isEmailLike(email)) {
       newErrors.email = t('passwordReset.invalidEmail');
       hasErrors = true;
     }

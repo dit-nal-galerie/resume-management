@@ -3,13 +3,13 @@
 // getAnrede()-Aufrufs - hier wird genau diese Datenfluss in die Select-Optionen geprüft.
 
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
 import Profile from '../Profile';
 import i18n from 'utils/i18n/i18n';
-import { getAnrede, getUserProfile } from '../../../shared/api/queries';
+import { getAnrede, getUserProfile, updateUserData } from '../../../shared/api/queries';
 
 jest.mock('../../../shared/api/queries', () => ({
   __esModule: true,
@@ -87,5 +87,40 @@ describe('Profile (S-05 Dictionary-Cache)', () => {
 
     // nur der disabled/hidden Leerzustand
     await waitFor(() => expect(select.options.length).toBe(1));
+  });
+
+  // H-25 (ts:S8786): E-Mail-Validierung laeuft ueber isEmailLike() - das
+  // sichtbare Validierungsverhalten bleibt identisch zur alten Regex.
+  // (type="email" blockiert das Klick-Submit, deshalb wird das submit-Event
+  // direkt ausgeloest, um die Validierung des Components zu pruefen.)
+  it('zeigt bei ungültiger E-Mail den Validierungsfehler und speichert nicht', async () => {
+    const { container } = renderProfile();
+
+    expect(await screen.findByDisplayValue('demo')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/e-?mail/i), { target: { value: 'keine-adresse' } });
+    fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+
+    expect(await screen.findByText(i18n.t('validation.email'))).toBeInTheDocument();
+    expect(updateUserData).not.toHaveBeenCalled();
+  });
+
+  // H-25 (ts:S9383): Das Profil-Laden ist kein floating Promise - bei einem
+  // Ablehnungs-Fehler laeuft der Catch (Konsole) und die Seite bleibt stabil.
+  it('bleibt stabil, wenn das Laden des Profils ablehnt', async () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    mockGetUserProfile.mockClear();
+    mockGetUserProfile.mockRejectedValue(new Error('network down'));
+
+    renderProfile();
+
+    await waitFor(() => expect(mockGetUserProfile).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(errorSpy).toHaveBeenCalledWith('Error loading profile:', expect.any(Error))
+    );
+    expect(await screen.findByRole('button', { name: i18n.t('common.save') })).toBeInTheDocument();
+
+    errorSpy.mockRestore();
   });
 });

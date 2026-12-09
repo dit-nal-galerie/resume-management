@@ -55,14 +55,10 @@ export function useChangeResumeStatus() {
 
   return useMutation({
     mutationFn: changeResumeStatus,
-    onSuccess: (_data, variables) => {
-      // variables enthält { resumeId, stateId, date }
-      if (variables) {
-        // refId ist nicht bekannt -> invalidiere alle Detail- und History-Queries
-        void qc.invalidateQueries({ queryKey: resumesKeys.all });
-      } else {
-        void qc.invalidateQueries({ queryKey: resumesKeys.all });
-      }
+    onSuccess: () => {
+      // H-25 (ts:S3923): Die beiden Zweige waren identisch - refId ist nicht
+      // bekannt, deshalb werden alle Detail- und History-Queries invalidiert.
+      void qc.invalidateQueries({ queryKey: resumesKeys.all });
     },
   });
 }

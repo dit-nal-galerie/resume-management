@@ -58,7 +58,9 @@ export const HistoryModal: React.FC<StatusModalProps> = ({
       }
     };
 
-    fetchData();
+    // H-25 (ts:S9383): async IIFE bewusst "verschlucken" - fetchData() hat
+    // bereits einen eigenen try/catch/finally und lehnt nicht.
+    void fetchData();
   }, [resumeId, refId, t]);
 
   const isChangeEnabled = selectedState !== currentStateId;

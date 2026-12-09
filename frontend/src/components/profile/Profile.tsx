@@ -11,6 +11,7 @@ import ButtonIcon from '../ui/ButtonIcon';
 import { PageId } from '../ui/PageId';
 import { faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
 import { User } from '../../../../interfaces';
+import { isEmailLike } from '../../utils/validation';
 
 const Profile = () => {
   const checkIsNew = () => {
@@ -55,7 +56,11 @@ const Profile = () => {
       }
     };
 
-    fetchProfile();
+    // H-25 (ts:S9383): kein floating Promise - ein Ablehnungs-Fehler landet,
+    // wie vorher auch, nur in der Konsole; das Formular bleibt unveraendert.
+    fetchProfile().catch((error) => {
+      console.error('Error loading profile:', error);
+    });
   }, []);
 
   const validateForm = () => {
@@ -70,7 +75,7 @@ const Profile = () => {
 
     if (!formData.email) {
       newErrors.email = t('validation.required');
-    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+    } else if (!isEmailLike(formData.email)) {
       newErrors.email = t('validation.email');
     }
 
