@@ -41,7 +41,8 @@ class ResumeService
     $street = $company['street'] ?? null;
     $houseNumber = $company['houseNumber'] ?? null;
     $postalCode = $company['postalCode'] ?? null;
-    $isrecruter = isset($company['isRecruter']) ? (int) !!$company['isRecruter'] : 0; // DB: isrecruter
+    // (int)(bool) statt des doppelten "!": expliziter Bool-Cast (S2761). DB: isrecruter
+    $isrecruter = isset($company['isRecruter']) ? (int) (bool) $company['isRecruter'] : 0;
 
     if ($companyId > 0) {
       $sql = "UPDATE companies

@@ -28,7 +28,15 @@ const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
   }, []);
 
   const handleLogout = () => {
-    logout().then(gotoLogin);
+    // H-25 (ts:S9383): kein floating Promise. logout() ist best effort
+    // (verschluckt Server-Fehler selbst) - sollte dennoch etwas ablehnen,
+    // wird trotzdem zum Login navigiert.
+    void logout()
+      .then(gotoLogin)
+      .catch((error) => {
+        console.warn('Logout failed:', error);
+        gotoLogin();
+      });
   };
   const gotoLogin = () => {
     navigate('/login');

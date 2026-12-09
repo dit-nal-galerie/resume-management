@@ -287,4 +287,54 @@ class ResumeServiceTest extends TestCase
     $this->assertSame(3, (int) $history['stateid']);
     $this->assertSame('2026-03-04', $history['date']);
   }
+
+  /* ----------------------------------------------------------------------
+   * upsertCompany - Bool-Cast des Recruter-Flags (H-25, php:S2761)
+   * -------------------------------------------------------------------- */
+
+  /**
+   * @dataProvider recruterProvider
+   */
+  public function testUpsertCompanyCastsIsRecruterToBool(mixed $input, int $expected): void
+  {
+    $request = $this->makeAuthRequest('POST', '/updateOrCreateResume', [
+      'position' => 'Entwickler',
+      'company' => ['name' => 'ACME', 'isRecruter' => $input],
+    ]);
+    $response = $this->service->updateOrCreateResume($request, $this->makeResponse());
+
+    $this->assertSame(200, $response->getStatusCode());
+    $this->assertSame(
+      $expected,
+      (int) $this->pdo->query('SELECT isrecruter FROM companies')->fetchColumn(),
+    );
+  }
+
+  public static function recruterProvider(): array
+  {
+    return [
+      'true -> 1' => [true, 1],
+      'String "1" -> 1' => ['1', 1],
+      'String "recruiting" -> 1' => ['recruiting', 1],
+      'false -> 0' => [false, 0],
+      '0 -> 0' => [0, 0],
+      'String "0" -> 0' => ['0', 0],
+      'leerer String -> 0' => ['', 0],
+    ];
+  }
+
+  public function testUpsertCompanyDefaultsToZeroWithoutRecruterFlag(): void
+  {
+    $request = $this->makeAuthRequest('POST', '/updateOrCreateResume', [
+      'position' => 'Entwickler',
+      'company' => ['name' => 'ACME'],
+    ]);
+    $response = $this->service->updateOrCreateResume($request, $this->makeResponse());
+
+    $this->assertSame(200, $response->getStatusCode());
+    $this->assertSame(
+      0,
+      (int) $this->pdo->query('SELECT isrecruter FROM companies')->fetchColumn(),
+    );
+  }
 }
