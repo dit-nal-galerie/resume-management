@@ -88,9 +88,11 @@ For every schema change:
 4. Keep `frontend`/`backend` queries in sync with the new schema; add/adjust unit tests.
 5. Re-run `composer test` (CI path) and the frontend/backend Jest suites.
 6. Document the migration in **both READMEs** (deployment section): file name + apply command.
+7. **Update the ER diagram `db/sql.uml` (PlantUML) at the end of the task** —
+   add/change classes, columns and relations so the diagram matches the new schema
+   (mandatory for every DB change, even if only columns/FKs were added).
 
-`db/seeds/` is reserved for optional seed data; `db/sql.uml` is the ER diagram -
-update it if the structure changed.
+`db/seeds/` is reserved for optional seed data; `db/sql.uml` = the ER diagram (step 7).
 
 ## Documentation (Deutsch + English)
 

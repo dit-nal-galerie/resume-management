@@ -70,11 +70,12 @@ Tables (ownership):
 - `user_oauth` (M-01), `resumes`, `history`, `companies`, `contacts`, `states`
 - **No** `pdf_jobs` (client-side PDF), **no** `job_search` table (deep-links only, ADR-5)
 
-Deliverables (per schema change — always all three, then rollout by Agent 7):
+Deliverables (per schema change — always all of these, then rollout by Agent 7):
 
 - `db/migrations/NNN_*.sql`
 - `db/schema.sql` (fresh install + CI)
 - `backend-php/tests/schema.sql` (PHPUnit/SQLite)
+- **`db/sql.uml` (PlantUML ER diagram — update it at the end of the task)**
 - Row in both READMEs (Deployment section)
 - Column/contract notes for consuming agents (`users.keywords` = comma-separated, ≤20 items, lowercase)
 
@@ -236,7 +237,7 @@ Hard Rules (from deploy skill):
 
 1. CI green on head before merge; watch CI on `main` after merge.
 2. Secrets never in git — in `render.yaml` only as `sync: false`.
-3. Every DB change ships as: migration + `db/schema.sql` + `backend-php/tests/schema.sql`, then manual apply to demo (TiDB) and prod (Plesk).
+3. Every DB change ships as: migration + `db/schema.sql` + `backend-php/tests/schema.sql` + updated `db/sql.uml` (ER diagram), then manual apply to demo (TiDB) and prod (Plesk).
 4. After deploy verify `/health` and `/db-check`.
 5. FTP creds only in `.deploy/ftp.env`; SFTP preferred over FTP (plaintext passwords).
 
@@ -285,4 +286,4 @@ Rule: **Deploy X** wherever DB X (manual migration rollout) or CI/env changes ar
 - [ ] i18n: new strings in **both** `de/translation.json` and `en/translation.json`
 - [ ] Documentation updated (both READMEs: Features + Deployment/migration + env vars)
 - [ ] Code review (PR, CI green before and after merge)
-- [ ] DB change? → migration + `db/schema.sql` + `backend-php/tests/schema.sql` together; Agent 7 rolls out to demo+prod and verifies `/health` + `/db-check`
+- [ ] DB change? → migration + `db/schema.sql` + `backend-php/tests/schema.sql` + `db/sql.uml` together; Agent 7 rolls out to demo+prod and verifies `/health` + `/db-check`

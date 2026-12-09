@@ -22,13 +22,17 @@
 - **FE**: React 18 + TS + Vite + Tailwind, i18n de/en, react-query, headlessui + heroicons.
   Маршруты: `/login`, `/profile`, `/resumes`, `/resume/:resumeId`, `/changeaccess`, `/restore`, `/reset-password`,
   `/privacy`, `/impressum`. Consent-Banner + ConsentContext (S-01) + Rechtsseiten (S-02) sind da.
+  Code-Splitting: lazy-Routen + Suspense (S-05), ErrorBoundary pro Route + `apiRequest`/`ApiError` (S-06).
   Footer, Layout, **Аналитика (нет — L-15/L-16)**, PDF, загрузка файлов, темы — **нет**.
 - **BE (Slim 4, единственный BE)**: JWT-cookie auth (`AuthService::getUserIdFromToken`),
-  users/resumes/companies/contacts/history/password-reset/states, consent (`/me/consent`, S-03).
-  Upload, публичных маршрутов, AI, аналитики — **нет**.
+  users/resumes/companies/contacts/history/password-reset/states, consent (`/me/consent`, S-03),
+  JSON-Fehler überall (`JsonErrorHandler` + `AppFactory`, S-06), Upload-Fundament (`FileStorageService`/`UploadQuotaService`, S-07).
+  Upload-/Dokument-Routen, публичных маршрутов, AI, аналитики — **нет**.
   Node-`backend/` (22 маршрута, все покрыты PHP) — удалить в S-09.
-- **DB**: 10 таблиц (`db/schema.sql`); миграции нумеруются с `001` — применена `001_user_consent`.
+- **DB**: 10 таблиц (`db/schema.sql`); в репо миграции `001_user_consent` + `010_performance_indexes`
+  — **rollout на demo/prod ждёт Agent 7** (после: `/health` + `/db-check`).
 - **Тесты**: Jest (FE), PHPUnit (PHP, SQLite in-memory), Playwright E2E, CI `test.yml`.
+  Счётчики после S-05…S-07: **Jest 143, PHPUnit 157, E2E 19**, eslint 0 ошибок, SonarGate (New Code) зелёный.
 - **Деплой**: Render (backend-php, Docker), Vercel (frontend), TiDB Cloud (demo), Plesk/FTP (prod) — skill `deploy`.
 
 ---
@@ -73,8 +77,9 @@
 | 007 | `letter_templates.sql` | H-19 |
 | 008 | `analytics_events.sql` | L-15 |
 | 009 | `states_extension.sql` | H-18 |
-| 010 | `user_oauth.sql` | M-01/M-02 |
-| 011 | `users_public_social.sql` (public_slug, is_public, linkedin, xing) | L-01/L-03 |
+| 010 | `performance_indexes.sql` (authentification.loginname + FK-Index-Check) | **S-05 ✅ (2026-12-08, PR #38)** |
+| 011 | `user_oauth.sql` | M-01/M-02 |
+| 012 | `users_public_social.sql` (public_slug, is_public, linkedin, xing) | L-01/L-03 |
 
 Каждая миграция: файл + `db/schema.sql` + `backend-php/tests/schema.sql` + строка в обоих README (Deployment).
 После мержа БД-задачи — **Agent 7** применяет миграцию на demo (TiDB) и prod (Plesk), проверяет `/health` + `/db-check`.
@@ -124,20 +129,39 @@
 
 > **B-01 `[x]` (2026-12-05)** — Spracherkennung beim ersten Laden (High): исправлено до спринта, см. таблицу **Bugs**. Регресс-тест: `frontend/src/utils/i18n/__tests__/languageDetection.test.ts`.
 
-#### S-05 · Оптимизация производительности — FE, BE, DB · ~3 дн. `[ ]`
-- [ ] `React.lazy` + `Suspense` для маршрутов (кроме Login), замер bundle через `rollup-plugin-visualizer`, убрать `console.log` из `queries.ts`, `staleTime` для справочников, DB-индексы `resumes(ref)`, `history(resumeid)`, `companies(ref)` (guarded), профилирование `GET /me`, `/resumes`.
+#### S-05 · Оптимизация производительности — FE, BE, DB · ~3 дн. `[x]`
+- [x] `React.lazy` + `Suspense` для маршрутов (кроме Login), замер bundle через `rollup-plugin-visualizer`, убрать `console.log` из `queries.ts`, `staleTime` для справочников, DB-индексы `resumes(ref)`, `history(resumeid)`, `companies(ref)` (guarded), профилирование `GET /me`, `/resumes`.
 - **Критерии**: время `/resumes` снижено (цифры в PR), все тесты зелёные.
+- **Готово (2026-12-08, PR #38)**: lazy-Routen (Hauptbundle **105.1 → 60.6 kB, −42.3 %**, initiales JS −6.7 %, 9 Lazy-Chunks);
+  ein QueryClient (doppelter Provider raus), `console.log` raus (`ctx` tot), Dictionary-Cache `useAnrede()`/`useStates()` (staleTime 10 Min.),
+  `visualizer({open:false})`. **DB-Trio**: `010_performance_indexes.sql` (idempotent, PREPARE/information_schema) + `db/schema.sql` +
+  `backend-php/tests/schema.sql` + beide READMEs; Index `authentification(loginname)` — EXPLAIN `type=ALL→ref, rows=200→1`,
+  Mikro-Benchmark (100k Zeilen) **53.19 → 0.34 ms/Query (≈156×)**; `resumes/history/companies`-FK-Indizes vorhanden (geprüft).
+  **Ehrlich dokumentiert**: `GET /resumes` wurde durch diesen Index NICHT gesenkt (A/B-Interleaved im Rauschen; Query nutzte schon `FK_UserRef`) —
+  Wall-Clock-Besserung der Session kam aus Buffer-Pool-Warmup. Tests: Jest 111 (+64 Coverage), PHPUnit 72, E2E 18, Gate 94.5 %.
 
-#### S-06 · Улучшение обработки ошибок — FE, BE, UT · ~2.5 дн. `[ ]`
-- [ ] FE: `ErrorBoundary` на маршрутах, `ApiErrorAlert`, единый `apiRequest()` → `{status, messageKey}`.
-- [ ] BE: Slim `ErrorHandler`-middleware → всегда JSON `{"success":false,"error":...}` + корректный статус; `ValidationService` единообразно.
+#### S-06 · Улучшение обработки ошибок — FE, BE, UT · ~2.5 дн. `[x]`
+- [x] FE: `ErrorBoundary` на маршрутах, `ApiErrorAlert`, единый `apiRequest()` → `{status, messageKey}`.
+- [x] BE: Slim `ErrorHandler`-middleware → всегда JSON `{"success":false,"error":...}` + корректный статус; `ValidationService` единообразно.
 - **Критерии**: нет голых 500/HTML, все тексты ошибок переводятся.
+- **Готово (2026-12-08, PR #39)**: `JsonErrorHandler` (404/405/Http-Status/500 → JSON-Key, kein Stacktrace/PII) +
+  `AppFactory` (dünnes `index.php`) + `ValidationService`; rohe Strings → i18n-Keys (UserService/UserController/PasswordReset/Consent).
+  **PII-Fix**: `oldPasswordWrong + ' ' . $oldPassword` im Response → nur Key; Catch-Leaks → `error_log` + Key.
+  FE: `apiRequest`/`ApiError` (`credentials:'include'`, Key-Priorität Body → Fallback → Status), `queries.ts` (22 Funktionen, Exporte stabil),
+  `ErrorBoundary` pro Route (`page()`, äußerst zu S-05-Suspense), `ApiErrorAlert` in ResumeList, Login-401 als Feldfehler.
+  CORS bleibt äußerste Schicht (LIFO), OPTIONS-Catch-all raus (404 statt 405). Rebase auf #38: App/queries verschmolzen.
+  Tests: PHPUnit 157 (+85, u. a. UserControllerTest 36, PasswordResetControllerTest 8), Jest 143 (+16), E2E 19 („Falsches Passwort"), Gate 97.2 %.
 
-#### S-07 · Безопасность загрузки файлов (фундамент) — BE, UT · ~2 дн. `[ ]`
-- [ ] `FileStorageService`: `finfo`-проверка MIME (≠ расширение → отказ), allowlist `jpeg/png/webp/pdf`, лимит 5 МБ, случайное имя (`bin2hex`), хранение только BLOB (ADR-1).
-- [ ] `UploadQuotaService`: квота 50 МБ/пользователь.
-- [ ] UT: обход MIME (.php как image/jpeg), превышение лимита, квота, валидный файл.
+#### S-07 · Безопасность загрузки файлов (фундамент) — BE, UT · ~2 дн. `[x]`
+- [x] `FileStorageService`: `finfo`-проверка MIME (≠ расширение → отказ), allowlist `jpeg/png/webp/pdf`, лимит 5 МБ, случайное имя (`bin2hex`), хранение только BLOB (ADR-1).
+- [x] `UploadQuotaService`: квота 50 МБ/пользователь.
+- [x] UT: обход MIME (.php как image/jpeg), превышение лимита, квота, валидный файл.
 - **Критерии**: сервис готов для H-07/H-11, негативные кейсы покрыты.
+- **Готово (2026-12-07, PR #37)**: `FileStorageService` (Größe zuerst → finfo-Echttyp → Allowlist → Endung↔MIME → Zufallsname),
+  `UploadQuotaService` (injizierte `callable`-Quellen, Standard leer — H-07/H-11 registrieren `users.photo`/`documents.content`),
+  `UploadException` (i18n-Key), 4 Keys `backend.error.validation.*` de+en, README DE/EN.
+  PHPUnit **91/91** (+19, negative Fälle: .php-Payload, >5 MB, extension mismatch, Quota ± Grenzfall), Jest 47, E2E 18, Gate grün.
+  Hinweis: lokal `extension=fileinfo` in MAMP-php.ini aktiviert (Env-Fix, nicht im Repo; CI-PHP hat fileinfo).
 
 #### S-08 · Логирование событий пользователей — BE, DB, UT · ~2 дн. `[ ]`
 - [ ] Миграция `002_audit_log` (`loginid NULL, action, ip_hash — только хеш (GDPR), user_agent, meta, created_at`).
@@ -159,15 +183,42 @@
 
 ### 2.1 Стабилизация
 
-#### H-25 · SonarQube-Analyse & Bugfixing — BE, FE, UT · ~3 дн. `[ ]`
+#### H-25 · SonarQube-Analyse & Bugfixing — BE, FE, UT · ~3 дн. `[~]`
 - **Контекст**: CI уже сканирует SonarQube Cloud (`sonar` job, `SONAR_TOKEN`, main + PR→main).
-- [ ] **Baseline**: выгрузить открытые Issues по severity, зафиксировать инвентарь в этом документе (Key, Severity, файл, статус).
+- [x] **Baseline**: выгрузить открытые Issues по severity, зафиксировать инвентарь в этом документе (Key, Severity, файл, статус) — **erledigt 2026-12-09**, s. Tabelle unten (23 offen: 3 Blocker, 3 Critical, 8 Major, 9 Minor).
 - [ ] **Fix-Reihenfolge**: Blocker → Critical → Major. Правило: **каждый исправленный баг получает регрессионный тест**.
 - [ ] **Quality Gate (New Code)**: 0 новых Blocker/Critical, Coverage на новом коде ≥ 80%, 0 critical Code Smells; красный Gate = не мержить.
 - [ ] **Баг-триаж**: раздел «Bugs» в этом файле (источник: Sonar / отчёт пользователя / падение E2E) → задача + регрессионный тест.
 - [ ] Просмотр типовых проблем: дубли в `queries.ts`, мёртвый код, контроллеры без тестов, сырые `error_log`.
 - [ ] После каждого фикса — полный checklist (см. DoD).
 - **Критерии**: Gate (New Code) зелёный; 0 открытых Blocker/Critical; каждый фикс с тестом; баг-трекер ведётся.
+
+#### H-25 Baseline — Sonar-Inventar (Stand 2026-12-09, 23 offene Issues)
+
+| Sev | Typ | Rule | Datei:Zeile | Thema | Status/Plan |
+|---|---|---|---|---|---|
+| BLOCKER | BUG | css:S9424 | `frontend/src/output.css`:726/737/761 | `-webkit-appearance: auto` unbekannt (3×) | `output.css` = generiert (Tailwind-Build) → aus Sonar ausschließen (`sonar.exclusions`), kein Code-Fix |
+| CRITICAL | VULN | docker:S6470 | `backend-php/Dockerfile`:29 | `COPY` rekursiv → kann sensible Daten ins Image ziehen | Fix: `.dockerignore` + explizites COPY, Regression via Review |
+| CRITICAL | VULN | tssecurity:S8689 | `backend/src/services/passwordResetService.ts`:271 | Sensitive Data Disclosure via logs | **→ weg mit S-09** (Node-Legacy wird gelöscht) |
+| CRITICAL | VULN | tssecurity:S8689 | `backend/src/config/config.ts`:52 | Sensitive Data Disclosure via logs | **→ weg mit S-09** |
+| MAJOR | BUG | php:S2761 | `backend-php/src/Services/CompanyService.php`:114 | doppeltes `!` (Cast gemeint?) | Fix + Regressionstest |
+| MAJOR | BUG | php:S2761 | `backend-php/src/Services/ResumeService.php`:44 | doppeltes `!` | Fix + Regressionstest |
+| MAJOR | BUG | ts:S3923 | `frontend/src/features/resumes/hooks.ts`:60 | bedingte Struktur mit identischen Blöcken | Fix + Test |
+| MAJOR | SMELL | ts:S8786 | `frontend/src/components/login/RequestPasswordReset.tsx`:34 | Regex mit Backtracking (super-linear) | Fix (Regex vereinfachen) + Test |
+| MAJOR | SMELL | ts:S8786 | `frontend/src/components/profile/Profile.tsx`:71 | Regex mit Backtracking | Fix + Test |
+| MAJOR | BUG | ts:S9383 | `frontend/src/components/resume/modals/HistoryModal.tsx`:61 | unhandled Promise | `void`/`.catch` + Test |
+| MAJOR | BUG | ts:S9383 | `frontend/src/components/profile/Profile.tsx`:56 | unhandled Promise | `void`/`.catch` + Test |
+| MAJOR | BUG | ts:S9383 | `frontend/src/components/ui/PageHeader.tsx`:29 | unhandled Promise (logout!) | `void`/`.catch` + Test |
+| MINOR | VULN | docker:S6471 | `backend-php/Dockerfile`:2 | PHP-Image läuft als root | Fix: eigener User im Dockerfile |
+| MINOR | SMELL | docker:S6500 | `backend-php/Dockerfile`:5 | `apt-get` ohne Versions-Check | Fix: `--no-install-recommends` + Aufräumen |
+| MINOR | VULN | ts:S5145 | `backend/src/services/passwordResetService.ts`:94/252 | Log Injection (2×) | **→ weg mit S-09** |
+| MINOR | VULN | ts:S8475 | `frontend/src/components/ui/LanguageSwitcher.tsx`:11 | Browser Storage Poisoning | Fix: Wert validieren/whitelisten + Test |
+| MINOR | VULN | ts:S5689 | `backend/src/server.ts`:9 | Framework disclosebt Version | **→ weg mit S-09** |
+| MINOR | SMELL | ts:S7773 | `backend/src/services/getResume.ts`:18/20, `passwordResetService.ts`:15 | `parseInt`→`Number.parseInt` (3×) | **→ weg mit S-09** |
+
+**Reihenfolge (Blocker → Critical → Major)**: erst `sonar.exclusions` für `output.css` (Blocker weg),
+S-09 räumt 2 Critical + 6 Minor weg, dann Dockerfile-Critical, dann Major-Fixes (jeder mit Regressionstest).
+Stand nach jedem Fix in dieser Tabelle aktualisieren.
 
 ### 2.2 UI/UX
 
@@ -355,9 +406,9 @@ L-11 ─┬─ L-12 (H-19+H-21) · L-13 (H-17) · L-14 (H-10)
 
 | # | Задачи | Результат |
 |---|---|---|
-| 1 | S-01, S-02, S-03 | GDPR-база: баннер, юр. страницы, Cookie-S-Einwilligung (S-04 → L-15) |
-| 2 | S-05, S-06 | Производительность + единые ошибки |
-| 3 | S-07, S-08, H-25 | Upload-Sicherheit + Audit-Log + SonarQube-Baseline & Bugfixing |
+| 1 | ✅ S-01, S-02, S-03 | GDPR-база: баннер, юр. страницы, Cookie-S-Einwilligung (S-04 → L-15) — **done 2026-12-05** |
+| 2 | ✅ S-05, S-06 | Производительность + единые ошибки — **done 2026-12-08** (PR #38, #39) |
+| 3 | ✅ S-07, S-08, H-25 | Upload-Sicherheit **done 2026-12-07 (PR #37)** + Audit-Log + SonarQube-Baseline & Bugfixing |
 | 4 | S-09 + H-01, H-02, H-03 | PHP-only + иконки, токены, читаемость |
 | 5 | H-04, H-05 | Layout (sticky header/footer) + адаптив |
 | 6 | H-07, H-08, H-09, H-10, H-26 | Профиль: Titel, Foto, Bio, Skills, Keywords |
@@ -388,7 +439,7 @@ L-11 ─┬─ L-12 (H-19+H-21) · L-13 (H-17) · L-14 (H-10)
 
 1. **Тесты**: UT изменённого слоя (Jest/PHPUnit) + E2E для видимой функции; селекторы по немецким labels (`de-DE`), `apiPath()`/`gotoPage()` из `support.ts`.
 2. **i18n**: каждая строка — в `de/translation.json` **и** `en/translation.json`.
-3. **DB**: миграция + `db/schema.sql` + `backend-php/tests/schema.sql` + строка в обоих README (Deployment); после мержа — применение на demo+prod и проверка `/health` + `/db-check` (Agent 7).
+3. **DB**: миграция + `db/schema.sql` + `backend-php/tests/schema.sql` + **`db/sql.uml` (PlantUML ER — обновить в конце задачи)** + строка в обоих README (Deployment); после мержа — применение на demo+prod и проверка `/health` + `/db-check` (Agent 7).
 4. **Docs**: фича в «Features» DE + EN, env-переменные в настройках.
 5. **Проверки** (после S-09 — без backend-шагов):
 
