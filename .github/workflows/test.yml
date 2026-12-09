@@ -139,7 +139,9 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: js-coverage
-          path: .
+          # S-09: nur noch EINE lcov-Datei im Artifact (Single-File-Upload
+          # speichert sie ohne Verzeichnispfad) -> hier explizit ablegen.
+          path: frontend/coverage
 
       # clover.xml enthaelt absolute Pfade des Runner-Workspaces
       # (z. B. /home/runner/work/<repo>/<repo>/backend-php/src/...).
