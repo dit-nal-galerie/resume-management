@@ -91,13 +91,8 @@ export default [
     },
   },
 
-  // 5) Backend
-  {
-    files: ['backend/**/*.{ts,js}'],
-    rules: {
-      '@typescript-eslint/no-explicit-any': 'warn',
-    },
-  },
+  // 5) (entfaellt) Node-`backend/` wurde in S-09 entfernt - PHP-Code wird
+  //    per Prettier geprueft (lint:php), nicht per ESLint.
 
   // 6) Tests – any ist erlaubt!
   {

@@ -2,27 +2,22 @@
 
 - This is a monorepo with three main app areas:
   - `frontend/`: React + TypeScript + Vite + Tailwind UI.
-  - `backend/`: Node.js + Express + TypeScript API server.
-  - `backend-php/`: legacy Slim PHP backend with PHPUnit tests.
+  - `backend-php/`: Slim PHP 8.3 backend with PHPUnit tests (the only backend —
+    the Node `backend/` was removed in S-09).
+  - `db/`: MySQL schema (`schema.sql`) and migrations.
 
 - Use the root `package.json` scripts for development and cross-package workflows:
   - `npm install` / `npm run install:all`
   - `npm run start:frontend`
-  - `npm run start:backend`
-  - `npm run start:all`
   - `npm run build:all`
   - `npm run test:all`
+  - `npm run check:php`
 
 - The frontend API layer is centralized in `frontend/src/shared/api/queries.ts`.
-  - It chooses backend target via `VITE_API_TYPE` (`php` | `node`).
-  - Default base URL is `VITE_API_URL_PHP` or `VITE_API_URL_NODE`.
-  - Keep route names aligned with `backend/src/server.ts` and `backend/src/resumeManagementAPI.ts`.
+  - The base URL comes from `VITE_API_URL_PHP` (see `frontend/src/shared/api/env.ts`).
+  - Keep route names aligned with `backend-php/src/Routes/api.php`.
 
-- The active Node backend is configured in `backend/src/server.ts`.
-  - Routes like `/login`, `/me`, `/getResumesWithUsers`, `/changeAccessData`, `/request-password-reset` are defined there.
-  - Backend CORS config is driven by `backend/dev.json` and `config.FRONTEND_URL`.
-
-- The legacy PHP backend is a separate application in `backend-php/`.
+- The backend is a separate application in `backend-php/`.
   - It has its own `composer.json` and `tests/` folder.
   - CI runs PHPUnit via `.github/workflows/test.yml` (MySQL service + `db/schema.sql`).
   - Deploys: Render (blueprint `render.yaml`, branch `main`, auto-deploy on push)
@@ -38,23 +33,17 @@
 
 - Tests and debugging:
   - Frontend unit tests: `npm test` in `frontend/`.
-  - Backend Node tests: `npm test` in `backend/`.
   - PHP tests: `composer test` in `backend-php/`.
   - End-to-end tests live under `frontend/tests/e2e/` and use Playwright.
 
 - When updating UI or API features:
-  - Keep frontend fetch clients and backend route names consistent.
+  - Keep frontend fetch clients and PHP route names consistent.
   - Update i18n keys in `frontend/src/utils/i18n/locales/{de,en}/translation.json`.
-  - Avoid introducing duplicate route variants if the same endpoint already exists in `backend/src/server.ts`.
-
-- Do not assume the PHP backend and Node backend are interchangeable unless the task explicitly targets the `backend-php/` service.
-  - If you change API shapes in `frontend/src/shared/api/queries.ts`, verify the corresponding backend implementation in `backend/src/`.
+  - Avoid introducing duplicate route variants if the same endpoint already exists in `backend-php/src/Routes/api.php`.
 
 - Recommended files to inspect for context before editing:
   - `frontend/src/App.tsx`
   - `frontend/src/shared/api/queries.ts`
-  - `backend/src/server.ts`
-  - `backend/src/resumeManagementAPI.ts`
-  - `frontend/vite-env.d.ts`
-  - `backend/dev.json`
+  - `backend-php/src/Routes/api.php`
+  - `frontend/src/vite-env.d.ts`
   - `.github/workflows/test.yml`

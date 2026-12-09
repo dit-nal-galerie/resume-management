@@ -7,24 +7,24 @@ description: Feature-development workflow for the resume-management monorepo - n
 
 ## Monorepo at a glance
 
-| Area           | Stack                                                          | Tests                                                         |
-| -------------- | -------------------------------------------------------------- | ------------------------------------------------------------- |
-| `frontend/`    | React + TS + Vite + Tailwind, i18n `de`/`en`                   | Jest (`npm test --workspace=frontend`), Playwright E2E        |
-| `backend-php/` | Slim 4 PHP 8.3 (deployed to Render/Plesk)                      | PHPUnit (`cd backend-php && composer test`)                   |
-| `backend/`     | Node/Express (legacy, not deployed - keep green, never delete) | Jest (`npm test --workspace=backend`)                         |
-| `db/`          | MySQL schema                                                   | `schema.sql` = install script, `migrations/` = update scripts |
+| Area           | Stack                                        | Tests                                                         |
+| -------------- | -------------------------------------------- | ------------------------------------------------------------- |
+| `frontend/`    | React + TS + Vite + Tailwind, i18n `de`/`en` | Jest (`npm test --workspace=frontend`), Playwright E2E        |
+| `backend-php/` | Slim 4 PHP 8.3 (deployed to Render/Plesk)    | PHPUnit (`cd backend-php && composer test`)                   |
+| `db/`          | MySQL schema                                 | `schema.sql` = install script, `migrations/` = update scripts |
 
 Shared TS interfaces live in root `interfaces/`. API calls are centralized in
-`frontend/src/shared/api/queries.ts` (target via `VITE_API_TYPE`, default `php`).
-Route names must stay aligned across `frontend/src/shared/api/queries.ts`,
-`backend-php/src/Routes/api.php` and `backend/src/server.ts`.
+`frontend/src/shared/api/queries.ts` (base URL from `VITE_API_URL_PHP`, see
+`frontend/src/shared/api/env.ts`). Route names must stay aligned across
+`frontend/src/shared/api/queries.ts` and `backend-php/src/Routes/api.php`.
+The Node `backend/` was removed in S-09 - `backend-php` is the only backend.
 
 ## Workflow for a new feature
 
 1. **Read context first**: `frontend/src/App.tsx`, `frontend/src/shared/api/queries.ts`,
    `backend-php/src/Routes/api.php`, `.github/copilot-instructions.md`.
-2. **Backend**: route in `api.php` -> Controller -> Service. Primary target is
-   `backend-php`; if the endpoint already exists in `backend/` (Node), keep shapes identical.
+2. **Backend**: route in `api.php` -> Controller -> Service. `backend-php` is the
+   only backend (the Node `backend/` was removed in S-09).
 3. **Frontend**: add the fetch function to `queries.ts`, wire it via hooks, reuse
    `FormField`, `PageHeader`, `CompanySection`, `ContactSection`.
 4. **i18n**: every new UI string gets keys in **both**
@@ -41,7 +41,6 @@ Route names must stay aligned across `frontend/src/shared/api/queries.ts`,
 | Type                 | Location                                         | Command (from repo root)                       |
 | -------------------- | ------------------------------------------------ | ---------------------------------------------- |
 | Frontend unit        | `frontend/src/**/__tests__/*.test.tsx`           | `npm test --workspace=frontend`                |
-| Node backend unit    | `backend/tests/unit/**/*.test.ts`                | `npm test --workspace=backend`                 |
 | PHP unit/integration | `backend-php/tests/{Unit,Services,Integration}/` | `cd backend-php && composer test`              |
 | E2E                  | `frontend/tests/e2e/*.spec.ts`                   | `npm run test:e2e` (auto-starts Vite on :3000) |
 
@@ -59,9 +58,6 @@ Conventions learned the hard way:
   Playwright) or a 3s redirect, not a visible toast - assert `toHaveURL()` then.
 - **Frontend unit**: `src/setupTests.ts` provides `TextEncoder`/`ResizeObserver` jsdom
   shims; mock `shared/api/queries` and `useNavigate` in component tests.
-- **Node backend unit**: authenticated requests need
-  `headers: authHeaders(loginid)` from `backend/tests/helpers/auth.ts`
-  (assign to `req.headers`, do not spread into the request object).
 - **PHP unit**: SQLite in-memory + real Slim PSR-7 requests via the `TestHelpers` trait
   (`makeRequest`/`makeAuthRequest`/`makeToken`/`makeResponse`/`jsonBody`).
   SQLite returns column names as declared (`stateId`) while MySQL returns them as
@@ -85,8 +81,8 @@ For every schema change:
    contains the change - never let install and migrations drift apart.
 3. **Update the test schema** `backend-php/tests/schema.sql` when PHPUnit needs the
    new column/table (tests run SQLite in-memory from that schema).
-4. Keep `frontend`/`backend` queries in sync with the new schema; add/adjust unit tests.
-5. Re-run `composer test` (CI path) and the frontend/backend Jest suites.
+4. Keep `frontend` queries and `backend-php` in sync with the new schema; add/adjust unit tests.
+5. Re-run `composer test` (CI path) and the frontend Jest suite.
 6. Document the migration in **both READMEs** (deployment section): file name + apply command.
 
 `db/seeds/` is reserved for optional seed data; `db/sql.uml` is the ER diagram -
@@ -108,9 +104,8 @@ update it if the structure changed.
 
 ```sh
 npx tsc -p frontend --noEmit
-npx tsc -p backend --noEmit
 npx eslint .                      # 0 errors (warnings tolerated)
-npm run test:all                  # frontend + backend Jest
+npm run test:all                  # frontend Jest
 cd backend-php && composer test   # PHPUnit
 npm run check:php                 # Prettier check for PHP (canonical formatter)
 npx prettier --check "frontend/tests/**/*.ts" "frontend/src/**/__tests__/**"
@@ -122,5 +117,5 @@ Hard rules:
 - **SRP (Single Responsibility Principle)** - one reason to change per module/class/component: thin controllers, one concern per service, presentation separated from data logic. Split units that outgrow a single responsibility in the same PR.
 - No secrets in git (`.env`, DB/Mail creds, `JWT_SECRET` -> dashboards / `.gitignore`).
 - Prettier is the canonical formatter for PHP (`lint:php` = `prettier --check`).
-- Never delete `backend/` (Node) - it is legacy but its Jest suite must stay green.
+- The Node `backend/` was removed in S-09 - `backend-php` is the only backend; never reintroduce a second Node API.
 - Do not commit unless the user asks; leave the working tree reviewable.

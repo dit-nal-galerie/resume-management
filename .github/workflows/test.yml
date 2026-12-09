@@ -83,9 +83,9 @@ jobs:
           path: backend-php/coverage/clover.xml
           retention-days: 7
 
-  # Jest-Tests (frontend React/TS + backend Express/TS) mit LCOV-Coverage
+  # Jest-Tests (frontend React/TS) mit LCOV-Coverage
   # Wichtig: jest laeuft AUS DEM REPO-ROOT mit --config, damit die SF:-Pfade
-  # in lcov.info mit den Sonar-Pfaden (frontend/src, backend/src) uebereinstimmen.
+  # in lcov.info mit den Sonar-Pfaden (frontend/src) uebereinstimmen.
   test-js:
     runs-on: ubuntu-latest
 
@@ -99,22 +99,17 @@ jobs:
           node-version: '22'
 
       - name: Install dependencies
-        # Kein package-lock.json im Repo -> npm install (workspaces frontend+backend)
+        # Kein package-lock.json im Repo -> npm install (workspace frontend)
         run: npm install --no-audit --no-fund
 
       - name: Run frontend tests with coverage
         run: node node_modules/jest/bin/jest.js --config frontend/jest.config.cjs --coverage --coverageReporters=lcov
 
-      - name: Run backend tests with coverage
-        run: node node_modules/jest/bin/jest.js --config backend/jest.config.cjs --coverage --coverageReporters=lcov
-
       - name: Upload JS coverage
         uses: actions/upload-artifact@v4
         with:
           name: js-coverage
-          path: |
-            frontend/coverage/lcov.info
-            backend/coverage/lcov.info
+          path: frontend/coverage/lcov.info
           retention-days: 7
 
   # Analyse auf SonarQube Cloud. Free-Plan analysiert NUR main und PRs nach main,

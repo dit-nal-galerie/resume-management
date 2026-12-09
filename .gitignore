@@ -16,8 +16,6 @@ coverage/
 /frontend/dist
 # Bundle-Analyse (rollup-plugin-visualizer, S-05)
 bundle-stats.html
-/backend/build
-/backend/dist
 /test-results
 /frontend/test-results/
 /frontend/playwright-report/

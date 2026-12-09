@@ -16,7 +16,7 @@ Ein webbasiertes System, das Benutzern hilft, den Überblick über ihre Bewerbun
 ## 🚀 Tech-Stack
 
 * **Frontend:** React (mit TypeScript)
-* **Backend:** Node.js + Express
+* **Backend:** PHP 8.3 + Slim 4 (`backend-php`, JWT als HttpOnly-Cookie)
 * **Datenbank:** MySQL
 * **Auth & Sicherheit:** bcrypt + LocalStorage
 * **Internationalisierung:** `react-i18next` (Deutsch & Englisch)
@@ -72,12 +72,13 @@ project/
 │   │   ├── pages/
 │   │   ├── services/
 │   │   └── i18n/           # Lokalisierung mit react-i18next
-├── backend/
+├── backend-php/           # Slim 4 PHP-API (einziges Backend, S-09: Node-`backend/` entfernt)
 │   ├── src/
-│   │   ├── routes/
-│   │   ├── services/
-│   │   ├── controllers/
-│   │   └── db/
+│   │   ├── Routes/         # API-Routen (api.php)
+│   │   ├── Controllers/
+│   │   ├── Services/
+│   │   └── Middleware/
+│   └── tests/              # PHPUnit
 ```
 
 ## 🌐 Internationalisierung (i18n)
@@ -155,7 +156,7 @@ const Component = () => {
 * **CI-Analyse:** Der Job `sonar` in `.github/workflows/test.yml` scannt bei jedem Push auf
   `main` und bei PRs nach `main` und importiert die Test-Coverage-Reports
 * **Coverage-Quellen:** PHPUnit mit Clover (`backend-php`, Treiber pcov) und Jest mit LCOV
-  (`frontend` + `backend`); Report-Ausgabe in `coverage/` (gitignore)
+  (`frontend`); Report-Ausgabe in `coverage/` (gitignore)
 * **Automatische Analyse** von SonarQube Cloud ist deaktiviert, damit nur die
   CI-Analyse mit Coverage läuft
 

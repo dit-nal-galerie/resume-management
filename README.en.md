@@ -17,7 +17,7 @@ A web-based system that helps users keep track of their job applications. Every 
 ## 🚀 Tech Stack
 
 - **Frontend:** React (with TypeScript)
-- **Backend:** Node.js + Express
+- **Backend:** PHP 8.3 + Slim 4 (`backend-php`, JWT as HttpOnly cookie)
 - **Database:** MySQL
 - **Auth & Security:** bcrypt + LocalStorage
 - **Internationalization:** `react-i18next` (German & English)
@@ -73,12 +73,13 @@ project/
 │   │   ├── pages/
 │   │   ├── services/
 │   │   └── i18n/           # Localization with react-i18next
-├── backend/
+├── backend-php/           # Slim 4 PHP API (the only backend, S-09: Node `backend/` removed)
 │   ├── src/
-│   │   ├── routes/
-│   │   ├── services/
-│   │   ├── controllers/
-│   │   └── db/
+│   │   ├── Routes/         # API routes (api.php)
+│   │   ├── Controllers/
+│   │   ├── Services/
+│   │   └── Middleware/
+│   └── tests/              # PHPUnit
 ```
 
 ## 🌐 Internationalization (i18n)
@@ -156,7 +157,7 @@ const Component = () => {
 * **CI analysis:** The `sonar` job in `.github/workflows/test.yml` scans on every push to
   `main` and on PRs targeting `main`, importing the test coverage reports
 * **Coverage sources:** PHPUnit with Clover (`backend-php`, pcov driver) and Jest with LCOV
-  (`frontend` + `backend`); report output goes to `coverage/` (gitignored)
+  (`frontend`); report output goes to `coverage/` (gitignored)
 * **Automatic analysis** by SonarQube Cloud is disabled so that only the CI analysis
   with coverage runs
 
