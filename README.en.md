@@ -26,6 +26,8 @@ A web-based system that helps users keep track of their job applications. Every 
 
 - File upload security: `FileStorageService` (finfo MIME allowlist jpeg/png/webp/pdf, 5 MB,
   random names, BLOB) + `UploadQuotaService` (50 MB/user) — foundation for H-07/H-11
+- Font Awesome (free, SVG) on the main buttons: save, new and delete/remove actions show a
+  decorative icon next to the visible label (H-01, ADR-4); heroicons stay until L-09
 
 ### 🔑 Users & Authentication
 

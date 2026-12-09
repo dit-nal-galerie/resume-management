@@ -1,5 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
+import ButtonIcon from '../ui/ButtonIcon';
 
 type Props = {
   title: string;
@@ -41,6 +43,7 @@ export default function CompanySection({
             className="rounded-md bg-green-600 px-3 py-1 text-white hover:bg-green-700"
             onClick={onCreate}
           >
+            <ButtonIcon icon={faPlus} />
             {t('resumeEdit.newCompany')}
           </button>
 
@@ -59,6 +62,7 @@ export default function CompanySection({
                 className="rounded-md bg-gray-500 px-3 py-1 text-white hover:bg-gray-700"
                 onClick={onRemove}
               >
+                <ButtonIcon icon={faTrash} />
                 {t('common.remove')}
               </button>)}
             </>

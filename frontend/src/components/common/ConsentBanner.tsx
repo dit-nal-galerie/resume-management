@@ -8,6 +8,8 @@ import { Dialog } from '@headlessui/react';
 import { useTranslation } from 'react-i18next';
 
 import { useConsent } from '../../shared/consent/ConsentContext';
+import ButtonIcon from '../ui/ButtonIcon';
+import { faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
 
 const ConsentBanner: React.FC = () => {
   const { t } = useTranslation();
@@ -120,6 +122,7 @@ const ConsentBanner: React.FC = () => {
                 className="rounded-md bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-300"
                 onClick={saveAndClose}
               >
+                <ButtonIcon icon={faFloppyDisk} />
                 {t('consent.save')}
               </button>
             </div>
