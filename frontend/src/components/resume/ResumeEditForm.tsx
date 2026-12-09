@@ -7,7 +7,9 @@ import { FormField, inputClasses } from '../ui/FormField';
 
 import ContactSection from '../contact/ContactSection';
 import PageHeader from '../ui/PageHeader';
+import ButtonIcon from '../ui/ButtonIcon';
 import { PageId } from '../ui/PageId';
+import { faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
 import { CompanySection } from '../company';
 
 type StatusItem = { stateid: number; text: string };
@@ -189,6 +191,7 @@ export default function ResumeEditForm({
             className="rounded-md bg-green-500 px-4 py-2 text-white hover:bg-green-700"
             onClick={onSave}
           >
+            <ButtonIcon icon={faFloppyDisk} />
             {t('common.save')}
           </button>
 

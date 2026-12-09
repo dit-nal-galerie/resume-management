@@ -3,6 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { Anrede, Contact } from '../../../../interfaces';
 import { useTranslation } from 'react-i18next';
 import { FormField, inputClasses } from '../ui/FormField';
+import ButtonIcon from '../ui/ButtonIcon';
+import { faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
 import { useAnrede } from '../../features/dictionaries/hooks';
 
 type ContactFormModalProps = {
@@ -183,6 +185,7 @@ const ContactFormModal: React.FC<ContactFormModalProps> = ({
               className="rounded-lg bg-blue-500 px-4 py-2 text-white"
               onClick={handleSave}
             >
+              <ButtonIcon icon={faFloppyDisk} />
               {t('common.save')}
             </button>
           </div>

@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
 import { ChevronDownIcon } from '@heroicons/react/24/solid';
 import LanguageSwitcher from './LanguageSwitcher';
+import ButtonIcon from './ButtonIcon';
+import { faPlus } from '@fortawesome/free-solid-svg-icons';
 import { useTranslation } from 'react-i18next';
 
 import { useNavigate } from 'react-router-dom';
@@ -46,6 +48,7 @@ const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
                 active ? 'bg-gray-100' : ''
               } block w-full px-4 py-2 text-left text-sm text-gray-700`}
             >
+              <ButtonIcon icon={faPlus} />
               {t('resumeList.newResume')}
             </button>
           )}

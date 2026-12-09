@@ -7,7 +7,9 @@ import { getUserProfile, updateUserData } from '../../shared/api/queries';
 import { useAnrede } from '../../features/dictionaries/hooks';
 import LoginForm from '../login/LoginForm';
 import PageHeader from '../ui/PageHeader';
+import ButtonIcon from '../ui/ButtonIcon';
 import { PageId } from '../ui/PageId';
+import { faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
 import { User } from '../../../../interfaces';
 
 const Profile = () => {
@@ -205,6 +207,7 @@ const Profile = () => {
               }`}
               disabled={isLoading}
             >
+              <ButtonIcon icon={faFloppyDisk} />
               {isLoading ? t('common.loading') : t('common.save')}
             </button>
           </div>

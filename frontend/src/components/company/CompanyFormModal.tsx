@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Company } from '../../../../interfaces/Company';
 import { FormField, inputClasses } from '../ui/FormField';
+import ButtonIcon from '../ui/ButtonIcon';
+import { faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
 import { useTranslation } from 'react-i18next';
 
 interface CompanyFormModalProps {
@@ -111,6 +113,7 @@ const CompanyFormModal: React.FC<CompanyFormModalProps> = ({
               className="rounded-lg bg-blue-500 px-4 py-2 text-white hover:bg-blue-600"
               onClick={() => onSave(form)}
             >
+              <ButtonIcon icon={faFloppyDisk} />
               {t('common.save')}
             </button>
           </div>
