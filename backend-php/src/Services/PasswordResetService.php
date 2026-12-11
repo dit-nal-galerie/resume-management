@@ -3,17 +3,20 @@ namespace App\Services;
 
 use PDO;
 use PHPMailer\PHPMailer\PHPMailer;
+use Psr\Http\Message\ServerRequestInterface as Request;
 
 class PasswordResetService
 {
   private PDO $db;
   private array $config;
+  private AuditLogger $audit;
 
-  public function __construct(\PDO $db, array $config)
+  public function __construct(\PDO $db, array $config, ?AuditLogger $audit = null)
   {
-    // <-- erwartet 2 Parameter
+    // <-- erwartet 2 Parameter (AuditLogger optional, S-08)
     $this->db = $db;
     $this->config = $config;
+    $this->audit = $audit ?? new AuditLogger($db);
   }
 
   public function sendResetEmail(string $email, string $loginname): array
@@ -74,11 +77,11 @@ class PasswordResetService
     return (bool) $stmt->fetch(PDO::FETCH_ASSOC);
   }
 
-  public function resetPassword(string $token, string $newPassword): array
+  public function resetPassword(string $token, string $newPassword, ?Request $request = null): array
   {
     // Token validieren (password_reset_tokens, wie in sendResetEmail geschrieben)
     $stmt = $this->db->prepare(
-      'SELECT a.loginname
+      'SELECT a.id AS loginid, a.loginname
          FROM password_reset_tokens t
          JOIN authentification a ON a.id = t.user_id
         WHERE t.token = :token
@@ -106,6 +109,11 @@ class PasswordResetService
       'UPDATE password_reset_tokens SET is_used = TRUE WHERE token = :token',
     );
     $stmt3->execute(['token' => $token]);
+
+    // S-08: Passwort-Reset protokollieren (via=reset; IP/UA nur wenn Request da).
+    $this->audit->logRequest($request, (int) $row['loginid'], 'password_change', [
+      'via' => 'reset',
+    ]);
 
     return ['success' => true];
   }

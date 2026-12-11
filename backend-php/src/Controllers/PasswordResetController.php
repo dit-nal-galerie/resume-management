@@ -100,7 +100,7 @@ class PasswordResetController
       return $response->withStatus(400)->withHeader('Content-Type', 'application/json');
     }
 
-    $result = $this->service->resetPassword((string) $token, (string) $password);
+    $result = $this->service->resetPassword((string) $token, (string) $password, $request);
     $response->getBody()->write(json_encode($result));
     return $response->withHeader('Content-Type', 'application/json');
   }

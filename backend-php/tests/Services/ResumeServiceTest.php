@@ -77,6 +77,19 @@ class ResumeServiceTest extends TestCase
       )',
     );
 
+    // S-08: audit_log für den Audit-Test von changeResumeStatus.
+    $this->pdo->exec(
+      'CREATE TABLE audit_log (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        loginid INTEGER,
+        action VARCHAR(50) NOT NULL,
+        ip_hash CHAR(64),
+        user_agent VARCHAR(255),
+        meta TEXT,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+      )',
+    );
+
     $this->service = new ResumeService($this->pdo);
   }
 
@@ -286,6 +299,33 @@ class ResumeServiceTest extends TestCase
       ->fetch(PDO::FETCH_ASSOC);
     $this->assertSame(3, (int) $history['stateid']);
     $this->assertSame('2026-03-04', $history['date']);
+  }
+
+  public function testChangeResumeStatusWritesAuditLogRow(): void
+  {
+    $this->insertResume(13, 1, 1);
+
+    $request = $this->makeAuthRequest('POST', '/changeResumeStatus', [
+      'resumeId' => 13,
+      'stateId' => 4,
+      'date' => '2026-03-05',
+    ]);
+    $response = $this->service->changeResumeStatus($request, $this->makeResponse());
+
+    $this->assertSame(200, $response->getStatusCode());
+
+    $rows = $this->pdo->query('SELECT * FROM audit_log')->fetchAll();
+    $this->assertCount(1, $rows);
+    $this->assertSame('status_change', $rows[0]['action']);
+    $this->assertSame(1, (int) $rows[0]['loginid']);
+
+    $meta = json_decode((string) $rows[0]['meta'], true);
+    $this->assertSame(13, $meta['resumeId']);
+    $this->assertSame(1, $meta['from']);
+    $this->assertSame(4, $meta['to']);
+
+    // Kein PII (kein Name/E-Mail des Bewerbers) im Meta.
+    $this->assertStringNotContainsString('John', (string) $rows[0]['meta']);
   }
 
   /* ----------------------------------------------------------------------

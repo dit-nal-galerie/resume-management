@@ -2,6 +2,7 @@
 namespace App\Controllers;
 
 use App\Config\DB;
+use App\Services\AuditLogger;
 use App\Services\AuthService;
 use App\Services\ValidationService;
 use Firebase\JWT\JWT;
@@ -12,9 +13,18 @@ class UserController
 {
   private \PDO $db;
 
+  /** S-08: lazy, weil die Tests den Konstruktor überspringen und nur $db setzen. */
+  private ?AuditLogger $audit = null;
+
   public function __construct()
   {
     $this->db = DB::connect();
+  }
+
+  /** Einzige Zugangsstelle zum AuditLogger (kein verstreutes new). */
+  private function auditLogger(): AuditLogger
+  {
+    return $this->audit ??= new AuditLogger($this->db);
   }
   public function createOrUpdateUser($request, $res): Response
   {
@@ -325,6 +335,10 @@ VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalC
     $auth = $stmt->fetch(\PDO::FETCH_ASSOC);
 
     if (!$auth) {
+      // S-08: Fehlversuch mit unbekanntem Loginname → loginid NULL.
+      $this->auditLogger()->logRequest($request, null, 'login', [
+        'reason' => 'unknown_user',
+      ]);
       $payload = ['success' => false, 'error' => 'backend.error.notFound.userNotFound'];
       $response->getBody()->write(json_encode($payload));
       return $response->withStatus(404)->withHeader('Content-Type', 'application/json');
@@ -332,6 +346,9 @@ VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalC
 
     // 2) Сравниваем пароли
     if (!password_verify($password, $auth['password'])) {
+      $this->auditLogger()->logRequest($request, (int) $auth['id'], 'login', [
+        'reason' => 'wrong_password',
+      ]);
       $payload = ['success' => false, 'error' => 'backend.error.auth.wrongPassword'];
       $response->getBody()->write(json_encode($payload));
       return $response->withStatus(401)->withHeader('Content-Type', 'application/json');
@@ -354,6 +371,9 @@ VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalC
     $user = $stmt2->fetch(\PDO::FETCH_ASSOC);
 
     if (!$user) {
+      $this->auditLogger()->logRequest($request, $loginid, 'login', [
+        'reason' => 'profile_missing',
+      ]);
       $payload = ['success' => false, 'error' => 'backend.error.notFound.userInfoNotFound'];
       $response->getBody()->write(json_encode($payload));
       return $response->withStatus(404)->withHeader('Content-Type', 'application/json');
@@ -376,6 +396,9 @@ VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalC
       'secure' => false, // на проде поставьте true
       'samesite' => 'Lax',
     ]);
+
+    // S-08: erfolgreiches Login protokollieren (Pflicht-Integrationspunkt).
+    $this->auditLogger()->logRequest($request, $loginid, 'login');
 
     $response->getBody()->write(json_encode(['name' => $user['name']]));
     return $response->withHeader('Content-Type', 'application/json');
@@ -492,6 +515,13 @@ VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalC
       $updUser = $this->db->prepare('UPDATE users SET email = :email WHERE loginId = :loginId');
       $updUser->execute(['email' => $email, 'loginId' => $loginId]);
 
+      // S-08: Passwortwechsel protokollieren (nur bei echtem Password-Change).
+      if ($changePassword) {
+        $this->auditLogger()->logRequest($request, (int) $loginId, 'password_change', [
+          'via' => 'profile',
+        ]);
+      }
+
       $response->getBody()->write(
         json_encode([
           'success' => true,
@@ -517,6 +547,9 @@ VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalC
    */
   public function logout(Request $request, Response $response): Response
   {
+    // S-08: Abmeldung protokollieren (loginid null = ohne gültiges Token).
+    $this->auditLogger()->logRequest($request, AuthService::getUserIdFromToken($request), 'logout');
+
     // Cookie "token" invalidieren
     setcookie('token', '', [
       'expires' => time() - 3600, // abgelaufen in Vergangenheit

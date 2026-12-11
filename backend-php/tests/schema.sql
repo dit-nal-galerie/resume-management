@@ -1,6 +1,7 @@
 -- SQLite-Variante der Tabellen für PHPUnit (SQLite in-memory).
 -- Von den Service-Tests per file_get_contents() geladen.
--- MySQL-Pendant: db/schema.sql, Migration: db/migrations/001_user_consent.sql,
+-- MySQL-Pendant: db/schema.sql, Migrationen: db/migrations/001_user_consent.sql,
+--                db/migrations/002_audit_log.sql,
 --                db/migrations/010_performance_indexes.sql
 
 CREATE TABLE IF NOT EXISTS user_consent (
@@ -25,3 +26,20 @@ CREATE TABLE IF NOT EXISTS authentification (
 
 CREATE INDEX IF NOT EXISTS idx_authentification_loginname
     ON authentification (loginname);
+
+-- S-08 (002_audit_log.sql): Audit-Log – SQLite-Pendant (JSON → TEXT,
+-- TIMESTAMP → TEXT DEFAULT CURRENT_TIMESTAMP). Fremdschlüssel auf
+-- authentification(id) mit ON DELETE SET NULL wie in der MySQL-Variante.
+CREATE TABLE IF NOT EXISTS audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    loginid INTEGER, -- = authentification.id; NULL = unbekannter Nutzer (z.B. Fehlversuch)
+    action VARCHAR(50) NOT NULL, -- login | logout | password_change | consent_grant | consent_withdraw | status_change
+    ip_hash CHAR(64), -- SHA-256(ip + AUDIT_IP_PEPPER) – nur Hash, niemals Klartext-IP (GDPR)
+    user_agent VARCHAR(255), -- User-Agent, gekuerzt auf 255 Zeichen
+    meta TEXT, -- nur allowlist-gefilterte Meta-Daten, keine PII
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP, -- Zeitpunkt des Ereignisses
+    FOREIGN KEY (loginid) REFERENCES authentification (id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_audit_log_action_created
+    ON audit_log (action, created_at);

@@ -34,6 +34,18 @@ class PasswordResetServiceTest extends TestCase
         is_used INTEGER DEFAULT 0
       )',
     );
+    // S-08: audit_log für den Audit-Test von resetPassword (password_change).
+    $this->pdo->exec(
+      'CREATE TABLE audit_log (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        loginid INTEGER,
+        action VARCHAR(50) NOT NULL,
+        ip_hash CHAR(64),
+        user_agent VARCHAR(255),
+        meta TEXT,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+      )',
+    );
 
     $hash = password_hash('old-secret', PASSWORD_DEFAULT);
     $this->pdo->exec("INSERT INTO authentification (loginname, password) VALUES ('john', '$hash')");
@@ -90,6 +102,14 @@ class PasswordResetServiceTest extends TestCase
       ->fetchColumn();
     $this->assertSame(1, (int) $used);
     $this->assertFalse($this->service->validateToken('reset-token'));
+
+    // S-08: Audit-Zeile (password_change, via=reset) ohne PII.
+    $rows = $this->pdo->query('SELECT * FROM audit_log')->fetchAll();
+    $this->assertCount(1, $rows);
+    $this->assertSame('password_change', $rows[0]['action']);
+    $this->assertSame(1, (int) $rows[0]['loginid']);
+    $this->assertSame('reset', json_decode((string) $rows[0]['meta'], true)['via']);
+    $this->assertStringNotContainsString('new-password', (string) $rows[0]['meta']);
   }
 
   public function testResetPasswordInvalidToken(): void

@@ -8,9 +8,12 @@ use Psr\Http\Message\ResponseInterface as Response;
 
 class ResumeService
 {
-  public function __construct(private PDO $db)
+  private AuditLogger $audit;
+
+  public function __construct(private PDO $db, ?AuditLogger $audit = null)
   {
     $this->db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $this->audit = $audit ?? new AuditLogger($db);
   }
 
   /* ----------------------------------------------------------------------
@@ -651,6 +654,13 @@ class ResumeService
       'INSERT INTO history (resumeid, stateid, date) VALUES (:rid,:sid,:dt)',
     );
     $ins->execute(['rid' => $resumeId, 'sid' => $stateId, 'dt' => $date]);
+
+    // S-08: Statuswechsel protokollieren (nur allowlist-Keys, kein PII).
+    $this->audit->logRequest($request, (int) $loginid, 'status_change', [
+      'resumeId' => $resumeId,
+      'from' => $currentStatus,
+      'to' => (int) $stateId,
+    ]);
 
     $response->getBody()->write('backend.success.status.changed');
     return $response->withHeader('Content-Type', 'text/plain');

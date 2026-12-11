@@ -136,6 +136,22 @@ CREATE TABLE user_consent (
     FOREIGN KEY (loginid) REFERENCES authentification (id) ON DELETE CASCADE
 );
 
+-- Audit-Log (S-08): sicherheitsrelevante Ereignisse; IP nur als SHA-256-Hash
+-- (GDPR, kein Klartext), meta allowlist-gefiltert ohne PII.
+-- action: login | logout | password_change | consent_grant | consent_withdraw | status_change
+CREATE TABLE audit_log (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    loginid INT NULL, -- authentification.id; NULL = unbekannter Nutzer (z.B. Fehlversuch)
+    action VARCHAR(50) NOT NULL, -- login | logout | password_change | consent_grant | consent_withdraw | status_change
+    ip_hash CHAR(64) NULL, -- SHA-256(ip + AUDIT_IP_PEPPER) – nur Hash, niemals Klartext-IP (GDPR)
+    user_agent VARCHAR(255) NULL, -- User-Agent, gekuerzt auf 255 Zeichen
+    meta JSON NULL, -- nur allowlist-gefilterte Meta-Daten, keine PII
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, -- Zeitpunkt des Ereignisses
+    KEY idx_audit_log_loginid (loginid),
+    KEY idx_audit_log_action_created (action, created_at),
+    FOREIGN KEY (loginid) REFERENCES authentification (id) ON DELETE SET NULL
+);
+
 INSERT INTO anrede (id, text) VALUES
 (0, ''),
 (1, 'backend.db.salutation.mr'),

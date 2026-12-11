@@ -213,4 +213,42 @@ class ConsentServiceTest extends TestCase
     $this->assertTrue($this->jsonBody($own)['consent']['analytics']);
     $this->assertSame(2, $this->rowCount());
   }
+
+  /* ---------------------------------------------------------------------
+   * S-08: Audit-Log (consent_grant / consent_withdraw)
+   * ------------------------------------------------------------------- */
+
+  public function testSaveAndWithdrawWriteAuditLogRows(): void
+  {
+    $save = $this->service->saveConsent(
+      $this->makeAuthRequest('POST', '/me/consent', ['analytics' => true, 'version' => 1]),
+      $this->makeResponse(),
+    );
+    $withdraw = $this->service->withdrawConsent(
+      $this->makeAuthRequest('POST', '/me/consent/withdraw'),
+      $this->makeResponse(),
+    );
+
+    $this->assertSame(200, $save->getStatusCode());
+    $this->assertSame(200, $withdraw->getStatusCode());
+
+    $rows = $this->pdo->query('SELECT * FROM audit_log ORDER BY id')->fetchAll();
+    $this->assertCount(2, $rows);
+
+    $this->assertSame('consent_grant', $rows[0]['action']);
+    $this->assertSame(1, (int) $rows[0]['loginid']);
+    $grantMeta = json_decode((string) $rows[0]['meta'], true);
+    $this->assertTrue($grantMeta['analytics']);
+    $this->assertSame(1, $grantMeta['version']);
+
+    $this->assertSame('consent_withdraw', $rows[1]['action']);
+    $this->assertSame(1, (int) $rows[1]['loginid']);
+    $withdrawMeta = json_decode((string) $rows[1]['meta'], true);
+    $this->assertFalse($withdrawMeta['analytics']);
+
+    // Kein PII in den Meta-Daten.
+    $everything = (string) $rows[0]['meta'] . (string) $rows[1]['meta'];
+    $this->assertStringNotContainsString('john', $everything);
+    $this->assertStringNotContainsString('@', $everything);
+  }
 }
