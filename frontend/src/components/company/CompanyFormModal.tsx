@@ -105,8 +105,11 @@ const CompanyFormModal: React.FC<CompanyFormModalProps> = ({
             <Button type="button" variant="secondary" onClick={onClose}>
               {t('common.cancel')}
             </Button>
-            <Button type="button" variant="primary" onClick={() => onSave(form)}>
-              <ButtonIcon icon={faFloppyDisk} />
+            <Button
+              type="button"
+              onClick={() => onSave(form)}
+              icon={<ButtonIcon icon={faFloppyDisk} />}
+            >
               {t('common.save')}
             </Button>
           </div>

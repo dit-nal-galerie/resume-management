@@ -69,7 +69,7 @@ const ConsentSection: React.FC = () => {
       {message === 'success' && (
         <p
           data-testid="consent-withdraw-success"
-          className="mt-3 rounded border border-green-400 bg-green-100 px-3 py-2 text-sm text-green-700"
+          className="border-success-400 bg-success-100 text-success-700 mt-3 rounded border px-3 py-2 text-sm"
         >
           {t('consent.withdrawSuccess')}
         </p>
@@ -78,7 +78,7 @@ const ConsentSection: React.FC = () => {
       {message === 'error' && (
         <p
           data-testid="consent-withdraw-error"
-          className="mt-3 rounded border border-red-400 bg-red-100 px-3 py-2 text-sm text-red-700"
+          className="border-danger-400 bg-danger-100 text-danger-700 mt-3 rounded border px-3 py-2 text-sm"
         >
           {t('consent.withdrawError')}
         </p>

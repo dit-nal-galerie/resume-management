@@ -21,7 +21,7 @@ const ApiErrorAlert: React.FC<ApiErrorAlertProps> = ({ messageKey, onRetry }) =>
   return (
     <div
       role="alert"
-      className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200"
+      className="border-danger-300 bg-danger-50 text-danger-800 dark:border-danger-800 dark:bg-danger-950 dark:text-danger-200 rounded-lg border p-4 text-sm"
     >
       <p>{t(messageKey)}</p>
       {onRetry && (

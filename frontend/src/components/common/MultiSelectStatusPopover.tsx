@@ -70,17 +70,17 @@ export default function MultiSelectStatusPopover({
       <Popover className="relative">
         {/* ViewInput (Button im Input-Look mit Chips) */}
         <Popover.Button
-          className="flex w-full cursor-pointer items-center gap-2 rounded border border-gray-300 px-3 py-2 text-left outline-none focus:ring-2 focus:ring-blue-400"
+          className="focus:ring-primary-400 flex w-full cursor-pointer items-center gap-2 rounded border border-gray-300 px-3 py-2 text-left outline-none focus:ring-2"
           aria-label={label}
         >
           {selectedItems.length > 0 ? (
-            <div className="flex min-h-[1.75rem] flex-wrap items-center gap-2">
+            <div className="flex min-h-[1.75rem] min-w-0 flex-wrap items-center gap-2">
               {selectedItems.map((it) => (
                 <span
                   key={it.id}
-                  className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-1 text-xs text-blue-800"
+                  className="bg-primary-100 text-primary-800 inline-flex min-w-0 items-center gap-1 rounded-full px-2 py-1 text-xs"
                 >
-                  {it.label}
+                  <span className="min-w-0 break-words">{it.label}</span>
                   {/* '×' zum Entfernen — klick öffnet Popover NICHT */}
                   <button
                     type="button"
@@ -89,7 +89,7 @@ export default function MultiSelectStatusPopover({
                       e.preventDefault();
                       removeOne(it.id);
                     }}
-                    className="rounded px-1 leading-none hover:bg-blue-200"
+                    className="hover:bg-primary-200 shrink-0 rounded px-1 leading-none"
                     aria-label={t('common.remove')}
                     title={t('common.remove')}
                   >
@@ -118,7 +118,7 @@ export default function MultiSelectStatusPopover({
           leaveFrom="opacity-100 translate-y-0"
           leaveTo="opacity-0 translate-y-1"
         >
-          <Popover.Panel className="absolute z-50 mt-2 w-full min-w-[300px] rounded-lg border border-gray-200 bg-white p-3 shadow-lg">
+          <Popover.Panel className="absolute inset-x-0 z-50 mt-2 rounded-lg border border-gray-200 bg-white p-3 shadow-lg">
             {/* Suche */}
             <div className="mb-3">
               <label htmlFor="status-search" className="sr-only">
@@ -130,7 +130,7 @@ export default function MultiSelectStatusPopover({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={searchPlaceholder}
-                className="w-full rounded border border-gray-300 px-3 py-2 outline-none focus:ring-2 focus:ring-blue-400"
+                className="focus:ring-primary-400 w-full rounded border border-gray-300 px-3 py-2 outline-none focus:ring-2"
               />
             </div>
 
@@ -148,17 +148,17 @@ export default function MultiSelectStatusPopover({
                       <li key={o.stateid}>
                         <label
                           htmlFor={id}
-                          className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 hover:bg-blue-50"
+                          className="hover:bg-primary-50 flex min-h-11 cursor-pointer items-center gap-2 rounded px-1 py-1"
                         >
                           <input
                             id={id}
                             type="checkbox"
                             checked={checked}
                             onChange={() => toggle(o.stateid)}
-                            className="h-4 w-4 accent-blue-600"
+                            className="accent-primary-600 h-4 w-4 shrink-0"
                             aria-label={t(o.text)}
                           />
-                          <span className="text-sm">{t(o.text)}</span>
+                          <span className="min-w-0 break-words text-sm">{t(o.text)}</span>
                         </label>
                       </li>
                     );

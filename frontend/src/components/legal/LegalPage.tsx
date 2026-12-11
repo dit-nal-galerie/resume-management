@@ -74,7 +74,7 @@ const LegalPage: React.FC<LegalPageProps> = ({ type }) => {
 
         <p
           data-testid="legal-placeholder-hint"
-          className="mt-8 rounded-md bg-amber-50 p-3 text-sm text-amber-800"
+          className="bg-warning-50 text-warning-800 mt-8 rounded-md p-3 text-sm"
         >
           {t(`${type}.placeholderHint`)}
         </p>

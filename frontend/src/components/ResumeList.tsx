@@ -154,7 +154,7 @@ const ResumeList: React.FC = () => {
 
       {/* Filterleiste */}
       <div className="mb-4 flex flex-col items-start gap-3 md:flex-row md:items-end">
-        <div className="min-w-[280px]">
+        <div className="w-full sm:max-w-xs">
           <MultiSelectStatusPopover
             label={t('common.status')}
             options={states as StatusItem[]}

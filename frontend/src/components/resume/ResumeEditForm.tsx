@@ -71,10 +71,10 @@ export default function ResumeEditForm({
   const companyId = resume.company?.companyId;
 
   return (
-    <div className="mx-auto max-w-5xl rounded-lg bg-white p-6 shadow-md">
+    <div className="mx-auto max-w-5xl rounded-lg bg-white px-3 py-6 shadow-md sm:px-6">
       <PageHeader pageTitle={title} pageId={PageId.ResumeEdit} />
 
-      <div className="mx-auto max-w-3xl rounded-lg bg-white p-6 shadow-md">
+      <div className="mx-auto max-w-3xl rounded-lg bg-white py-6 shadow-md sm:px-6">
         {/* Position */}
         <FormField label={t('resumeEdit.position')} htmlFor="position">
           <input
@@ -185,11 +185,10 @@ export default function ResumeEditForm({
           onCreate={() => onOpenEditContact('contactCompany')}
         />
 
-        {errorMessage && <div className="mb-4 font-medium text-red-600">{errorMessage}</div>}
+        {errorMessage && <div className="text-danger-600 mb-4 font-medium">{errorMessage}</div>}
 
         <div className="mt-6 flex flex-wrap gap-3">
-          <Button variant="primary" onClick={onSave}>
-            <ButtonIcon icon={faFloppyDisk} />
+          <Button onClick={onSave} icon={<ButtonIcon icon={faFloppyDisk} />}>
             {t('common.save')}
           </Button>
 

@@ -32,7 +32,7 @@ const LanguageSwitcher: React.FC = () => {
         aria-label="Select language"
         value={i18n.language}
         onChange={changeLanguage}
-        className="rounded bg-gray-200 px-2 py-1 text-gray-800 focus:outline-none"
+        className="focus-visible:outline-primary-500 h-11 min-w-11 rounded-md bg-gray-200 px-2 text-sm text-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         <option value="de">{t('language.de')}</option>
         <option value="en">{t('language.en')}</option>
