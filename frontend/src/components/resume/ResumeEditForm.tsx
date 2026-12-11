@@ -9,6 +9,7 @@ import ContactSection from '../contact/ContactSection';
 import PageHeader from '../ui/PageHeader';
 import ButtonIcon from '../ui/ButtonIcon';
 import Button from '../ui/Button';
+import SectionCard from '../ui/SectionCard';
 import { PageId } from '../ui/PageId';
 import { faAnglesLeft, faCheck, faEye, faTableColumns } from '@fortawesome/free-solid-svg-icons';
 import { CompanySection } from '../company';
@@ -74,7 +75,7 @@ export default function ResumeEditForm({
     <div className="mx-auto max-w-5xl rounded-lg bg-white px-3 py-6 shadow-md sm:px-6">
       <PageHeader pageTitle={title} pageId={PageId.ResumeEdit} />
 
-      <div className="mx-auto max-w-3xl rounded-lg bg-white py-6 shadow-md sm:px-6">
+      <SectionCard className="mx-auto max-w-3xl space-y-4 px-0">
         {/* Position */}
         <FormField label={t('resumeEdit.position')} htmlFor="position">
           <input
@@ -212,7 +213,7 @@ export default function ResumeEditForm({
             </Button>
           )}
         </div>
-      </div>
+      </SectionCard>
     </div>
   );
 }

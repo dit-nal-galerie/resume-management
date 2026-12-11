@@ -55,7 +55,7 @@ const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
         <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-4">
           <LanguageSwitcher />
           <Menu as="div" className="relative inline-block text-left">
-            <MenuButton as={Button} variant="secondary" className="h-11 w-full">
+            <MenuButton className="header-control focus-visible:outline-primary-500 inline-flex w-full items-center justify-center gap-2 rounded-md bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
               {t('resumeList.menu')}
               <ChevronDownIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
             </MenuButton>

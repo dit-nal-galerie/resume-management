@@ -100,7 +100,7 @@ const Login: React.FC = () => {
         <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-md">
           <form onSubmit={handleLogin} className="space-y-4">
             {/* Username */}
-            <FormField label={t('login.username')} htmlFor="loginname">
+            <FormField label={t('login.username')} htmlFor="loginname" error={errors.loginname}>
               <input
                 id="loginname"
                 type="text"
@@ -115,13 +115,10 @@ const Login: React.FC = () => {
                 onBlur={handleBlur}
                 ref={loginInputRef}
               />
-              {errors.loginname && (
-                <p className="text-danger-600 mt-1 text-sm">{errors.loginname}</p>
-              )}
             </FormField>
 
             {/* Password */}
-            <FormField label={t('login.password')} htmlFor="password">
+            <FormField label={t('login.password')} htmlFor="password" error={errors.password}>
               <input
                 id="password"
                 type="password"
@@ -135,7 +132,6 @@ const Login: React.FC = () => {
                 onChange={(e) => setPassword(e.target.value)}
                 onBlur={handleBlur}
               />
-              {errors.password && <p className="text-danger-600 mt-1 text-sm">{errors.password}</p>}
             </FormField>
 
             {/* Server error */}

@@ -24,6 +24,9 @@ A web-based system that helps users keep track of their job applications. Every 
 
 ## ✨ Features
 
+- Readable forms with associated field errors and consistent section cards.
+- The menu and language selector match the 42 px height of single-line text fields and retain hit targets of at least 44 × 44 px on touch devices.
+
 - File upload security: `FileStorageService` (finfo MIME allowlist jpeg/png/webp/pdf, 5 MB,
   random names, BLOB) + `UploadQuotaService` (50 MB/user) — foundation for H-07/H-11
 - Font Awesome (free, SVG) on the main buttons: save, new and delete/remove actions show a

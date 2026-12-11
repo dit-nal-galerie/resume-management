@@ -1,0 +1,18 @@
+.header-control {
+  --header-control-height: 2.625rem;
+  --header-touch-extension: calc((2.75rem - var(--header-control-height)) / 2);
+  height: var(--header-control-height);
+  min-width: 2.75rem;
+}
+
+@media (any-pointer: coarse) {
+  .header-control:is(button) {
+    position: relative;
+  }
+
+  .header-control:is(button)::before {
+    position: absolute;
+    inset: calc(-1 * var(--header-touch-extension)) 0;
+    content: '';
+  }
+}

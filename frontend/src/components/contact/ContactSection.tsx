@@ -90,7 +90,7 @@ export default function ContactSection({
             {contact?.email ? <div className="text-gray-500">{contact.email}</div> : null}
           </div>
         ) : (
-          <span className="text-gray-400">
+          <span className="text-gray-600">
             {hasCompany ? t('resumeEdit.noContactSelected') : t('resumeEdit.selectCompanyFirst')}
           </span>
         )}

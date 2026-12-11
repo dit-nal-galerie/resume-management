@@ -23,6 +23,9 @@ Ein webbasiertes System, das Benutzern hilft, den Überblick über ihre Bewerbun
 
 ## ✨ Features
 
+- Gut lesbare Formulare mit zugeordneten Feldfehlern und einheitlichen Abschnittskarten.
+- Menü und Sprachauswahl sind so hoch wie einzeilige Textfelder (42 px); auf Touchgeräten bleiben mindestens 44 × 44 px große Bedienflächen erhalten.
+
 * Datei-Upload-Sicherheit: `FileStorageService` (finfo-MIME-Allowlist jpeg/png/webp/pdf, 5 MB,
   Zufallsnamen, BLOB) + `UploadQuotaService` (50 MB/Nutzer) — Fundament für H-07/H-11
 * Font Awesome (free, SVG) auf den Hauptbuttons: Speichern, Neu und Löschen/Entfernen zeigen ein

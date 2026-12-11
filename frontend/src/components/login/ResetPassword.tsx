@@ -129,7 +129,11 @@ const ResetPassword: React.FC = () => {
               <PasswordRecoveryError message={serverError} />
 
               {/* New password */}
-              <FormField label={t('passwordReset.newPassword')} htmlFor="newPassword">
+              <FormField
+                label={t('passwordReset.newPassword')}
+                htmlFor="newPassword"
+                error={errors.newPassword}
+              >
                 <input
                   id="newPassword"
                   type="password"
@@ -144,13 +148,14 @@ const ResetPassword: React.FC = () => {
                   onBlur={handleBlur}
                   disabled={isLoading}
                 />
-                {errors.newPassword && (
-                  <p className="text-danger-500 mt-1 text-sm">{errors.newPassword}</p>
-                )}
               </FormField>
 
               {/* Confirm password */}
-              <FormField label={t('passwordReset.confirmPassword')} htmlFor="confirmPassword">
+              <FormField
+                label={t('passwordReset.confirmPassword')}
+                htmlFor="confirmPassword"
+                error={errors.confirmPassword}
+              >
                 <input
                   id="confirmPassword"
                   type="password"
@@ -165,9 +170,6 @@ const ResetPassword: React.FC = () => {
                   onBlur={handleBlur}
                   disabled={isLoading}
                 />
-                {errors.confirmPassword && (
-                  <p className="text-danger-500 mt-1 text-sm">{errors.confirmPassword}</p>
-                )}
               </FormField>
 
               {/* Submit button */}

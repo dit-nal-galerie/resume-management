@@ -74,7 +74,7 @@ export default function CompanySection({
         {hasCompany ? (
           <span>{name}</span>
         ) : (
-          <span className="text-gray-400">{t('resumeEdit.noCompanySelected')}</span>
+          <span className="text-gray-600">{t('resumeEdit.noCompanySelected')}</span>
         )}
       </div>
     </section>

@@ -1,6 +1,69 @@
 import { test, expect } from '@playwright/test';
 import { apiPath, gotoPage } from './support';
 
+function luminance(color: string) {
+  const channels = color.match(/\d+/g)?.slice(0, 3).map(Number);
+
+  expect(channels).toHaveLength(3);
+  const [r, g, b] = channels!.map((channel) => {
+    const srgb = channel / 255;
+
+    return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+  });
+
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+for (const { path, labels, submit } of [
+  {
+    path: '/restore',
+    labels: [/benutzername|username|loginname/i, /e-mail|email/i],
+    submit: /send reset link|link zum zurücksetzen senden/i,
+  },
+  {
+    path: '/reset-password?token=abc123',
+    labels: [/new password|neues passwort/i, /confirm password|passwort bestätigen/i],
+    submit: /reset password|zurücksetzen/i,
+  },
+]) {
+  test(`Recovery field errors are associated and readable at 320px: ${path}`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 667 });
+    await page.route(apiPath('/validate-token'), (route) =>
+      route.fulfill({ json: { success: true } })
+    );
+    await gotoPage(page, path);
+    await page.getByRole('button', { name: submit }).click();
+
+    for (const label of labels) {
+      const field = page.getByLabel(label);
+      const id = await field.getAttribute('id');
+      const error = page.getByRole('alert').and(page.locator(`#${id}-error`));
+
+      await expect(field).toHaveAttribute('aria-invalid', 'true');
+      await expect(error).toBeVisible();
+      await expect(field).toHaveAccessibleDescription(await error.innerText());
+      const { foreground, background } = await error.evaluate((el) => {
+        let surface: Element | null = el;
+
+        while (surface && getComputedStyle(surface).backgroundColor === 'rgba(0, 0, 0, 0)') {
+          surface = surface.parentElement;
+        }
+
+        return {
+          foreground: getComputedStyle(el).color,
+          background: surface ? getComputedStyle(surface).backgroundColor : 'rgb(255, 255, 255)',
+        };
+      });
+      const colors = [luminance(foreground), luminance(background)];
+      const contrast = (Math.max(...colors) + 0.05) / (Math.min(...colors) + 0.05);
+
+      expect(contrast).toBeGreaterThanOrEqual(4.5);
+    }
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+}
+
 test('Passwort anfordern & zurücksetzen', async ({ page }) => {
   await page.route(apiPath('/request-password-reset'), (route) =>
     route.fulfill({ status: 200, body: JSON.stringify({ success: true, message: 'ok' }) })

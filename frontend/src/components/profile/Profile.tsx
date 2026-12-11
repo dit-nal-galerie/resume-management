@@ -9,6 +9,7 @@ import LoginForm from '../login/LoginForm';
 import PageHeader from '../ui/PageHeader';
 import ButtonIcon from '../ui/ButtonIcon';
 import Button from '../ui/Button';
+import SectionCard from '../ui/SectionCard';
 import { PageId } from '../ui/PageId';
 import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import { User } from '../../../../interfaces';
@@ -166,7 +167,7 @@ const Profile = () => {
   return (
     <div className="mx-auto max-w-5xl rounded-lg bg-white p-6 shadow-md">
       <PageHeader pageTitle={pageTitle} pageId={PageId.Profile} />
-      <div className="container mx-auto px-4 py-8">
+      <div className="mx-auto max-w-3xl py-6">
         {isSuccess && (
           <div className="border-success-400 bg-success-100 text-success-700 mb-4 rounded border px-4 py-3">
             {t('profile.saveSuccess')}
@@ -179,37 +180,39 @@ const Profile = () => {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-6 rounded-lg bg-white p-6 shadow-md">
-          <LoginForm
-            loginname={formData.loginname}
-            password={formData.password ?? ''}
-            password2={formData.password2 ?? ''}
-            onChange={handleFieldChange}
-            readonlyLoginname={!isNew}
-            showPassword2={isNew}
-            errors={formErrors}
-          />
-          <ProfileForm
-            formData={formData}
-            anredeOptions={anredeOptions}
-            onChange={handleFieldChange}
-            errors={formErrors}
-          />
+        <SectionCard>
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <LoginForm
+              loginname={formData.loginname}
+              password={formData.password ?? ''}
+              password2={formData.password2 ?? ''}
+              onChange={handleFieldChange}
+              readonlyLoginname={!isNew}
+              showPassword2={isNew}
+              errors={formErrors}
+            />
+            <ProfileForm
+              formData={formData}
+              anredeOptions={anredeOptions}
+              onChange={handleFieldChange}
+              errors={formErrors}
+            />
 
-          <div className="mt-6 flex flex-wrap justify-between gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => navigate(!isNew ? '/resumes' : '/login')}
-            >
-              {t('common.cancel')}
-            </Button>
+            <div className="mt-6 flex flex-wrap justify-between gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => navigate(!isNew ? '/resumes' : '/login')}
+              >
+                {t('common.cancel')}
+              </Button>
 
-            <Button type="submit" loading={isLoading} icon={<ButtonIcon icon={faCheck} />}>
-              {isLoading ? t('common.loading') : t('common.save')}
-            </Button>
-          </div>
-        </form>
+              <Button type="submit" loading={isLoading} icon={<ButtonIcon icon={faCheck} />}>
+                {isLoading ? t('common.loading') : t('common.save')}
+              </Button>
+            </div>
+          </form>
+        </SectionCard>
       </div>
     </div>
   );
