@@ -140,6 +140,9 @@ const Component = () => {
 * **Migrationen:** manuell anwenden, danach `/health` und `/db-check` prüfen:
   * `db/migrations/001_user_consent.sql` (S-03, Tabelle `user_consent`):
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/001_user_consent.sql`
+  * `db/migrations/002_audit_log.sql` (S-08, Tabelle `audit_log`, IP nur als
+    SHA-256-Hash gespeichert – GDPR; Env `AUDIT_IP_PEPPER` in Prod setzen):
+    `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/002_audit_log.sql`
   * `db/migrations/010_performance_indexes.sql` (S-05, Index `authentification.loginname`
     sowie Prüfung/Nachziehen der FK-Indizes `resumes(ref)`, `history(resumeid)`, `companies(ref)`):
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/010_performance_indexes.sql`

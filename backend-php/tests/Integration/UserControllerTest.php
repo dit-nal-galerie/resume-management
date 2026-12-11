@@ -53,6 +53,19 @@ class UserControllerTest extends TestCase
       )",
     );
     $this->pdo->exec('CREATE TABLE anrede (id INTEGER PRIMARY KEY, text TEXT)');
+    // S-08: audit_log (SQLite-Pendant aus tests/schema.sql) für die
+    // Audit-Integrations-Tests (login/logout/password_change).
+    $this->pdo->exec(
+      'CREATE TABLE audit_log (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        loginid INTEGER,
+        action VARCHAR(50) NOT NULL,
+        ip_hash CHAR(64),
+        user_agent VARCHAR(255),
+        meta TEXT,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+      )',
+    );
 
     $hash = password_hash('secret', PASSWORD_BCRYPT);
     $this->pdo->exec(
@@ -748,5 +761,141 @@ class UserControllerTest extends TestCase
     // Passwort bleibt unangetastet, weil changePassword nicht gesetzt ist.
     $hash = $this->pdo->query('SELECT password FROM authentification WHERE id = 1')->fetchColumn();
     $this->assertTrue(password_verify('secret', $hash));
+  }
+
+  /* ---------------------------------------------------------------------
+   * S-08: Audit-Log-Integration (login, logout, password_change)
+   * ------------------------------------------------------------------- */
+
+  private function auditRows(): array
+  {
+    return $this->pdo->query('SELECT * FROM audit_log ORDER BY id')->fetchAll();
+  }
+
+  public function testLoginSuccessWritesAuditLogRow(): void
+  {
+    [$response, $logged] = $this->captureErrorLog(
+      fn() => $this->controller->login(
+        $this->jsonRequest(['loginname' => 'john', 'password' => 'secret']),
+        $this->makeResponse(),
+      ),
+    );
+
+    $this->assertSame(200, $response->getStatusCode());
+    $this->assertSame('John Doe', $this->jsonBody($response)['name']);
+
+    $rows = $this->auditRows();
+    $this->assertCount(1, $rows);
+    $this->assertSame('login', $rows[0]['action']);
+    $this->assertSame(1, (int) $rows[0]['loginid']);
+
+    // Einheitliche JSON-Zeile mit gleichem Payload.
+    $this->assertStringContainsString('"action":"login"', $logged);
+    $this->assertStringContainsString('"loginid":1', $logged);
+  }
+
+  public function testFailedLoginsWriteAuditLogReasonWithoutPassword(): void
+  {
+    [$unknown, $loggedUnknown] = $this->captureErrorLog(
+      fn() => $this->controller->login(
+        $this->jsonRequest(['loginname' => 'ghost', 'password' => 'x']),
+        $this->makeResponse(),
+      ),
+    );
+    [$wrong, $loggedWrong] = $this->captureErrorLog(
+      fn() => $this->controller->login(
+        $this->jsonRequest(['loginname' => 'john', 'password' => 'falsch']),
+        $this->makeResponse(),
+      ),
+    );
+
+    $this->assertSame(404, $unknown->getStatusCode());
+    $this->assertSame(401, $wrong->getStatusCode());
+
+    $rows = $this->auditRows();
+    $this->assertCount(2, $rows);
+
+    // Unbekannter Loginname → loginid NULL (nur Hash/Grund, kein Klartext).
+    $this->assertSame('login', $rows[0]['action']);
+    $this->assertNull($rows[0]['loginid']);
+    $this->assertSame('unknown_user', json_decode((string) $rows[0]['meta'], true)['reason']);
+
+    // Bekanntes Konto mit falschem Passwort → loginid gesetzt, Grund im Meta.
+    $this->assertSame('login', $rows[1]['action']);
+    $this->assertSame(1, (int) $rows[1]['loginid']);
+    $this->assertSame('wrong_password', json_decode((string) $rows[1]['meta'], true)['reason']);
+
+    // Das Passwort taucht weder in der DB-Zeile noch im Log auf (PII-Allowlist).
+    $everything = (string) $rows[1]['meta'] . $loggedUnknown . $loggedWrong;
+    $this->assertStringNotContainsString('falsch', $everything);
+    $this->assertStringNotContainsString('"password"', $everything);
+  }
+
+  public function testLogoutWritesAuditLogRow(): void
+  {
+    $this->captureErrorLog(function (): void {
+      $response = $this->controller->logout(
+        $this->makeRequest('POST', '/logout', [], [], $this->makeToken()),
+        $this->makeResponse(),
+      );
+      $this->assertSame(200, $response->getStatusCode());
+    });
+
+    $rows = $this->auditRows();
+    $this->assertCount(1, $rows);
+    $this->assertSame('logout', $rows[0]['action']);
+    $this->assertSame(1, (int) $rows[0]['loginid']);
+    $this->assertNull($rows[0]['meta']);
+  }
+
+  public function testPasswordChangeWritesAuditLogRow(): void
+  {
+    $this->captureErrorLog(function (): void {
+      $response = $this->controller->changeAccessData(
+        $this->makeRequest(
+          'POST',
+          '/changeAccessData',
+          [
+            'loginname' => 'john.neu',
+            'email' => 'john.neu@example.org',
+            'oldPassword' => 'secret',
+            'changePassword' => true,
+            'password' => 'ganz-neu',
+            'password2' => 'ganz-neu',
+          ],
+          [],
+          $this->makeToken(),
+        ),
+        $this->makeResponse(),
+      );
+      $this->assertSame(200, $response->getStatusCode());
+    });
+
+    $rows = $this->auditRows();
+    $this->assertCount(1, $rows);
+    $this->assertSame('password_change', $rows[0]['action']);
+    $this->assertSame(1, (int) $rows[0]['loginid']);
+    $this->assertSame('profile', json_decode((string) $rows[0]['meta'], true)['via']);
+
+    // Kein PII im Meta (weder Passwörter noch E-Mail).
+    $this->assertStringNotContainsString('ganz-neu', (string) $rows[0]['meta']);
+    $this->assertStringNotContainsString('john.neu@example.org', (string) $rows[0]['meta']);
+  }
+
+  public function testLoginStillSucceedsWhenAuditLogWriteFails(): void
+  {
+    // DB-Failure im AuditLogger darf den Haupt-Flow nie brechen (S-08).
+    $this->pdo->exec('DROP TABLE audit_log');
+
+    [$response, $logged] = $this->captureErrorLog(
+      fn() => $this->controller->login(
+        $this->jsonRequest(['loginname' => 'john', 'password' => 'secret']),
+        $this->makeResponse(),
+      ),
+    );
+
+    $this->assertSame(200, $response->getStatusCode());
+    $this->assertSame('John Doe', $this->jsonBody($response)['name']);
+    $this->assertStringContainsString('[AuditLogger] insert failed', $logged);
   }
 }

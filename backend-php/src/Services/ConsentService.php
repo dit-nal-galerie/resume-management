@@ -13,9 +13,12 @@ use Psr\Http\Message\ResponseInterface as Response;
  */
 class ConsentService
 {
-  public function __construct(private PDO $db)
+  private AuditLogger $audit;
+
+  public function __construct(private PDO $db, ?AuditLogger $audit = null)
   {
     $this->db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $this->audit = $audit ?? new AuditLogger($db);
   }
 
   /** loginid aus JWT; null = nicht eingeloggt. */
@@ -145,6 +148,12 @@ class ConsentService
       ]);
     }
 
+    // S-08: Einwilligung protokollieren (nur allowlist-Keys, kein PII).
+    $this->audit->logRequest($request, $loginid, 'consent_grant', [
+      'analytics' => (bool) $analytics,
+      'version' => (int) $version,
+    ]);
+
     return $this->respond($response, 200, $this->fetch($loginid));
   }
 
@@ -178,6 +187,9 @@ class ConsentService
       );
       $insert->execute(['loginid' => $loginid]);
     }
+
+    // S-08: Widerruf protokollieren (nur allowlist-Keys, kein PII).
+    $this->audit->logRequest($request, $loginid, 'consent_withdraw', ['analytics' => false]);
 
     return $this->respond($response, 200, $this->fetch($loginid));
   }

@@ -80,8 +80,19 @@ class User_consent {
     +version : INT
 }
 
+class Audit_log {
+    +id : INT {PK}
+    +loginid : INT {FK}
+    +action : VARCHAR(50)
+    +ip_hash : CHAR(64)
+    +user_agent : VARCHAR(255)
+    +meta : JSON
+    +created_at : TIMESTAMP
+}
+
 Users "1" --> "1" Authentification : loginid
 User_consent "0..*" --> "1" Authentification : loginid
+Audit_log "0..*" --> "1" Authentification : loginid
 Users "1" --> "0..*" Companies : ref
 Users "1" --> "0..*" Contacts : ref
 Users "1" --> "0..*" Resumes : userid
