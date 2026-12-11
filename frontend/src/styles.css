@@ -15,12 +15,4 @@
     inset: calc(-1 * var(--header-touch-extension)) 0;
     content: '';
   }
-
-  /* The native picker must receive the tap directly, including at its edges. */
-  .header-control:is(select) {
-    height: 2.75rem;
-    margin-block: calc(-1 * var(--header-touch-extension));
-    border-block: var(--header-touch-extension) solid transparent;
-    background-clip: padding-box;
-  }
 }

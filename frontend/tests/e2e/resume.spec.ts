@@ -1,5 +1,38 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator } from '@playwright/test';
 import { apiPath, gotoPage } from './support';
+
+const getControlSurfaceStyles = (locator: Locator) =>
+  locator.evaluate((element) => {
+    const style = window.getComputedStyle(element);
+
+    return {
+      backgroundColor: style.backgroundColor,
+      borderWidths: [
+        style.borderTopWidth,
+        style.borderRightWidth,
+        style.borderBottomWidth,
+        style.borderLeftWidth,
+      ],
+      borderStyles: [
+        style.borderTopStyle,
+        style.borderRightStyle,
+        style.borderBottomStyle,
+        style.borderLeftStyle,
+      ],
+      borderColors: [
+        style.borderTopColor,
+        style.borderRightColor,
+        style.borderBottomColor,
+        style.borderLeftColor,
+      ],
+      borderRadius: style.borderRadius,
+      padding: [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft],
+      fontFamily: style.fontFamily,
+      fontSize: style.fontSize,
+      fontWeight: style.fontWeight,
+      lineHeight: style.lineHeight,
+    };
+  });
 
 test.describe('Resume anlegen & editieren', () => {
   test.beforeEach(async ({ page }) => {
@@ -189,6 +222,7 @@ test.describe('Resume anlegen & editieren', () => {
     [375, 667],
     [768, 1024],
     [1024, 768],
+    [1280, 800],
   ]) {
     test(`Kopfmenü und Kontaktaktionen passen bei ${width}×${height} in DE und EN`, async ({
       page,
@@ -242,6 +276,8 @@ test.describe('Resume anlegen & editieren', () => {
         await expect(menu).toBeVisible();
         const menuBox = await menu.boundingBox();
         const selectBox = await language.boundingBox();
+        const languageLabel = page.locator('label').filter({ has: language });
+        const labelBox = await languageLabel.boundingBox();
         const fieldBox = await page.getByLabel('Position', { exact: true }).boundingBox();
 
         expect(fieldBox?.height).toBe(42);
@@ -249,8 +285,30 @@ test.describe('Resume anlegen & editieren', () => {
         expect(menuBox?.height).toBeLessThan(44);
         expect(menuBox?.width).toBeGreaterThanOrEqual(44);
         expect(selectBox?.width).toBeGreaterThanOrEqual(44);
+        expect(labelBox?.height).toBeGreaterThanOrEqual(44);
+        expect(labelBox?.width).toBe(selectBox?.width);
+        expect(labelBox?.x).toBe(selectBox?.x);
+        expect(labelBox?.y).toBe((selectBox?.y ?? 0) - 1);
+        expect(labelBox!.x + labelBox!.width).toBeLessThan(menuBox!.x);
+        expect(selectBox?.width).toBe(menuBox?.width);
         expect(selectBox?.height).toBe(menuBox?.height);
         expect(selectBox?.y).toBe(menuBox?.y);
+        expect(await getControlSurfaceStyles(language)).toEqual(
+          await getControlSurfaceStyles(menu)
+        );
+        await expect(language).toHaveCSS('appearance', 'none');
+        await expect(languageLabel).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        await expect(languageLabel).toHaveCSS('border-top-width', '0px');
+        const [selectArrow, menuArrow] = await Promise.all([
+          languageLabel.locator('svg').boundingBox(),
+          menu.locator('svg').boundingBox(),
+        ]);
+
+        await expect(languageLabel.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+        expect(selectArrow?.width).toBe(menuArrow?.width);
+        expect(selectArrow?.height).toBe(menuArrow?.height);
+        expect(selectArrow!.x - selectBox!.x).toBe(menuArrow!.x - menuBox!.x);
+        expect(selectArrow!.y - selectBox!.y).toBe(menuArrow!.y - menuBox!.y);
         await expect(language).toHaveValue(layout.locale);
         await menu.press('Shift+Tab');
         await expect(language).toBeFocused();
@@ -402,13 +460,16 @@ test.describe('Compact header controls on touch devices', () => {
         expect(button.height).toBe(field.height);
         expect(button.height).toBeLessThan(44);
         expect(button.width).toBeGreaterThanOrEqual(44);
-        expect(select.height).toBeGreaterThanOrEqual(44);
+        expect(select.height).toBeLessThan(44);
         expect(select.width).toBeGreaterThanOrEqual(44);
-        await expect(language).toHaveCSS('background-clip', 'padding-box');
-        await expect(language).toHaveCSS('border-top-width', '1px');
-        await expect(language).toHaveCSS('border-bottom-width', '1px');
-        expect(select.height - 2).toBe(field.height);
-        expect(select.y + 1).toBe(button.y);
+        expect(select.height).toBe(button.height);
+        expect(select.height).toBe(field.height);
+        expect(select.y).toBe(button.y);
+        expect(select.width).toBe(button.width);
+        expect(await getControlSurfaceStyles(language)).toEqual(
+          await getControlSurfaceStyles(menu)
+        );
+        await expect(language).toHaveCSS('appearance', 'none');
         expect(select.x + select.width).toBeLessThan(button.x);
 
         for (const y of [button.y - 1, button.y + button.height]) {
@@ -416,6 +477,48 @@ test.describe('Compact header controls on touch devices', () => {
           await expect(page.getByRole('menu')).toBeVisible();
           await page.keyboard.press('Escape');
           await expect(page.getByRole('menu')).toBeHidden();
+        }
+
+        const languageLabel = page.locator('label').filter({ has: language });
+        const labelBox = (await languageLabel.boundingBox())!;
+
+        expect(labelBox.height).toBeGreaterThanOrEqual(44);
+        expect(labelBox.width).toBeGreaterThanOrEqual(44);
+        expect(labelBox.x + labelBox.width).toBeLessThan(button.x);
+        expect(labelBox.y + 0.5).toBeLessThan(select.y);
+        expect(labelBox.y + labelBox.height - 0.5).toBeGreaterThan(select.y + select.height);
+        expect(await page.evaluate(() => window.matchMedia('(any-pointer: coarse)').matches)).toBe(
+          true
+        );
+        await expect(languageLabel).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        await expect(languageLabel).toHaveCSS('border-top-width', '0px');
+
+        const edgePoints = [
+          [labelBox.x + labelBox.width / 2, labelBox.y + 0.5],
+          [labelBox.x + labelBox.width / 2, labelBox.y + labelBox.height - 0.5],
+          [labelBox.x + 0.5, labelBox.y + labelBox.height / 2],
+          [labelBox.x + labelBox.width - 0.5, labelBox.y + labelBox.height / 2],
+        ];
+
+        for (const [x, y] of edgePoints) {
+          await language.evaluate((el) => {
+            el.removeAttribute('data-label-edge-touch');
+            el.removeAttribute('data-label-activated');
+            el.parentElement?.addEventListener(
+              'touchstart',
+              (event) => el.setAttribute('data-label-edge-touch', String(event.isTrusted)),
+              { once: true }
+            );
+            el.addEventListener(
+              'click',
+              (event) => el.setAttribute('data-label-activated', String(event.isTrusted)),
+              { once: true }
+            );
+          });
+          await page.touchscreen.tap(x, y);
+          await expect(language).toHaveAttribute('data-label-edge-touch', 'true');
+          await expect(language).toHaveAttribute('data-label-activated', 'true');
+          await page.keyboard.press('Escape');
         }
 
         await language.evaluate((el) => {
