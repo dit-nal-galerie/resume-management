@@ -28,6 +28,12 @@ A web-based system that helps users keep track of their job applications. Every 
   random names, BLOB) + `UploadQuotaService` (50 MB/user) — foundation for H-07/H-11
 - Font Awesome (free, SVG) on the main buttons: save, new and delete/remove actions show a
   decorative icon next to the visible label (H-01, ADR-4); heroicons stay until L-09
+- Consistent action buttons (H-02): `Button` offers `primary`, `secondary`, `danger`, and `ghost`
+  variants, a loading state, and optional icons. Action targets are at least 44 × 44 px.
+  Tailwind's `primary`, `danger`, `success`, and `warning` colors are used by meaning.
+  On short viewports, the open header menu scrolls independently as an overlay.
+  The language selector and menu have matching heights, and contact actions stay in one row
+  on narrow screens.
 
 ### 🔑 Users & Authentication
 

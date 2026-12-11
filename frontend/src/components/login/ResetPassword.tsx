@@ -119,7 +119,7 @@ const ResetPassword: React.FC = () => {
 
           {isSuccess ? (
             <div className="text-center">
-              <div className="mb-4 rounded border border-green-400 bg-green-100 px-4 py-3 text-green-700">
+              <div className="border-success-400 bg-success-100 text-success-700 mb-4 rounded border px-4 py-3">
                 <p>{t('passwordReset.resetSuccess')}</p>
                 <p className="mt-2">{t('passwordReset.redirecting')}</p>
               </div>
@@ -131,7 +131,7 @@ const ResetPassword: React.FC = () => {
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Server error */}
               {serverError && (
-                <div className="mb-4 rounded border border-red-400 bg-red-100 px-4 py-3 text-red-700">
+                <div className="border-danger-400 bg-danger-100 text-danger-700 mb-4 rounded border px-4 py-3">
                   {serverError}
                 </div>
               )}
@@ -143,8 +143,8 @@ const ResetPassword: React.FC = () => {
                   type="password"
                   className={`w-full rounded-md border p-2 focus:outline-none focus:ring-2 ${
                     errors.newPassword
-                      ? 'border-red-500 focus:ring-red-500'
-                      : 'border-gray-300 focus:ring-blue-500'
+                      ? 'border-danger-500 focus:ring-danger-500'
+                      : 'focus:ring-primary-500 border-gray-300'
                   }`}
                   placeholder={t('passwordReset.newPasswordPlaceholder')}
                   value={newPassword}
@@ -153,7 +153,7 @@ const ResetPassword: React.FC = () => {
                   disabled={isLoading}
                 />
                 {errors.newPassword && (
-                  <p className="mt-1 text-sm text-red-500">{errors.newPassword}</p>
+                  <p className="text-danger-500 mt-1 text-sm">{errors.newPassword}</p>
                 )}
               </FormField>
 
@@ -164,8 +164,8 @@ const ResetPassword: React.FC = () => {
                   type="password"
                   className={`w-full rounded-md border p-2 focus:outline-none focus:ring-2 ${
                     errors.confirmPassword
-                      ? 'border-red-500 focus:ring-red-500'
-                      : 'border-gray-300 focus:ring-blue-500'
+                      ? 'border-danger-500 focus:ring-danger-500'
+                      : 'focus:ring-primary-500 border-gray-300'
                   }`}
                   placeholder={t('passwordReset.confirmPasswordPlaceholder')}
                   value={confirmPassword}
@@ -174,7 +174,7 @@ const ResetPassword: React.FC = () => {
                   disabled={isLoading}
                 />
                 {errors.confirmPassword && (
-                  <p className="mt-1 text-sm text-red-500">{errors.confirmPassword}</p>
+                  <p className="text-danger-500 mt-1 text-sm">{errors.confirmPassword}</p>
                 )}
               </FormField>
 
@@ -193,14 +193,9 @@ const ResetPassword: React.FC = () => {
 
               {/* Back to login */}
               <div className="mt-4 text-center">
-                <button
-                  type="button"
-                  onClick={() => navigate('/login')}
-                  className="text-primary-500 hover:underline focus:outline-none"
-                  disabled={isLoading}
-                >
+                <Button variant="ghost" onClick={() => navigate('/login')} disabled={isLoading}>
                   {t('navigation.backToLogin')}
-                </button>
+                </Button>
               </div>
             </form>
           )}

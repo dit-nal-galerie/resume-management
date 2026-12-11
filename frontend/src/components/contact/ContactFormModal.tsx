@@ -177,8 +177,7 @@ const ContactFormModal: React.FC<ContactFormModalProps> = ({
             <Button type="button" variant="secondary" onClick={handleClose}>
               {t('common.cancel')}
             </Button>
-            <Button type="button" variant="primary" onClick={handleSave}>
-              <ButtonIcon icon={faFloppyDisk} />
+            <Button type="button" onClick={handleSave} icon={<ButtonIcon icon={faFloppyDisk} />}>
               {t('common.save')}
             </Button>
           </div>

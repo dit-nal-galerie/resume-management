@@ -27,6 +27,12 @@ Ein webbasiertes System, das Benutzern hilft, den Überblick über ihre Bewerbun
   Zufallsnamen, BLOB) + `UploadQuotaService` (50 MB/Nutzer) — Fundament für H-07/H-11
 * Font Awesome (free, SVG) auf den Hauptbuttons: Speichern, Neu und Löschen/Entfernen zeigen ein
   dekoratives Icon neben dem sichtbaren Label (H-01, ADR-4); heroicons bleiben bis L-09
+* Einheitliche Aktionsbuttons (H-02): `Button` bietet `primary`, `secondary`, `danger` und `ghost`,
+  einen Ladezustand und optionale Icons. Aktionsflächen sind mindestens 44 × 44 px groß. Die
+  Tailwind-Farben `primary`, `danger`, `success` und `warning` werden nach ihrer Bedeutung verwendet.
+  Bei geringer Fensterhöhe kann das geöffnete Kopfmenü als Overlay separat gescrollt werden.
+  Sprachwahl und Menü sind gleich hoch; die Kontaktaktionen bleiben auch auf schmalen Displays
+  in einer Zeile.
 
 ### 🔑 Benutzer & Authentifizierung
 

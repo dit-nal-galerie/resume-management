@@ -15,8 +15,7 @@ describe('Button (H-02)', () => {
     const button = screen.getByRole('button', { name: 'Speichern' });
 
     expect(button).toHaveClass('bg-primary-600', 'text-white', 'hover:bg-primary-700');
-    // Mindesthoehe 44px (H-02: min. h-10/40px, AGENTS: Touch-Target >= 44px)
-    expect(button).toHaveClass('min-h-11');
+    expect(button).toHaveClass('min-h-11', 'min-w-11');
     expect(button).not.toHaveAttribute('aria-busy');
   });
 
@@ -103,20 +102,49 @@ describe('Button (H-02)', () => {
     expect(button.textContent).toContain('Speichern');
   });
 
-  it('reicht onClick und type an das native button-Element durch', () => {
-    const onClick = jest.fn();
+  it('sendet ein Formular nur mit einem expliziten Submit-Button ab', () => {
+    const onSubmit = jest.fn((event: React.FormEvent) => event.preventDefault());
+    const onCancel = jest.fn();
 
     render(
-      <Button type="submit" onClick={onClick}>
-        Anmelden
-      </Button>
+      <form onSubmit={onSubmit}>
+        <Button variant="secondary" onClick={onCancel}>
+          Abbrechen
+        </Button>
+        <Button type="submit">Anmelden</Button>
+      </form>
     );
 
-    const button = screen.getByRole('button', { name: 'Anmelden' });
+    fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onSubmit).not.toHaveBeenCalled();
 
-    expect(button).toHaveAttribute('type', 'submit');
-    fireEvent.click(button);
-    expect(onClick).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Anmelden' }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('lässt einen Submit während des Ladens nicht erneut auslösen', () => {
+    const onSubmit = jest.fn((event: React.FormEvent) => event.preventDefault());
+
+    render(
+      <form onSubmit={onSubmit}>
+        <Button type="submit" loading>
+          Speichern
+        </Button>
+      </form>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('unterstützt den Fokus per Ref und ein explizites Label für reine Icons', () => {
+    const ref = React.createRef<HTMLButtonElement>();
+
+    render(<Button ref={ref} aria-label="Speichern" icon={<ButtonIcon icon={faFloppyDisk} />} />);
+
+    ref.current?.focus();
+    expect(screen.getByRole('button', { name: 'Speichern' })).toHaveFocus();
   });
 
   it('haengt className an die Varianten-Klassen an', () => {

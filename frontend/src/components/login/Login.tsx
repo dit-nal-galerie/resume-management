@@ -106,8 +106,8 @@ const Login: React.FC = () => {
                 type="text"
                 className={`w-full rounded-md border p-2 focus:outline-none focus:ring-2 ${
                   errors.loginname
-                    ? 'border-red-500 focus:ring-red-500'
-                    : 'border-gray-300 focus:ring-blue-500'
+                    ? 'border-danger-500 focus:ring-danger-500'
+                    : 'focus:ring-primary-500 border-gray-300'
                 }`}
                 placeholder={t('login.usernamePlaceholder')}
                 value={loginname}
@@ -115,7 +115,9 @@ const Login: React.FC = () => {
                 onBlur={handleBlur}
                 ref={loginInputRef}
               />
-              {errors.loginname && <p className="mt-1 text-sm text-red-500">{errors.loginname}</p>}
+              {errors.loginname && (
+                <p className="text-danger-600 mt-1 text-sm">{errors.loginname}</p>
+              )}
             </FormField>
 
             {/* Password */}
@@ -125,19 +127,19 @@ const Login: React.FC = () => {
                 type="password"
                 className={`w-full rounded-md border p-2 focus:outline-none focus:ring-2 ${
                   errors.password
-                    ? 'border-red-500 focus:ring-red-500'
-                    : 'border-gray-300 focus:ring-blue-500'
+                    ? 'border-danger-500 focus:ring-danger-500'
+                    : 'focus:ring-primary-500 border-gray-300'
                 }`}
                 placeholder={t('login.passwordPlaceholder')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 onBlur={handleBlur}
               />
-              {errors.password && <p className="mt-1 text-sm text-red-500">{errors.password}</p>}
+              {errors.password && <p className="text-danger-600 mt-1 text-sm">{errors.password}</p>}
             </FormField>
 
             {/* Server error */}
-            {serverError && <p className="mt-2 text-center text-red-500">{serverError}</p>}
+            {serverError && <p className="text-danger-600 mt-2 text-center">{serverError}</p>}
 
             {/* Buttons */}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
@@ -150,13 +152,9 @@ const Login: React.FC = () => {
             </div>
 
             <div className="mt-4 text-center">
-              <button
-                type="button"
-                onClick={handleRestorePassword}
-                className="text-primary-500 hover:underline focus:outline-none"
-              >
+              <Button variant="ghost" onClick={handleRestorePassword}>
                 {t('login.forgotPassword')}
-              </button>
+              </Button>
             </div>
           </form>
         </div>

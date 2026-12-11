@@ -71,4 +71,180 @@ test.describe('Resume anlegen & editieren', () => {
     await page.getByRole('button', { name: /^Speichern$/i }).click();
     await expect(page).toHaveURL(/\/resumes/);
   });
+
+  test('Der offene Statusfilter passt auf 320 px und lässt Status auswählen', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.route(apiPath('/meanrede'), (route) => route.fulfill({ status: 401 }));
+    await page.route(apiPath('/getResumesWithUsers'), (route) => route.fulfill({ json: [] }));
+    await gotoPage(page, '/resumes');
+
+    const trigger = page.getByRole('button', { name: 'Status', exact: true });
+
+    await trigger.press('Enter');
+    const search = page.getByRole('textbox', { name: 'suchen', exact: true });
+
+    await expect(search).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await page.keyboard.press('Tab');
+    await expect(search).toBeFocused();
+    await search.fill('Gesendet');
+    await page.keyboard.press('Tab');
+    const sent = page.getByRole('checkbox', { name: 'Gesendet' });
+
+    await expect(sent).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(sent).toBeChecked();
+    await expect(trigger.getByText('Gesendet')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await page.keyboard.press('Escape');
+    await expect(search).toBeHidden();
+    await expect(trigger).toBeFocused();
+  });
+
+  for (const [width, height] of [
+    [320, 640],
+    [375, 667],
+    [768, 1024],
+    [1024, 768],
+  ]) {
+    test(`Kopfmenü und Kontaktaktionen passen bei ${width}×${height} in DE und EN`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.route(apiPath('/meanrede'), (route) => route.fulfill({ status: 401 }));
+      await page.route(apiPath('/resume/123'), (route) =>
+        route.fulfill({
+          json: {
+            resumeId: 123,
+            position: 'Frontend',
+            stateId: 1,
+            link: '',
+            comment: '',
+            created: '',
+            company: { companyId: 10, name: 'Beispiel GmbH' },
+            contactCompany: { contactid: 42, name: 'Demo', email: 'kontakt@example.org' },
+          },
+        })
+      );
+      await gotoPage(page, '/resume/123');
+
+      const language = page.getByRole('combobox', { name: 'Select language' });
+      const layouts = [
+        {
+          locale: 'de',
+          menu: 'Menü',
+          section: 'Firmenkontakt',
+          actions: ['Kontakt auswählen', 'Neuer Kontakt', 'Bearbeiten', 'Löschen'],
+        },
+        {
+          locale: 'en',
+          menu: 'Menu',
+          section: 'Company Contact',
+          actions: ['Select contact', 'New contact', 'Edit', 'Remove'],
+        },
+      ];
+
+      for (const layout of layouts) {
+        await language.selectOption(layout.locale);
+        const menu = page.getByRole('button', { name: layout.menu, exact: true });
+
+        await expect(menu).toBeVisible();
+        const menuBox = await menu.boundingBox();
+        const selectBox = await language.boundingBox();
+
+        expect(menuBox?.height).toBeGreaterThanOrEqual(44);
+        expect(selectBox?.height).toBe(menuBox?.height);
+        expect(selectBox?.y).toBe(menuBox?.y);
+        await menu.press('Shift+Tab');
+        await expect(language).toBeFocused();
+        await expect(language).toHaveCSS('outline-style', 'solid');
+
+        const contact = page.locator('section').filter({
+          has: page.getByRole('heading', { name: layout.section, exact: true }),
+        });
+        const actions = contact.getByRole('button');
+
+        await expect(actions).toHaveText(layout.actions);
+        await expect(actions.nth(1).locator('svg[data-icon="plus"]')).toBeVisible();
+        await expect(actions.nth(3).locator('svg[data-icon="trash"]')).toBeVisible();
+        await actions.first().scrollIntoViewIfNeeded();
+        const firstBox = await actions.first().boundingBox();
+        const contactBox = await contact.boundingBox();
+
+        for (const action of await actions.all()) {
+          await expect(action).toBeInViewport({ ratio: 1 });
+          const box = await action.boundingBox();
+
+          expect(box?.y).toBe(firstBox?.y);
+          expect(box?.height).toBe(firstBox?.height);
+          expect(box?.height).toBeGreaterThanOrEqual(44);
+          expect(box?.width).toBeGreaterThanOrEqual(44);
+          expect(await action.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+        }
+
+        expect(contactBox?.width).toBeLessThanOrEqual(width);
+        const { scrollWidth, clientWidth } = await contact.evaluate((el) => ({
+          scrollWidth: el.scrollWidth,
+          clientWidth: el.clientWidth,
+        }));
+
+        expect(scrollWidth, layout.locale).toBeLessThanOrEqual(clientWidth);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      }
+    });
+
+    test(`Neue Bewerbung per Tastatur bei ${width}×${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.route(apiPath('/meanrede'), (route) =>
+        route.fulfill({ json: { name: 'Demo', anredeText: 'Hallo' } })
+      );
+      await page.route(apiPath('/getResumesWithUsers'), (route) => route.fulfill({ json: [] }));
+      await gotoPage(page, '/resumes');
+      await expect(page.getByRole('heading', { name: /Hallo Demo/ })).toBeVisible();
+
+      const menuButton = page.getByRole('button', { name: 'Menü', exact: true });
+      const menu = page.getByRole('menu');
+      const create = menu.getByRole('menuitem', { name: 'Neue Bewerbung', exact: true });
+
+      await menuButton.press('ArrowDown');
+      await expect(create).toBeVisible();
+      await expect(create).toHaveAttribute('data-focus', '');
+      await expect(create.locator('svg[data-icon="plus"]')).toHaveAttribute('aria-hidden', 'true');
+      const createTarget = await create.boundingBox();
+
+      expect(createTarget?.width).toBeGreaterThanOrEqual(44);
+      expect(createTarget?.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width
+      );
+
+      await page.keyboard.press('Escape');
+      await expect(menu).toBeHidden();
+      await expect(menuButton).toBeFocused();
+      await expect(menuButton).toHaveCSS('outline-style', 'solid');
+
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL(/\/resume\/0$/);
+
+      const save = page.getByRole('button', { name: 'Speichern', exact: true });
+
+      await expect(save.locator('svg[data-icon="floppy-disk"]')).toHaveAttribute(
+        'aria-hidden',
+        'true'
+      );
+      const saveTarget = await save.boundingBox();
+
+      expect(saveTarget?.width).toBeGreaterThanOrEqual(44);
+      expect(saveTarget?.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width
+      );
+
+      await page.getByLabel(/^Position$/i).fill('Frontend Entwickler');
+      await page.locator('#status').selectOption({ label: 'Eingetragen' });
+      await save.press('Space');
+      await expect(page).toHaveURL(/\/resumes$/);
+    });
+  }
 });

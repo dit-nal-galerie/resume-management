@@ -39,12 +39,14 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
       return (
         <div
           role="alert"
-          className="mx-auto mt-10 max-w-lg rounded-lg border border-red-300 bg-red-50 p-6 text-center dark:border-red-800 dark:bg-red-950"
+          className="border-danger-300 bg-danger-50 dark:border-danger-800 dark:bg-danger-950 mx-auto mt-10 max-w-lg rounded-lg border p-6 text-center"
         >
-          <h2 className="mb-2 text-lg font-semibold text-red-800 dark:text-red-200">
+          <h2 className="text-danger-800 dark:text-danger-200 mb-2 text-lg font-semibold">
             {t('errorBoundary.title')}
           </h2>
-          <p className="mb-4 text-sm text-red-700 dark:text-red-300">{t('errorBoundary.text')}</p>
+          <p className="text-danger-700 dark:text-danger-300 mb-4 text-sm">
+            {t('errorBoundary.text')}
+          </p>
           <Button type="button" variant="danger" onClick={this.handleRetry}>
             {t('errorBoundary.retry')}
           </Button>

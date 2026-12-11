@@ -15,6 +15,8 @@ type Props = {
   onRemove: () => void;
 };
 
+const actionClassName = 'flex-col !gap-1 !px-1 leading-tight sm:flex-row sm:!gap-2 sm:!px-2';
+
 export default function ContactSection({
   title,
   contact,
@@ -29,40 +31,49 @@ export default function ContactSection({
   const hasCompany = companyId !== undefined;
 
   return (
-    <section className="mb-6 rounded-lg border border-gray-200 p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-gray-800">{title}</h3>
+    <section className="mb-6 rounded-lg border border-gray-200 px-2 py-4 sm:px-4">
+      <h3 className="mb-2 text-lg font-semibold text-gray-800">{title}</h3>
 
-        <div className="flex flex-wrap gap-2">
-          {hasCompany && (
+      {hasCompany && (
+        <div className="mb-3 grid auto-cols-[minmax(min-content,1fr)] grid-flow-col gap-1 sm:gap-2">
+          <Button type="button" variant="secondary" className={actionClassName} onClick={onSelect}>
+            <span>{t('resumeEdit.selectContact')}</span>
+          </Button>
+
+          <Button
+            type="button"
+            className={actionClassName}
+            onClick={onCreate}
+            icon={<ButtonIcon icon={faPlus} />}
+          >
+            <span>{t('resumeEdit.newContact')}</span>
+          </Button>
+
+          {hasContact && (
             <>
-              <Button type="button" variant="secondary" onClick={onSelect}>
-                {t('resumeEdit.selectContact')}
+              <Button
+                type="button"
+                variant="secondary"
+                className={actionClassName}
+                onClick={onEdit}
+              >
+                <span>{t('common.edit')}</span>
               </Button>
-
-              <Button type="button" variant="primary" onClick={onCreate}>
-                <ButtonIcon icon={faPlus} />
-                {t('resumeEdit.newContact')}
+              <Button
+                type="button"
+                variant="danger"
+                className={actionClassName}
+                onClick={onRemove}
+                icon={<ButtonIcon icon={faTrash} />}
+              >
+                <span>{t('common.remove')}</span>
               </Button>
-
-              {hasContact && (
-                <>
-                  <Button type="button" variant="secondary" onClick={onEdit}>
-                    {t('common.edit')}
-                  </Button>
-
-                  <Button type="button" variant="danger" onClick={onRemove}>
-                    <ButtonIcon icon={faTrash} />
-                    {t('common.remove')}
-                  </Button>
-                </>
-              )}
             </>
           )}
         </div>
-      </div>
+      )}
 
-      <div className="text-sm text-gray-700">
+      <div className="break-words text-sm text-gray-700">
         {hasContact ? (
           <div>
             <div className="font-medium">

@@ -15,7 +15,7 @@ type Props = {
 };
 
 const ButtonIcon: React.FC<Props> = ({ icon }) => (
-  <FontAwesomeIcon icon={icon} className="mr-2 inline-block h-4 w-4" aria-hidden="true" />
+  <FontAwesomeIcon icon={icon} className="h-4 w-4" aria-hidden="true" />
 );
 
 export default ButtonIcon;
