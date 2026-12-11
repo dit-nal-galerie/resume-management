@@ -33,7 +33,11 @@ test.describe('Profil', () => {
     await page.getByLabel(/^Telefon$/i).fill('0711 123456');
     await page.getByLabel(/^Mobil/i).fill('0176 111111');
 
-    await page.getByRole('button', { name: /^Speichern$/i }).click();
+    const save = page.getByRole('button', { name: 'Speichern', exact: true });
+
+    await expect(save.locator('svg[data-icon="check"]')).toHaveAttribute('aria-hidden', 'true');
+    await expect(save).toHaveAttribute('type', 'submit');
+    await save.press('Enter');
 
     // Nach dem Anlegen wird nach 3 Sekunden zur Anmeldeseite weitergeleitet
     await expect(page).toHaveURL(/\/login/, { timeout: 10_000 });
@@ -120,7 +124,10 @@ test.describe('Profil', () => {
     await page.getByLabel(/^Neues Passwort/i).fill('Passw0rt!');
     await page.getByLabel(/^Passwort bestätigen/i).fill('Passw0rt!');
 
-    await page.getByRole('button', { name: /^Speichern$/i }).click();
+    const save = page.getByRole('button', { name: 'Speichern', exact: true });
+
+    await expect(save.locator('svg[data-icon="check"]')).toHaveAttribute('aria-hidden', 'true');
+    await save.press('Space');
 
     // Erfolg: Alert (von Playwright automatisch geschlossen) + Redirect zur Liste
     await expect(page).toHaveURL(/\/resumes/);
@@ -130,6 +137,7 @@ test.describe('Profil', () => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.route(apiPath('/me'), (route) => route.fulfill({ status: 401 }));
     await page.route(apiPath('/meanrede'), (route) => route.fulfill({ status: 401 }));
+    await page.route(apiPath('/getResumesWithUsers'), (route) => route.fulfill({ json: [] }));
     await gotoPage(page, '/changeaccess');
     await page.getByRole('checkbox', { name: /passwort bearbeiten/i }).check();
     await page.getByRole('button', { name: /^Speichern$/i }).click();
@@ -150,5 +158,15 @@ test.describe('Profil', () => {
     await expect(loginname).toHaveAttribute('aria-invalid', 'false');
     await expect(loginname).toHaveCSS('border-top-color', 'rgb(209, 213, 219)');
     await expect(invalidFields).toHaveCount(4);
+
+    const back = page.getByRole('button', { name: 'Zurück', exact: true });
+
+    await expect(back.locator('svg[data-icon="angles-left"]')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+    await back.press('Enter');
+    await expect(page).toHaveURL(/\/resumes$/);
   });
 });

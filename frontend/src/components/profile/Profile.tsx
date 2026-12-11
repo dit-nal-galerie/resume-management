@@ -10,7 +10,7 @@ import PageHeader from '../ui/PageHeader';
 import ButtonIcon from '../ui/ButtonIcon';
 import Button from '../ui/Button';
 import { PageId } from '../ui/PageId';
-import { faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
+import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import { User } from '../../../../interfaces';
 import { isEmailLike } from '../../utils/validation';
 
@@ -205,7 +205,7 @@ const Profile = () => {
               {t('common.cancel')}
             </Button>
 
-            <Button type="submit" loading={isLoading} icon={<ButtonIcon icon={faFloppyDisk} />}>
+            <Button type="submit" loading={isLoading} icon={<ButtonIcon icon={faCheck} />}>
               {isLoading ? t('common.loading') : t('common.save')}
             </Button>
           </div>

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { FormField, inputClasses } from '../ui/FormField';
 import ButtonIcon from '../ui/ButtonIcon';
 import Button from '../ui/Button';
-import { faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
+import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import { useAnrede } from '../../features/dictionaries/hooks';
 
 type ContactFormModalProps = {
@@ -177,7 +177,7 @@ const ContactFormModal: React.FC<ContactFormModalProps> = ({
             <Button type="button" variant="secondary" onClick={handleClose}>
               {t('common.cancel')}
             </Button>
-            <Button type="button" onClick={handleSave} icon={<ButtonIcon icon={faFloppyDisk} />}>
+            <Button type="button" onClick={handleSave} icon={<ButtonIcon icon={faCheck} />}>
               {t('common.save')}
             </Button>
           </div>

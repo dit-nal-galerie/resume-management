@@ -4,6 +4,7 @@ import { Resume } from '../../../interfaces';
 import { useNavigate } from 'react-router-dom';
 
 import { useTranslation } from 'react-i18next';
+import { faEye, faTableColumns } from '@fortawesome/free-solid-svg-icons';
 import PageHeader from './ui/PageHeader';
 import { PageId } from './ui/PageId';
 import { HistoryModal } from './resume/modals/HistoryModal';
@@ -12,6 +13,7 @@ import { getResumesWithUsers, getUserAnredeAndName } from '../shared/api/queries
 import { ApiError } from '../shared/api/apiRequest';
 import ApiErrorAlert from './ui/ApiErrorAlert';
 import Button from './ui/Button';
+import ButtonIcon from './ui/ButtonIcon';
 
 import { useStates } from '../features/dictionaries/hooks';
 import MultiSelectStatusPopover from './common/MultiSelectStatusPopover';
@@ -185,14 +187,22 @@ const ResumeList: React.FC = () => {
             </p>
 
             <div className="sticky bottom-0 mt-4 flex flex-wrap gap-2">
-              <Button variant="primary" onClick={() => void navigate(`/resume/${resume.resumeId}`)}>
+              <Button
+                variant="primary"
+                onClick={() => void navigate(`/resume/${resume.resumeId}`)}
+                icon={<ButtonIcon icon={faEye} />}
+              >
                 {t('resumeList.viewEdit')}
               </Button>
               <Button variant="secondary" onClick={() => openStatusModal(resume)}>
                 {t('resumeList.changeStatus')}
               </Button>
               {!!resume.resumeId && (
-                <Button variant="secondary" onClick={() => openHistoryModal(resume)}>
+                <Button
+                  variant="secondary"
+                  onClick={() => openHistoryModal(resume)}
+                  icon={<ButtonIcon icon={faTableColumns} />}
+                >
                   {t('resumeList.history')}
                 </Button>
               )}

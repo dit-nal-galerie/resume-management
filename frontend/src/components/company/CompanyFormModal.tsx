@@ -3,7 +3,7 @@ import { Company } from '../../../../interfaces/Company';
 import { FormField, inputClasses } from '../ui/FormField';
 import ButtonIcon from '../ui/ButtonIcon';
 import Button from '../ui/Button';
-import { faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
+import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import { useTranslation } from 'react-i18next';
 
 interface CompanyFormModalProps {
@@ -105,11 +105,7 @@ const CompanyFormModal: React.FC<CompanyFormModalProps> = ({
             <Button type="button" variant="secondary" onClick={onClose}>
               {t('common.cancel')}
             </Button>
-            <Button
-              type="button"
-              onClick={() => onSave(form)}
-              icon={<ButtonIcon icon={faFloppyDisk} />}
-            >
+            <Button type="button" onClick={() => onSave(form)} icon={<ButtonIcon icon={faCheck} />}>
               {t('common.save')}
             </Button>
           </div>

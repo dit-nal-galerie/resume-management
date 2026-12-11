@@ -10,7 +10,7 @@ import PageHeader from '../ui/PageHeader';
 import ButtonIcon from '../ui/ButtonIcon';
 import Button from '../ui/Button';
 import { PageId } from '../ui/PageId';
-import { faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
+import { faAnglesLeft, faCheck, faEye, faTableColumns } from '@fortawesome/free-solid-svg-icons';
 import { CompanySection } from '../company';
 
 type StatusItem = { stateid: number; text: string };
@@ -188,22 +188,26 @@ export default function ResumeEditForm({
         {errorMessage && <div className="text-danger-600 mb-4 font-medium">{errorMessage}</div>}
 
         <div className="mt-6 flex flex-wrap gap-3">
-          <Button onClick={onSave} icon={<ButtonIcon icon={faFloppyDisk} />}>
+          <Button onClick={onSave} icon={<ButtonIcon icon={faCheck} />}>
             {t('common.save')}
           </Button>
 
-          <Button variant="secondary" onClick={onBack}>
+          <Button variant="secondary" onClick={onBack} icon={<ButtonIcon icon={faAnglesLeft} />}>
             {t('resumeEdit.backToList')}
           </Button>
 
           {process.env.NODE_ENV !== 'production' && (
-            <Button variant="secondary" onClick={onView}>
+            <Button variant="secondary" onClick={onView} icon={<ButtonIcon icon={faEye} />}>
               {t('common.view')}
             </Button>
           )}
 
           {resume.resumeId > 0 && onOpenHistory && (
-            <Button variant="ghost" onClick={onOpenHistory}>
+            <Button
+              variant="ghost"
+              onClick={onOpenHistory}
+              icon={<ButtonIcon icon={faTableColumns} />}
+            >
               {t('resumeEdit.history')}
             </Button>
           )}

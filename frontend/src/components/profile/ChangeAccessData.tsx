@@ -8,7 +8,7 @@ import PageHeader from '../ui/PageHeader';
 import ButtonIcon from '../ui/ButtonIcon';
 import Button from '../ui/Button';
 import { PageId } from '../ui/PageId';
-import { faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
+import { faAnglesLeft, faCheck } from '@fortawesome/free-solid-svg-icons';
 import { User } from '../../../../interfaces';
 
 const ChangeAccessData: React.FC = () => {
@@ -233,10 +233,15 @@ const ChangeAccessData: React.FC = () => {
 
           {/* Submit */}
           <div className="flex flex-wrap justify-between gap-2 pt-4">
-            <Button onClick={handleSave} icon={<ButtonIcon icon={faFloppyDisk} />}>
+            <Button onClick={handleSave} icon={<ButtonIcon icon={faCheck} />}>
               {t('common.save')}
             </Button>
-            <Button type="button" variant="secondary" onClick={handleBack}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={handleBack}
+              icon={<ButtonIcon icon={faAnglesLeft} />}
+            >
               {t('common.back')}
             </Button>
           </div>

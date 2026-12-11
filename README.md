@@ -26,7 +26,15 @@ Ein webbasiertes System, das Benutzern hilft, den Überblick über ihre Bewerbun
 * Datei-Upload-Sicherheit: `FileStorageService` (finfo-MIME-Allowlist jpeg/png/webp/pdf, 5 MB,
   Zufallsnamen, BLOB) + `UploadQuotaService` (50 MB/Nutzer) — Fundament für H-07/H-11
 * Font Awesome (free, SVG) auf den Hauptbuttons: Speichern, Neu und Löschen/Entfernen zeigen ein
-  dekoratives Icon neben dem sichtbaren Label (H-01, ADR-4); heroicons bleiben bis L-09
+  dekoratives Icon neben dem sichtbaren Label (H-01, ADR-4); heroicons bleiben bis L-09.
+  Im Bewerbungseditor kennzeichnet ein Stift „Bearbeiten“ und eine Lupe „Firma auswählen“ bzw.
+  „Kontakt auswählen“ in den Firmen- und Recruiter-Abschnitten.
+  Ein Auge kennzeichnet „Anschauen/Ändern“ in der Bewerbungsliste und „Ansehen“ im
+  Entwicklungsmodus des Editors. Ein Spaltensymbol kennzeichnet „Historie“ in Liste und Editor.
+  Doppelpfeile nach links kennzeichnen die Zurück-Aktionen im Bewerbungseditor, beim Ändern der
+  Zugangsdaten und beim Zurücksetzen des Passworts.
+  Ein Häkchen kennzeichnet „Speichern“ im Bewerbungseditor, in den Firmen- und Kontaktformularen,
+  im Profil und beim Ändern der Zugangsdaten.
 * Einheitliche Aktionsbuttons (H-02): `Button` bietet `primary`, `secondary`, `danger` und `ghost`,
   einen Ladezustand und optionale Icons. Aktionsflächen sind mindestens 44 × 44 px groß. Die
   Tailwind-Farben `primary`, `danger`, `success` und `warning` werden nach ihrer Bedeutung verwendet.

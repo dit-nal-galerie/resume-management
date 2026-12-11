@@ -4,17 +4,24 @@
 
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 import ResumeList from '../ResumeList';
 import i18n from 'utils/i18n/i18n';
 import { ApiError } from '../../shared/api/apiRequest';
-import { getResumesWithUsers, getUserAnredeAndName, getStates } from '../../shared/api/queries';
+import {
+  getHistoryByResumeId,
+  getResumesWithUsers,
+  getUserAnredeAndName,
+  getStates,
+} from '../../shared/api/queries';
 
 jest.mock('../../shared/api/queries', () => ({
   __esModule: true,
   getResumesWithUsers: jest.fn(),
+  getHistoryByResumeId: jest.fn().mockResolvedValue([]),
   getUserAnredeAndName: jest.fn(),
   getStates: jest.fn().mockResolvedValue([]),
   logout: jest.fn().mockResolvedValue(undefined),
@@ -32,7 +39,10 @@ const renderList = () => {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={['/resumes']}>
-        <ResumeList />
+        <Routes>
+          <Route path="/resumes" element={<ResumeList />} />
+          <Route path="/resume/1" element={<h1>Bewerbung 1</h1>} />
+        </Routes>
       </MemoryRouter>
     </QueryClientProvider>
   );
@@ -77,7 +87,9 @@ describe('ResumeList (S-06 ApiErrorAlert)', () => {
     expect(alert).toHaveTextContent(i18n.t('api.error.server'));
   });
 
-  it('rendert die Liste ohne Alert, wenn der Abruf gelingt', async () => {
+  it('zeigt die geladene Bewerbung und öffnet Historie und Editor per Tastatur', async () => {
+    const user = userEvent.setup();
+
     mockGetResumes.mockResolvedValueOnce([
       {
         resumeId: 1,
@@ -94,6 +106,27 @@ describe('ResumeList (S-06 ApiErrorAlert)', () => {
 
     expect(await screen.findByText('Entwickler')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    const history = screen.getByRole('button', { name: 'Historie' });
+
+    expect(history.querySelector('svg[data-icon="table-columns"]')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+    history.focus();
+    await user.keyboard(' ');
+    expect(await screen.findByRole('dialog', { name: 'Entwickler' })).toBeInTheDocument();
+    expect(await screen.findByText('Kein Verlauf gefunden')).toBeInTheDocument();
+    expect(getHistoryByResumeId).toHaveBeenCalledWith({ resumeId: 1, refId: 0 });
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    const view = screen.getByRole('button', { name: 'Anschauen/Ändern' });
+
+    expect(view.querySelector('svg[data-icon="eye"]')).toHaveAttribute('aria-hidden', 'true');
+    view.focus();
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('heading', { name: 'Bewerbung 1' })).toBeInTheDocument();
   });
 
   it('bleibt auch dann ruhig, wenn der Abruf nach dem Retry erneut scheitert', async () => {

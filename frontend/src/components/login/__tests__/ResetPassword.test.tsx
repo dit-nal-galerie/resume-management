@@ -35,6 +35,8 @@ const renderPage = (url = '/reset-password?token=abc123') =>
 
 const submitButton = () =>
   screen.getByRole('button', { name: /reset password|passwort zurücksetzen/i });
+const backButton = () =>
+  screen.getByRole('button', { name: /^(Zurück zur Anmeldeseite|Back to login page)$/i });
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -79,6 +81,23 @@ describe('ResetPassword', () => {
     expect(submitButton()).toBeDisabled();
   });
 
+  it('kehrt auch ohne gültiges Token per Tastatur zur Anmeldung zurück', async () => {
+    const user = userEvent.setup();
+
+    renderPage('/reset-password');
+    const back = backButton();
+
+    expect(back.querySelector('svg[data-icon="angles-left"]')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+    back.focus();
+    await user.keyboard('{Enter}');
+
+    expect(mockNavigate).toHaveBeenCalledWith('/login');
+    expect(mockedReset).not.toHaveBeenCalled();
+  });
+
   it('validiert die Passwörter, bevor die API aufgerufen wird', async () => {
     mockedValidate.mockResolvedValue({ success: true });
 
@@ -116,6 +135,15 @@ describe('ResetPassword', () => {
     expect(
       await screen.findByText(/successfully reset|erfolgreich zurückgesetzt/i)
     ).toBeInTheDocument();
+    const back = backButton();
+
+    expect(back.querySelector('svg[data-icon="angles-left"]')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+    back.focus();
+    await userEvent.keyboard(' ');
+    expect(mockNavigate).toHaveBeenCalledWith('/login');
   });
 
   it('zeigt eine Fehlermeldung, wenn das Zurücksetzen fehlschlägt', async () => {
