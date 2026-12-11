@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { faAnglesLeft } from '@fortawesome/free-solid-svg-icons';
 import { FormField } from '../ui/FormField';
 import PageHeader from '../ui/PageHeader';
 import Button from '../ui/Button';
-import ButtonIcon from '../ui/ButtonIcon';
+import { BackToLoginButton } from './BackToLoginButton';
+import { PasswordRecoveryConfirmation, PasswordRecoveryError } from './PasswordRecoveryFeedback';
 import { PageId } from '../ui/PageId';
 import { validateToken, resetPassword } from '../../shared/api/queries';
 
@@ -120,27 +120,13 @@ const ResetPassword: React.FC = () => {
           </h2>
 
           {isSuccess ? (
-            <div className="text-center">
-              <div className="border-success-400 bg-success-100 text-success-700 mb-4 rounded border px-4 py-3">
-                <p>{t('passwordReset.resetSuccess')}</p>
-                <p className="mt-2">{t('passwordReset.redirecting')}</p>
-              </div>
-              <Button
-                variant="primary"
-                onClick={() => navigate('/login')}
-                icon={<ButtonIcon icon={faAnglesLeft} />}
-              >
-                {t('navigation.backToLogin')}
-              </Button>
-            </div>
+            <PasswordRecoveryConfirmation
+              message={t('passwordReset.resetSuccess')}
+              detail={t('passwordReset.redirecting')}
+            />
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Server error */}
-              {serverError && (
-                <div className="border-danger-400 bg-danger-100 text-danger-700 mb-4 rounded border px-4 py-3">
-                  {serverError}
-                </div>
-              )}
+              <PasswordRecoveryError message={serverError} />
 
               {/* New password */}
               <FormField label={t('passwordReset.newPassword')} htmlFor="newPassword">
@@ -199,14 +185,7 @@ const ResetPassword: React.FC = () => {
 
               {/* Back to login */}
               <div className="mt-4 text-center">
-                <Button
-                  variant="ghost"
-                  onClick={() => navigate('/login')}
-                  disabled={isLoading}
-                  icon={<ButtonIcon icon={faAnglesLeft} />}
-                >
-                  {t('navigation.backToLogin')}
-                </Button>
+                <BackToLoginButton variant="ghost" disabled={isLoading} />
               </div>
             </form>
           )}

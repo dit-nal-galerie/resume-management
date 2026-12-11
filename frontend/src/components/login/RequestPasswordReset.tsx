@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 
 import { useTranslation } from 'react-i18next';
-import { faAnglesLeft } from '@fortawesome/free-solid-svg-icons';
 import { FormField } from '../ui/FormField';
 import Button from '../ui/Button';
-import ButtonIcon from '../ui/ButtonIcon';
+import { BackToLoginButton } from './BackToLoginButton';
+import { PasswordRecoveryConfirmation, PasswordRecoveryError } from './PasswordRecoveryFeedback';
 import { requestPasswordReset } from '../../shared/api/queries';
 import { isEmailLike } from '../../utils/validation';
 
@@ -17,8 +16,6 @@ const RequestPasswordReset: React.FC = () => {
   const [serverError, setServerError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-
-  const navigate = useNavigate();
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -74,27 +71,13 @@ const RequestPasswordReset: React.FC = () => {
         </h2>
 
         {isSuccess ? (
-          <div className="text-center">
-            <div className="border-success-400 bg-success-100 text-success-700 mb-4 rounded border px-4 py-3">
-              <p>{t('passwordReset.emailSent')}</p>
-              <p className="mt-2">{t('passwordReset.checkInbox')}</p>
-            </div>
-            <Button
-              variant="primary"
-              onClick={() => navigate('/login')}
-              icon={<ButtonIcon icon={faAnglesLeft} />}
-            >
-              {t('navigation.backToLogin')}
-            </Button>
-          </div>
+          <PasswordRecoveryConfirmation
+            message={t('passwordReset.emailSent')}
+            detail={t('passwordReset.checkInbox')}
+          />
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Server error */}
-            {serverError && (
-              <div className="border-danger-400 bg-danger-100 text-danger-700 mb-4 rounded border px-4 py-3">
-                {serverError}
-              </div>
-            )}
+            <PasswordRecoveryError message={serverError} />
 
             {/* Username */}
             <FormField label={t('passwordReset.username')} htmlFor="loginname">
@@ -145,14 +128,7 @@ const RequestPasswordReset: React.FC = () => {
 
             {/* Back to login */}
             <div className="mt-4 text-center">
-              <Button
-                variant="ghost"
-                onClick={() => navigate('/login')}
-                disabled={isLoading}
-                icon={<ButtonIcon icon={faAnglesLeft} />}
-              >
-                {t('navigation.backToLogin')}
-              </Button>
+              <BackToLoginButton variant="ghost" disabled={isLoading} />
             </div>
           </form>
         )}

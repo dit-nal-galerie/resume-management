@@ -14,6 +14,7 @@ import { PageId } from '../ui/PageId';
 import ConsentBanner from '../common/ConsentBanner';
 import ContactSection from '../contact/ContactSection';
 import CompanySelection from '../company/CompanySelection';
+import CompanyFormModal from '../company/CompanyFormModal';
 import ChangeAccessData from '../profile/ChangeAccessData';
 import Profile from '../profile/Profile';
 import ResumeEditForm from '../resume/ResumeEditForm';
@@ -103,6 +104,42 @@ describe('H-01: Font-Awesome-Icons auf den Hauptbuttons', () => {
 
     expect(saveButton.querySelector('.fa-check')).toHaveAttribute('aria-hidden', 'true');
     expect(backButton.querySelector('.fa-angles-left')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('Firmenformular: Speichern mit Häkchen übernimmt die Firma per Tastatur', async () => {
+    const user = userEvent.setup();
+    const onSave = jest.fn();
+
+    render(
+      <CompanyFormModal
+        isOpen
+        initialData={{
+          companyId: 1,
+          name: 'ACME',
+          city: 'Berlin',
+          street: 'Hauptstraße',
+          houseNumber: '10',
+          postalCode: '10115',
+          isRecruter: false,
+          ref: null,
+        }}
+        onSave={onSave}
+        onClose={noop}
+      />
+    );
+
+    await user.clear(screen.getByLabelText('Name'));
+    await user.type(screen.getByLabelText('Name'), 'ACME GmbH');
+    const save = screen.getByRole('button', { name: 'Speichern' });
+
+    expect(save.querySelector('svg[data-icon="check"]')).toHaveAttribute('aria-hidden', 'true');
+    save.focus();
+    await user.keyboard('{Enter}');
+
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ companyId: 1, name: 'ACME GmbH' })
+    );
   });
 
   it('Bewerbungseditor: Speichern, Zurück, Ansehen und Historie tragen die passenden Icons', () => {
