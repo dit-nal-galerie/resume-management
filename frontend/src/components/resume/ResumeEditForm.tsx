@@ -3,7 +3,8 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Resume, Contact } from '../../../../interfaces';
-import { FormField, inputClasses } from '../ui/FormField';
+import { FormField, inputClasses, selectClasses } from '../ui/FormField';
+import SelectControl from '../ui/SelectControl';
 
 import ContactSection from '../contact/ContactSection';
 import PageHeader from '../ui/PageHeader';
@@ -90,9 +91,9 @@ export default function ResumeEditForm({
 
         {/* Status */}
         <FormField label={t('common.status')} htmlFor="status">
-          <select
+          <SelectControl
             id="status"
-            className={inputClasses}
+            className={selectClasses}
             value={resume.stateId}
             onChange={(e) => update({ stateId: Number(e.target.value) })}
             aria-label={t('common.status')}
@@ -103,7 +104,7 @@ export default function ResumeEditForm({
                 {t(s.text)}
               </option>
             ))}
-          </select>
+          </SelectControl>
         </FormField>
 
         {/* Link */}

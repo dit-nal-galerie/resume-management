@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 
 import { Anrede, Contact } from '../../../../interfaces';
 import { useTranslation } from 'react-i18next';
-import { FormField, inputClasses } from '../ui/FormField';
+import { FormField, inputClasses, selectClasses } from '../ui/FormField';
+import SelectControl from '../ui/SelectControl';
 import ButtonIcon from '../ui/ButtonIcon';
 import Button from '../ui/Button';
 import { faCheck } from '@fortawesome/free-solid-svg-icons';
@@ -64,7 +65,7 @@ const ContactFormModal: React.FC<ContactFormModalProps> = ({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <FormField label={t('contact.anrede')} htmlFor="anrede">
-                <select
+                <SelectControl
                   id="anrede"
                   name="anrede"
                   value={contactData.anrede ?? '0'}
@@ -74,7 +75,7 @@ const ContactFormModal: React.FC<ContactFormModalProps> = ({
                       anrede: e.target.value ? Number(e.target.value) : 0,
                     }))
                   }
-                  className={inputClasses}
+                  className={selectClasses}
                   title={t('contact.anrede')}
                 >
                   {anreden.map((a) => (
@@ -82,7 +83,7 @@ const ContactFormModal: React.FC<ContactFormModalProps> = ({
                       {t(a.text)}
                     </option>
                   ))}
-                </select>
+                </SelectControl>
               </FormField>
 
               <FormField label={t('contact.title')} htmlFor="title">

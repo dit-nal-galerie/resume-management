@@ -4,7 +4,8 @@ import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 
 import { useTranslation } from 'react-i18next';
-import { FormField, inputClasses } from '../../ui/FormField';
+import { FormField, inputClasses, selectClasses } from '../../ui/FormField';
+import SelectControl from '../../ui/SelectControl';
 import { StatusModalProps } from '../ResumeEditModals.types';
 import { changeResumeStatus } from '../../../shared/api/queries';
 import { useStates } from '../../../features/dictionaries/hooks';
@@ -74,12 +75,12 @@ export const StatusModal: React.FC<StatusModalProps> = ({
           </FormField>
 
           <FormField label={t('statusModal.newStatus')} htmlFor="status">
-            <select
+            <SelectControl
               id="status"
               name="status"
               value={selectedState}
               onChange={(e) => setSelectedState(Number(e.target.value))}
-              className={inputClasses}
+              className={selectClasses}
               aria-label={t('statusModal.newStatus')}
             >
               {states.map((s) => (
@@ -87,7 +88,7 @@ export const StatusModal: React.FC<StatusModalProps> = ({
                   {t(s.text)}
                 </option>
               ))}
-            </select>
+            </SelectControl>
           </FormField>
 
           <div className="mt-4 flex flex-wrap justify-end gap-2">

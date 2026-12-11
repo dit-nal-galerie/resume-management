@@ -21,14 +21,18 @@ export interface ProfileFormProps {
   onChange: (field: keyof User, value: string | number) => void;
   errors?: Record<string, string>;
 }
-export const getInputClasses = (invalid = false) =>
-  `mt-1 block w-full rounded-lg border px-4 py-2 text-gray-800 placeholder-gray-400 shadow-sm transition duration-200 ease-in-out focus:outline-none focus:ring-2 ${
+const getControlClasses = (invalid = false, horizontalPadding = 'px-4') =>
+  `mt-1 block w-full rounded-lg border ${horizontalPadding} py-2 text-gray-800 placeholder-gray-400 shadow-sm transition duration-200 ease-in-out focus:outline-none focus:ring-2 ${
     invalid
       ? 'border-danger-600 focus:ring-danger-600'
       : 'border-gray-300 hover:border-gray-400 focus:border-primary-500 focus:ring-primary-500'
   }`;
 
+export const getInputClasses = (invalid = false) => getControlClasses(invalid);
+export const getSelectClasses = (invalid = false) => getControlClasses(invalid, 'pl-3 pr-8');
+
 export const inputClasses = getInputClasses();
+export const selectClasses = getSelectClasses();
 
 export const FormField: React.FC<FormFieldProps> = ({
   errors,

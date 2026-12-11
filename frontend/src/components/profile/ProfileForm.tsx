@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { FormField, inputClasses, ProfileFormProps } from '../ui/FormField';
+import { FormField, inputClasses, ProfileFormProps, selectClasses } from '../ui/FormField';
+import SelectControl from '../ui/SelectControl';
 
 // Schnittstelle für die Anrede-Optionen
 
@@ -19,11 +20,11 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ errors, formData, anredeOptio
       <div className="space-y-6">
         {/* Einheitlicher vertikaler Abstand zwischen den Hauptfeldern */}
         <FormField errors={errors} label={t('contact.anrede')} htmlFor="anrede">
-          <select
+          <SelectControl
             id="anrede"
             value={formData.anrede ? String(formData.anrede) : ''}
             onChange={(e) => onChange('anrede', e.target.value ? Number(e.target.value) : 0)}
-            className={inputClasses}
+            className={selectClasses}
             title={t('contact.anrede')}
           >
             {/* Nur echte Anreden stehen zur Auswahl: der neutrale Leerzustand
@@ -38,7 +39,7 @@ const ProfileForm: React.FC<ProfileFormProps> = ({ errors, formData, anredeOptio
                   {t(option.text)}
                 </option>
               ))}
-          </select>
+          </SelectControl>
         </FormField>
         <FormField errors={errors} label={t('common.name')} htmlFor="name">
           <input
