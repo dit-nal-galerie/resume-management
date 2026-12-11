@@ -24,6 +24,7 @@ Ein webbasiertes System, das Benutzern hilft, den Überblick über ihre Bewerbun
 ## ✨ Features
 
 - Gut lesbare Formulare mit zugeordneten Feldfehlern und einheitlichen Abschnittskarten.
+- Native Auswahllisten in Sprachwahl, Profil, Kontakt, Bewerbung und Status-/Historien-Dialogen reservieren Platz für den Pfeil und behalten die native Tastatur- und Touchbedienung.
 - Menü und Sprachauswahl sind so hoch wie einzeilige Textfelder (42 px); auf Touchgeräten bleiben mindestens 44 × 44 px große Bedienflächen erhalten.
 
 * Datei-Upload-Sicherheit: `FileStorageService` (finfo-MIME-Allowlist jpeg/png/webp/pdf, 5 MB,
@@ -68,7 +69,7 @@ Ein webbasiertes System, das Benutzern hilft, den Überblick über ihre Bewerbun
 
 * Mehrsprachigkeit vorbereitet (Deutsch/Englisch)
 * Verwendung von `t('key')` für alle Texte
-* Sprachauswahl via Dropdown geplant
+* Native Sprachauswahl für Deutsch und Englisch
 
 ### 🍪 Einwilligung & Rechtliches
 

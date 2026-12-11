@@ -1,8 +1,8 @@
 import React from 'react';
-import { ChevronDownIcon } from '@heroicons/react/24/solid';
 import { useTranslation } from 'react-i18next';
 
 import { isSupportedLanguage } from '../../utils/i18n/languages';
+import SelectControl from './SelectControl';
 
 const LanguageSwitcher: React.FC = () => {
   const { i18n } = useTranslation();
@@ -30,20 +30,17 @@ const LanguageSwitcher: React.FC = () => {
         className="relative flex min-h-[44px] min-w-[44px] items-center justify-center"
       >
         <span className="sr-only">Select language</span>
-        <select
+        <SelectControl
           id="language-switcher"
           aria-label="Select language"
           value={i18n.language}
           onChange={changeLanguage}
-          className="header-control focus-visible:outline-primary-500 w-24 appearance-none rounded-md bg-white px-4 py-2 text-sm font-medium leading-5 text-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+          compact
+          className="header-control focus-visible:outline-primary-500 w-24 rounded-md bg-white py-2 text-sm font-medium leading-5 text-gray-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           <option value="de">{t('language.de')}</option>
           <option value="en">{t('language.en')}</option>
-        </select>
-        <ChevronDownIcon
-          className="pointer-events-none absolute right-4 h-5 w-5 text-gray-700"
-          aria-hidden="true"
-        />
+        </SelectControl>
       </label>
     </div>
   );

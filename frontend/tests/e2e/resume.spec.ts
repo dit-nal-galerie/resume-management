@@ -26,7 +26,6 @@ const getControlSurfaceStyles = (locator: Locator) =>
         style.borderLeftColor,
       ],
       borderRadius: style.borderRadius,
-      padding: [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft],
       fontFamily: style.fontFamily,
       fontSize: style.fontSize,
       fontWeight: style.fontWeight,
@@ -297,6 +296,8 @@ test.describe('Resume anlegen & editieren', () => {
           await getControlSurfaceStyles(menu)
         );
         await expect(language).toHaveCSS('appearance', 'none');
+        await expect(language).toHaveCSS('padding-left', '8px');
+        await expect(language).toHaveCSS('padding-right', '32px');
         await expect(languageLabel).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
         await expect(languageLabel).toHaveCSS('border-top-width', '0px');
         const [selectArrow, menuArrow] = await Promise.all([
@@ -307,7 +308,7 @@ test.describe('Resume anlegen & editieren', () => {
         await expect(languageLabel.locator('svg')).toHaveAttribute('aria-hidden', 'true');
         expect(selectArrow?.width).toBe(menuArrow?.width);
         expect(selectArrow?.height).toBe(menuArrow?.height);
-        expect(selectArrow!.x - selectBox!.x).toBe(menuArrow!.x - menuBox!.x);
+        expect(selectArrow!.x - selectBox!.x).toBe(menuArrow!.x - menuBox!.x + 8);
         expect(selectArrow!.y - selectBox!.y).toBe(menuArrow!.y - menuBox!.y);
         await expect(language).toHaveValue(layout.locale);
         await menu.press('Shift+Tab');

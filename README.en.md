@@ -25,6 +25,7 @@ A web-based system that helps users keep track of their job applications. Every 
 ## ✨ Features
 
 - Readable forms with associated field errors and consistent section cards.
+- Native selects in the language switcher, profile, contact, application, and status/history dialogs reserve space for their indicator while retaining native keyboard and touch behavior.
 - The menu and language selector match the 42 px height of single-line text fields and retain hit targets of at least 44 × 44 px on touch devices.
 
 - File upload security: `FileStorageService` (finfo MIME allowlist jpeg/png/webp/pdf, 5 MB,
@@ -68,7 +69,7 @@ A web-based system that helps users keep track of their job applications. Every 
 
 - Multilingualism prepared (German/English)
 - Use of `t('key')` for all texts
-- Language selection via dropdown planned
+- Native German/English language selector
 
 ### 🍪 Consent & Legal
 
