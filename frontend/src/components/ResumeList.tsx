@@ -11,6 +11,7 @@ import { StatusModal } from './resume/modals/StatusModal';
 import { getResumesWithUsers, getUserAnredeAndName } from '../shared/api/queries';
 import { ApiError } from '../shared/api/apiRequest';
 import ApiErrorAlert from './ui/ApiErrorAlert';
+import Button from './ui/Button';
 
 import { useStates } from '../features/dictionaries/hooks';
 import MultiSelectStatusPopover from './common/MultiSelectStatusPopover';
@@ -183,26 +184,17 @@ const ResumeList: React.FC = () => {
               {t('resumeList.createdAt')}: {resume.created}
             </p>
 
-            <div className="sticky bottom-0 mt-4 flex space-x-2">
-              <button
-                onClick={() => void navigate(`/resume/${resume.resumeId}`)}
-                className="rounded-md bg-green-500 px-3 py-1 text-white hover:bg-green-700"
-              >
+            <div className="sticky bottom-0 mt-4 flex flex-wrap gap-2">
+              <Button variant="primary" onClick={() => void navigate(`/resume/${resume.resumeId}`)}>
                 {t('resumeList.viewEdit')}
-              </button>
-              <button
-                onClick={() => openStatusModal(resume)}
-                className="rounded-md bg-yellow-500 px-3 py-1 text-white hover:bg-yellow-700"
-              >
+              </Button>
+              <Button variant="secondary" onClick={() => openStatusModal(resume)}>
                 {t('resumeList.changeStatus')}
-              </button>
+              </Button>
               {!!resume.resumeId && (
-                <button
-                  onClick={() => openHistoryModal(resume)}
-                  className="rounded-md bg-gray-600 px-3 py-1 text-white hover:bg-gray-800"
-                >
+                <Button variant="secondary" onClick={() => openHistoryModal(resume)}>
                   {t('resumeList.history')}
-                </button>
+                </Button>
               )}
             </div>
           </div>

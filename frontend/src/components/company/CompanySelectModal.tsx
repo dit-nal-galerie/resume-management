@@ -24,7 +24,7 @@ const CompanySelectModal: React.FC<CompanySelectModalProps> = ({
           <span>
             {c.name} ({c.city})
           </span>
-          <button className="text-blue-600 hover:underline" onClick={() => onSelect(c)}>
+          <button className="text-primary-600 hover:underline" onClick={() => onSelect(c)}>
             Wählen
           </button>
         </li>

@@ -11,6 +11,7 @@ import { ApiError } from '../../shared/api/apiRequest';
 import { useConsent } from '../../shared/consent/ConsentContext';
 import { PageId } from '../ui/PageId';
 import { User } from '../../../../interfaces';
+import Button from '../ui/Button';
 
 const Login: React.FC = () => {
   const { t } = useTranslation();
@@ -139,27 +140,20 @@ const Login: React.FC = () => {
             {serverError && <p className="mt-2 text-center text-red-500">{serverError}</p>}
 
             {/* Buttons */}
-            <div className="mt-4 flex items-center justify-between">
-              <button
-                type="submit"
-                className="rounded-md bg-blue-500 px-4 py-2 font-medium text-white hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-300"
-              >
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+              <Button type="submit" variant="primary">
                 {t('login.loginButton')}
-              </button>
-              <button
-                type="button"
-                onClick={handleRegister}
-                className="rounded-md bg-gray-500 px-4 py-2 font-medium text-white hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-300"
-              >
+              </Button>
+              <Button type="button" variant="secondary" onClick={handleRegister}>
                 {t('login.registerButton')}
-              </button>
+              </Button>
             </div>
 
             <div className="mt-4 text-center">
               <button
                 type="button"
                 onClick={handleRestorePassword}
-                className="text-blue-500 hover:underline focus:outline-none"
+                className="text-primary-500 hover:underline focus:outline-none"
               >
                 {t('login.forgotPassword')}
               </button>

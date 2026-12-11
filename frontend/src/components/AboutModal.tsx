@@ -3,6 +3,8 @@ import { Dialog } from '@headlessui/react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
+import Button from './ui/Button';
+
 interface AboutModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -58,26 +60,23 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
             <Link
               to="/privacy"
               onClick={onClose}
-              className="text-sm text-blue-600 underline hover:text-blue-800"
+              className="text-primary-600 hover:text-primary-800 text-sm underline"
             >
               {t('common.privacy')}
             </Link>
             <Link
               to="/impressum"
               onClick={onClose}
-              className="text-sm text-blue-600 underline hover:text-blue-800"
+              className="text-primary-600 hover:text-primary-800 text-sm underline"
             >
               {t('common.impressum')}
             </Link>
           </div>
 
           <div className="mt-6 text-right">
-            <button
-              className="rounded bg-blue-500 px-4 py-2 text-white hover:bg-blue-700"
-              onClick={onClose}
-            >
+            <Button variant="secondary" onClick={onClose}>
               {t('common.close')}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

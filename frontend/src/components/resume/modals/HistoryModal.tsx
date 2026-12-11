@@ -9,6 +9,7 @@ import { FormField, inputClasses } from '../../ui/FormField';
 import { StatusModalProps } from '../ResumeEditModals.types';
 import { changeResumeStatus, getHistoryByResumeId } from '../../../shared/api/queries';
 import { useStates } from '../../../features/dictionaries/hooks';
+import Button from '../../ui/Button';
 import { HistoryEntry } from '../../../../../interfaces';
 
 interface StateOption {
@@ -139,22 +140,14 @@ export const HistoryModal: React.FC<StatusModalProps> = ({
               </FormField>
             </>
           )}
-          <div className="flex justify-end gap-2">
-            <button onClick={onClose} className="rounded bg-gray-300 px-4 py-2 hover:bg-gray-400">
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="secondary" onClick={onClose}>
               {t('common.cancel')}
-            </button>
+            </Button>
             {currentStateId > -1 && (
-              <button
-                onClick={handleChangeStatus}
-                className={`rounded px-4 py-2 text-white ${
-                  isChangeEnabled
-                    ? 'bg-blue-600 hover:bg-blue-700'
-                    : 'cursor-not-allowed bg-gray-400'
-                }`}
-                disabled={!isChangeEnabled}
-              >
+              <Button variant="primary" onClick={handleChangeStatus} disabled={!isChangeEnabled}>
                 {t('resume.edit.title')}
-              </button>
+              </Button>
             )}
           </div>
         </Dialog.Panel>
