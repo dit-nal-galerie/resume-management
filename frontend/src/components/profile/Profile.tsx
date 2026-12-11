@@ -8,6 +8,7 @@ import { useAnrede } from '../../features/dictionaries/hooks';
 import LoginForm from '../login/LoginForm';
 import PageHeader from '../ui/PageHeader';
 import ButtonIcon from '../ui/ButtonIcon';
+import Button from '../ui/Button';
 import { PageId } from '../ui/PageId';
 import { faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
 import { User } from '../../../../interfaces';
@@ -195,26 +196,19 @@ const Profile = () => {
             errors={formErrors}
           />
 
-          <div className="mt-6 flex justify-between">
-            <button
+          <div className="mt-6 flex flex-wrap justify-between gap-2">
+            <Button
               type="button"
+              variant="secondary"
               onClick={() => navigate(!isNew ? '/resumes' : '/login')}
-              className="rounded-md bg-gray-500 px-4 py-2 font-medium text-white hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-300"
-              disabled={isLoading}
             >
               {t('common.cancel')}
-            </button>
+            </Button>
 
-            <button
-              type="submit"
-              className={`rounded-md bg-blue-500 px-4 py-2 font-medium text-white hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-300 ${
-                isLoading ? 'cursor-not-allowed opacity-70' : ''
-              }`}
-              disabled={isLoading}
-            >
+            <Button type="submit" variant="primary" loading={isLoading}>
               <ButtonIcon icon={faFloppyDisk} />
               {isLoading ? t('common.loading') : t('common.save')}
-            </button>
+            </Button>
           </div>
         </form>
       </div>

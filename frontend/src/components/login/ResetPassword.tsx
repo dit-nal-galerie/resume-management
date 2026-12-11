@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { FormField } from '../ui/FormField';
 import PageHeader from '../ui/PageHeader';
+import Button from '../ui/Button';
 import { PageId } from '../ui/PageId';
 import { validateToken, resetPassword } from '../../shared/api/queries';
 
@@ -122,12 +123,9 @@ const ResetPassword: React.FC = () => {
                 <p>{t('passwordReset.resetSuccess')}</p>
                 <p className="mt-2">{t('passwordReset.redirecting')}</p>
               </div>
-              <button
-                onClick={() => navigate('/login')}
-                className="rounded-md bg-blue-500 px-4 py-2 font-medium text-white hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-300"
-              >
+              <Button variant="primary" onClick={() => navigate('/login')}>
                 {t('navigation.backToLogin')}
-              </button>
+              </Button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -182,15 +180,15 @@ const ResetPassword: React.FC = () => {
 
               {/* Submit button */}
               <div className="mt-6 flex items-center justify-between">
-                <button
+                <Button
                   type="submit"
-                  className={`w-full rounded-md bg-blue-500 px-4 py-2 font-medium text-white hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-300 ${
-                    isLoading ? 'cursor-not-allowed opacity-70' : ''
-                  }`}
+                  variant="primary"
+                  className="w-full"
+                  loading={isLoading}
                   disabled={isLoading || !token || !isTokenValid}
                 >
                   {isLoading ? t('common.loading') : t('passwordReset.resetPassword')}
-                </button>
+                </Button>
               </div>
 
               {/* Back to login */}
@@ -198,7 +196,7 @@ const ResetPassword: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => navigate('/login')}
-                  className="text-blue-500 hover:underline focus:outline-none"
+                  className="text-primary-500 hover:underline focus:outline-none"
                   disabled={isLoading}
                 >
                   {t('navigation.backToLogin')}

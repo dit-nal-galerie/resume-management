@@ -1,6 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
+import Button from './Button';
+
 interface ApiErrorAlertProps {
   /** i18n-Key des Fehlers (ApiError.messageKey). */
   messageKey: string;
@@ -23,13 +25,9 @@ const ApiErrorAlert: React.FC<ApiErrorAlertProps> = ({ messageKey, onRetry }) =>
     >
       <p>{t(messageKey)}</p>
       {onRetry && (
-        <button
-          type="button"
-          onClick={onRetry}
-          className="mt-2 rounded bg-red-600 px-3 py-1.5 font-medium text-white hover:bg-red-700"
-        >
+        <Button type="button" variant="danger" className="mt-2" onClick={onRetry}>
           {t('errorBoundary.retry')}
-        </button>
+        </Button>
       )}
     </div>
   );

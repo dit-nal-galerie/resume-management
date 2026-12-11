@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { useTranslation } from 'react-i18next';
 import { FormField } from '../ui/FormField';
+import Button from '../ui/Button';
 import { requestPasswordReset } from '../../shared/api/queries';
 import { isEmailLike } from '../../utils/validation';
 
@@ -76,12 +77,9 @@ const RequestPasswordReset: React.FC = () => {
               <p>{t('passwordReset.emailSent')}</p>
               <p className="mt-2">{t('passwordReset.checkInbox')}</p>
             </div>
-            <button
-              onClick={() => navigate('/login')}
-              className="rounded-md bg-blue-500 px-4 py-2 font-medium text-white hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-300"
-            >
+            <Button variant="primary" onClick={() => navigate('/login')}>
               {t('navigation.backToLogin')}
-            </button>
+            </Button>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -132,15 +130,9 @@ const RequestPasswordReset: React.FC = () => {
 
             {/* Submit button */}
             <div className="mt-6 flex items-center justify-between">
-              <button
-                type="submit"
-                className={`w-full rounded-md bg-blue-500 px-4 py-2 font-medium text-white hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-300 ${
-                  isLoading ? 'cursor-not-allowed opacity-70' : ''
-                }`}
-                disabled={isLoading}
-              >
+              <Button type="submit" variant="primary" className="w-full" loading={isLoading}>
                 {isLoading ? t('common.loading') : t('passwordReset.sendResetLink')}
-              </button>
+              </Button>
             </div>
 
             {/* Back to login */}
@@ -148,7 +140,7 @@ const RequestPasswordReset: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/login')}
-                className="text-blue-500 hover:underline focus:outline-none"
+                className="text-primary-500 hover:underline focus:outline-none"
                 disabled={isLoading}
               >
                 {t('navigation.backToLogin')}

@@ -2,6 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { Popover, Transition } from '@headlessui/react';
 import { useTranslation } from 'react-i18next';
 
+import Button from '../ui/Button';
+
 export type StatusItem = { stateid: number; text: string };
 
 type Props = {
@@ -166,21 +168,13 @@ export default function MultiSelectStatusPopover({
             </div>
 
             {/* Aktionen */}
-            <div className="mt-3 flex items-center gap-2">
-              <button
-                type="button"
-                onClick={selectAllFiltered}
-                className="rounded bg-gray-100 px-3 py-1.5 text-sm hover:bg-gray-200"
-              >
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Button type="button" variant="ghost" onClick={selectAllFiltered}>
                 {t('common.selectAll')}
-              </button>
-              <button
-                type="button"
-                onClick={clearAll}
-                className="rounded bg-gray-100 px-3 py-1.5 text-sm hover:bg-gray-200"
-              >
+              </Button>
+              <Button type="button" variant="ghost" onClick={clearAll}>
                 {t('common.clear')}
-              </button>
+              </Button>
             </div>
           </Popover.Panel>
         </Transition>

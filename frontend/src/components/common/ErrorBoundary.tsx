@@ -1,6 +1,8 @@
 import React from 'react';
 import { withTranslation, WithTranslation } from 'react-i18next';
 
+import Button from '../ui/Button';
+
 interface ErrorBoundaryProps extends WithTranslation {
   children: React.ReactNode;
 }
@@ -43,13 +45,9 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
             {t('errorBoundary.title')}
           </h2>
           <p className="mb-4 text-sm text-red-700 dark:text-red-300">{t('errorBoundary.text')}</p>
-          <button
-            type="button"
-            onClick={this.handleRetry}
-            className="rounded bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
-          >
+          <Button type="button" variant="danger" onClick={this.handleRetry}>
             {t('errorBoundary.retry')}
-          </button>
+          </Button>
         </div>
       );
     }

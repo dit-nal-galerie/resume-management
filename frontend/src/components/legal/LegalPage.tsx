@@ -44,7 +44,9 @@ const LegalPage: React.FC<LegalPageProps> = ({ type }) => {
     <div className="mx-auto max-w-5xl rounded-lg bg-white p-6 shadow-md">
       <PageHeader pageId={PageId.Legal} pageTitle={t(`common.${type}`)} />
       <main data-testid="legal-page" data-legal={type} className="mx-auto max-w-3xl py-8">
-        <h1 className="mb-4 text-3xl font-bold text-gray-900">{t(`${type}.title`)}</h1>
+        {/* break-words: lange deutsche Titel duerfen bei 320px umbrechen
+            (Responsive-Hard-Rule - kein horizontaler Scroll). */}
+        <h1 className="mb-4 break-words text-3xl font-bold text-gray-900">{t(`${type}.title`)}</h1>
         <p className="mb-6 text-gray-700">{t(`${type}.intro`)}</p>
 
         <section className="mb-8">

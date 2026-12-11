@@ -6,6 +6,7 @@ import { FormField, inputClasses } from '../ui/FormField';
 import { getUserProfile, updateAccessData } from '../../shared/api/queries';
 import PageHeader from '../ui/PageHeader';
 import ButtonIcon from '../ui/ButtonIcon';
+import Button from '../ui/Button';
 import { PageId } from '../ui/PageId';
 import { faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
 import { User } from '../../../../interfaces';
@@ -220,21 +221,14 @@ const ChangeAccessData: React.FC = () => {
           )}
 
           {/* Submit */}
-          <div className="flex justify-between pt-4">
-            <button
-              onClick={handleSave}
-              className="rounded-md bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-800"
-            >
+          <div className="flex flex-wrap justify-between gap-2 pt-4">
+            <Button variant="primary" onClick={handleSave}>
               <ButtonIcon icon={faFloppyDisk} />
               {t('common.save')}
-            </button>
-            <button
-              type="button"
-              className="rounded-md bg-gray-300 px-4 py-2 font-semibold text-black hover:bg-gray-400"
-              onClick={handleBack}
-            >
+            </Button>
+            <Button type="button" variant="secondary" onClick={handleBack}>
               {t('common.back')}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

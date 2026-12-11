@@ -12,6 +12,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useConsent } from '../../shared/consent/ConsentContext';
+import Button from '../ui/Button';
 
 type Message = 'success' | 'error' | null;
 
@@ -54,17 +55,15 @@ const ConsentSection: React.FC = () => {
       <p className="mb-4 text-sm text-gray-600">{t('consent.withdrawHint')}</p>
 
       {consent && (
-        <button
+        <Button
           type="button"
+          variant="danger"
           data-testid="consent-withdraw"
           onClick={handleWithdraw}
-          disabled={busy}
-          className={`rounded-md border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-200 ${
-            busy ? 'cursor-not-allowed opacity-60' : ''
-          }`}
+          loading={busy}
         >
           {busy ? t('common.loading') : t('consent.withdraw')}
-        </button>
+        </Button>
       )}
 
       {message === 'success' && (

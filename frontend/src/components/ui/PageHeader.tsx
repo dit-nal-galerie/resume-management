@@ -3,6 +3,7 @@ import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
 import { ChevronDownIcon } from '@heroicons/react/24/solid';
 import LanguageSwitcher from './LanguageSwitcher';
 import ButtonIcon from './ButtonIcon';
+import Button from './Button';
 import { faPlus } from '@fortawesome/free-solid-svg-icons';
 import { useTranslation } from 'react-i18next';
 
@@ -109,14 +110,14 @@ const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
 
   return (
     <>
-      <div className="sticky top-0 z-10 flex items-center justify-between rounded-lg bg-gray-800 p-4 text-white">
-        <h2 className="text-xl font-semibold">{pageTitle}</h2>
-        <div className="flex items-center space-x-4">
+      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-800 p-4 text-white">
+        <h2 className="min-w-0 break-words text-lg font-semibold sm:text-xl">{pageTitle}</h2>
+        <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-4">
           <LanguageSwitcher />
           <Menu as="div" className="relative inline-block text-left">
-            <MenuButton className="inline-flex w-full justify-center rounded-md bg-gray-700 px-4 py-2 text-sm font-medium text-white hover:bg-gray-600">
+            <MenuButton as={Button} variant="secondary" className="w-full">
               {t('resumeList.menu')}
-              <ChevronDownIcon className="-mr-1 ml-2 h-5 w-5" aria-hidden="true" />
+              <ChevronDownIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
             </MenuButton>
             <MenuItems className="absolute right-0 z-50 mt-2 w-48 origin-top-right rounded-md bg-white shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
               <div className="py-1">

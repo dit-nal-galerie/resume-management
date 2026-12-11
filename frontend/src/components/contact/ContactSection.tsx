@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { Contact } from '../../../../interfaces/Contact';
 import ButtonIcon from '../ui/ButtonIcon';
+import Button from '../ui/Button';
 
 type Props = {
   title: string;
@@ -35,41 +36,25 @@ export default function ContactSection({
         <div className="flex flex-wrap gap-2">
           {hasCompany && (
             <>
-              <button
-                type="button"
-                className="rounded-md bg-blue-600 px-3 py-1 text-white hover:bg-blue-700"
-                onClick={onSelect}
-              >
+              <Button type="button" variant="secondary" onClick={onSelect}>
                 {t('resumeEdit.selectContact')}
-              </button>
+              </Button>
 
-              <button
-                type="button"
-                className="rounded-md bg-green-600 px-3 py-1 text-white hover:bg-green-700"
-                onClick={onCreate}
-              >
+              <Button type="button" variant="primary" onClick={onCreate}>
                 <ButtonIcon icon={faPlus} />
                 {t('resumeEdit.newContact')}
-              </button>
+              </Button>
 
               {hasContact && (
                 <>
-                  <button
-                    type="button"
-                    className="rounded-md bg-indigo-600 px-3 py-1 text-white hover:bg-indigo-700"
-                    onClick={onEdit}
-                  >
+                  <Button type="button" variant="secondary" onClick={onEdit}>
                     {t('common.edit')}
-                  </button>
+                  </Button>
 
-                  <button
-                    type="button"
-                    className="rounded-md bg-gray-500 px-3 py-1 text-white hover:bg-gray-700"
-                    onClick={onRemove}
-                  >
+                  <Button type="button" variant="danger" onClick={onRemove}>
                     <ButtonIcon icon={faTrash} />
                     {t('common.remove')}
-                  </button>
+                  </Button>
                 </>
               )}
             </>

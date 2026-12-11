@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Company } from '../../../../interfaces/Company';
 import { FormField, inputClasses } from '../ui/FormField';
 import ButtonIcon from '../ui/ButtonIcon';
+import Button from '../ui/Button';
 import { faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
 import { useTranslation } from 'react-i18next';
 
@@ -100,22 +101,14 @@ const CompanyFormModal: React.FC<CompanyFormModalProps> = ({
             </div>
           </div>
 
-          <div className="mt-6 flex justify-end space-x-2">
-            <button
-              type="button"
-              className="rounded-lg bg-gray-200 px-4 py-2 text-gray-700"
-              onClick={onClose}
-            >
+          <div className="mt-6 flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={onClose}>
               {t('common.cancel')}
-            </button>
-            <button
-              type="button"
-              className="rounded-lg bg-blue-500 px-4 py-2 text-white hover:bg-blue-600"
-              onClick={() => onSave(form)}
-            >
+            </Button>
+            <Button type="button" variant="primary" onClick={() => onSave(form)}>
               <ButtonIcon icon={faFloppyDisk} />
               {t('common.save')}
-            </button>
+            </Button>
           </div>
         </form>
       </div>

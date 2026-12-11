@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useConsent } from '../../shared/consent/ConsentContext';
 import ButtonIcon from '../ui/ButtonIcon';
+import Button from '../ui/Button';
 import { faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
 
 const ConsentBanner: React.FC = () => {
@@ -44,27 +45,15 @@ const ConsentBanner: React.FC = () => {
             <span className="font-semibold">{t('consent.title')}</span> {t('consent.text')}
           </p>
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="rounded-md bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-300"
-              onClick={acceptNecessary}
-            >
+            <Button type="button" variant="secondary" onClick={acceptNecessary}>
               {t('consent.necessaryOnly')}
-            </button>
-            <button
-              type="button"
-              className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-300"
-              onClick={openSettings}
-            >
+            </Button>
+            <Button type="button" variant="ghost" onClick={openSettings}>
               {t('consent.settings')}
-            </button>
-            <button
-              type="button"
-              className="rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-300"
-              onClick={acceptAll}
-            >
+            </Button>
+            <Button type="button" variant="primary" onClick={acceptAll}>
               {t('consent.acceptAll')}
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -110,21 +99,13 @@ const ConsentBanner: React.FC = () => {
             </div>
 
             <div className="mt-6 flex justify-end gap-2">
-              <button
-                type="button"
-                className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-300"
-                onClick={() => setSettingsOpen(false)}
-              >
+              <Button type="button" variant="secondary" onClick={() => setSettingsOpen(false)}>
                 {t('common.cancel')}
-              </button>
-              <button
-                type="button"
-                className="rounded-md bg-blue-500 px-4 py-2 text-sm font-medium text-white hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-300"
-                onClick={saveAndClose}
-              >
+              </Button>
+              <Button type="button" variant="primary" onClick={saveAndClose}>
                 <ButtonIcon icon={faFloppyDisk} />
                 {t('consent.save')}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

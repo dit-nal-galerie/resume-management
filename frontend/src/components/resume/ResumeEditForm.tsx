@@ -8,6 +8,7 @@ import { FormField, inputClasses } from '../ui/FormField';
 import ContactSection from '../contact/ContactSection';
 import PageHeader from '../ui/PageHeader';
 import ButtonIcon from '../ui/ButtonIcon';
+import Button from '../ui/Button';
 import { PageId } from '../ui/PageId';
 import { faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
 import { CompanySection } from '../company';
@@ -187,35 +188,25 @@ export default function ResumeEditForm({
         {errorMessage && <div className="mb-4 font-medium text-red-600">{errorMessage}</div>}
 
         <div className="mt-6 flex flex-wrap gap-3">
-          <button
-            className="rounded-md bg-green-500 px-4 py-2 text-white hover:bg-green-700"
-            onClick={onSave}
-          >
+          <Button variant="primary" onClick={onSave}>
             <ButtonIcon icon={faFloppyDisk} />
             {t('common.save')}
-          </button>
+          </Button>
 
-          <button
-            className="rounded-md bg-gray-500 px-4 py-2 text-white hover:bg-gray-700"
-            onClick={onBack}
-          >
+          <Button variant="secondary" onClick={onBack}>
             {t('resumeEdit.backToList')}
-          </button>
+          </Button>
 
-          {process.env.NODE_ENV !== 'production' && <button
-            className="rounded-md bg-gray-500 px-4 py-2 text-white hover:bg-gray-700"
-            onClick={onView}
-          >
-            {t('common.view')}
-          </button>}
+          {process.env.NODE_ENV !== 'production' && (
+            <Button variant="secondary" onClick={onView}>
+              {t('common.view')}
+            </Button>
+          )}
 
           {resume.resumeId > 0 && onOpenHistory && (
-            <button
-              onClick={onOpenHistory}
-              className="rounded-md bg-gray-600 px-3 py-1 text-white hover:bg-gray-800"
-            >
+            <Button variant="ghost" onClick={onOpenHistory}>
               {t('resumeEdit.history')}
-            </button>
+            </Button>
           )}
         </div>
       </div>

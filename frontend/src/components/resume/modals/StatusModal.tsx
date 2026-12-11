@@ -8,6 +8,7 @@ import { FormField, inputClasses } from '../../ui/FormField';
 import { StatusModalProps } from '../ResumeEditModals.types';
 import { changeResumeStatus } from '../../../shared/api/queries';
 import { useStates } from '../../../features/dictionaries/hooks';
+import Button from '../../ui/Button';
 
 interface StateOption {
   stateid: number;
@@ -89,24 +90,18 @@ export const StatusModal: React.FC<StatusModalProps> = ({
             </select>
           </FormField>
 
-          <div className="mt-4 flex justify-end gap-2">
-            <button
-              onClick={onClose}
-              className="rounded bg-gray-300 px-4 py-2 hover:bg-gray-400"
-              type="button"
-            >
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={onClose}>
               {t('common.cancel')}
-            </button>
-            <button
-              onClick={handleChangeStatus}
-              className={`rounded px-4 py-2 text-white ${
-                isChangeEnabled ? 'bg-blue-600 hover:bg-blue-700' : 'cursor-not-allowed bg-gray-400'
-              }`}
-              disabled={!isChangeEnabled}
+            </Button>
+            <Button
               type="button"
+              variant="primary"
+              onClick={handleChangeStatus}
+              disabled={!isChangeEnabled}
             >
               {t('statusModal.changeStatus')}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

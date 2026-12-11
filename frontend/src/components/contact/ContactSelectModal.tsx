@@ -1,6 +1,8 @@
 import React from 'react';
 import { Contact } from '../../../../interfaces/Contact';
 
+import Button from '../ui/Button';
+
 type Props = {
   isOpen: boolean;
   onClose: () => void;
@@ -29,12 +31,9 @@ const ContactSelectModal: React.FC<Props> = ({ isOpen, onClose, contacts, onSele
           {contacts.length === 0 && <li className="p-2 text-gray-500">Keine Kontakte gefunden</li>}
         </ul>
         <div className="mt-4 flex justify-end">
-          <button
-            className="rounded-md bg-gray-500 px-3 py-1 text-white hover:bg-gray-700"
-            onClick={onClose}
-          >
+          <Button variant="secondary" onClick={onClose}>
             Schließen
-          </button>
+          </Button>
         </div>
       </div>
     </div>
