@@ -98,12 +98,15 @@ const ConsentBanner: React.FC = () => {
               />
             </div>
 
-            <div className="mt-6 flex justify-end gap-2">
+            <div className="mt-6 flex flex-wrap justify-end gap-2">
               <Button type="button" variant="secondary" onClick={() => setSettingsOpen(false)}>
                 {t('common.cancel')}
               </Button>
-              <Button type="button" variant="primary" onClick={saveAndClose}>
-                <ButtonIcon icon={faFloppyDisk} />
+              <Button
+                type="button"
+                onClick={saveAndClose}
+                icon={<ButtonIcon icon={faFloppyDisk} />}
+              >
                 {t('consent.save')}
               </Button>
             </div>

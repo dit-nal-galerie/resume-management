@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faMagnifyingGlass, faPencil, faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
 import ButtonIcon from '../ui/ButtonIcon';
 import Button from '../ui/Button';
 
@@ -28,27 +28,40 @@ export default function CompanySection({
 
   return (
     <section className="mb-6 rounded-lg border border-gray-200 p-4">
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-lg font-semibold text-gray-800">{title}</h3>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="secondary" onClick={onSelect}>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={onSelect}
+            icon={<ButtonIcon icon={faMagnifyingGlass} />}
+          >
             {t('resumeEdit.selectCompany')}
           </Button>
 
-          <Button type="button" variant="primary" onClick={onCreate}>
-            <ButtonIcon icon={faPlus} />
+          <Button type="button" onClick={onCreate} icon={<ButtonIcon icon={faPlus} />}>
             {t('resumeEdit.newCompany')}
           </Button>
 
           {hasCompany && (
             <>
-              <Button type="button" variant="secondary" onClick={onEdit}>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={onEdit}
+                icon={<ButtonIcon icon={faPencil} />}
+              >
                 {t('common.edit')}
               </Button>
 
               {!hasContact && (
-                <Button type="button" variant="danger" onClick={onRemove}>
-                  <ButtonIcon icon={faTrash} />
+                <Button
+                  type="button"
+                  variant="danger"
+                  onClick={onRemove}
+                  icon={<ButtonIcon icon={faTrash} />}
+                >
                   {t('common.remove')}
                 </Button>
               )}

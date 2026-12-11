@@ -11,7 +11,7 @@ import ButtonIcon from '../ui/ButtonIcon';
 import Button from '../ui/Button';
 import SectionCard from '../ui/SectionCard';
 import { PageId } from '../ui/PageId';
-import { faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
+import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import { User } from '../../../../interfaces';
 import { isEmailLike } from '../../utils/validation';
 
@@ -169,13 +169,13 @@ const Profile = () => {
       <PageHeader pageTitle={pageTitle} pageId={PageId.Profile} />
       <div className="mx-auto max-w-3xl py-6">
         {isSuccess && (
-          <div className="mb-4 rounded border border-green-400 bg-green-100 px-4 py-3 text-green-700">
+          <div className="border-success-400 bg-success-100 text-success-700 mb-4 rounded border px-4 py-3">
             {t('profile.saveSuccess')}
           </div>
         )}
 
         {serverError && (
-          <div className="mb-4 rounded border border-red-400 bg-red-100 px-4 py-3 text-red-700">
+          <div className="border-danger-400 bg-danger-100 text-danger-700 mb-4 rounded border px-4 py-3">
             {serverError}
           </div>
         )}
@@ -207,8 +207,7 @@ const Profile = () => {
                 {t('common.cancel')}
               </Button>
 
-              <Button type="submit" variant="primary" loading={isLoading}>
-                <ButtonIcon icon={faFloppyDisk} />
+              <Button type="submit" loading={isLoading} icon={<ButtonIcon icon={faCheck} />}>
                 {isLoading ? t('common.loading') : t('common.save')}
               </Button>
             </div>

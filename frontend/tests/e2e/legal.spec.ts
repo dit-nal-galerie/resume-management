@@ -58,4 +58,42 @@ test.describe('Rechtsseiten Datenschutz + Impressum (S-02)', () => {
     await expect(page).toHaveURL('/impressum');
     await expect(page.getByRole('heading', { level: 1, name: 'Impressum' })).toBeVisible();
   });
+
+  test('Das Menü auf /privacy bleibt im Querformat per Tastatur und Maus erreichbar', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 568, height: 320 });
+    await page.route(apiPath('/meanrede'), (route) =>
+      route.fulfill({ json: { name: 'Demo', anredeText: 'Hallo' } })
+    );
+    await gotoPage(page, '/privacy');
+
+    const trigger = page.getByRole('button', { name: 'Menü', exact: true });
+    const menu = page.getByRole('menu');
+    const first = menu.getByRole('menuitem', { name: 'Neue Bewerbung' });
+    const last = menu.getByRole('menuitem', { name: 'Über', exact: true });
+
+    await trigger.press('ArrowDown');
+    await expect(menu.getByRole('menuitem')).toHaveCount(6);
+    await page.keyboard.press('End');
+    await expect(last).toHaveAttribute('data-focus', '');
+    await expect(last).toHaveCSS('min-height', '44px');
+    await expect(last).toHaveCSS('box-shadow', /rgb\(37, 99, 235\)/);
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Home');
+    await expect(first).toHaveAttribute('data-focus', '');
+    await expect(first).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+
+    await trigger.click();
+    await first.hover();
+    const scrollY = await page.evaluate(() => window.scrollY);
+
+    await page.mouse.wheel(0, 300);
+    await expect(last).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
+    await last.click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+  });
 });

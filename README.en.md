@@ -25,11 +25,25 @@ A web-based system that helps users keep track of their job applications. Every 
 ## ✨ Features
 
 - Readable forms with associated field errors and consistent section cards.
+- The menu and language selector match the 42 px height of single-line text fields and retain hit targets of at least 44 × 44 px on touch devices.
 
 - File upload security: `FileStorageService` (finfo MIME allowlist jpeg/png/webp/pdf, 5 MB,
   random names, BLOB) + `UploadQuotaService` (50 MB/user) — foundation for H-07/H-11
 - Font Awesome (free, SVG) on the main buttons: save, new and delete/remove actions show a
-  decorative icon next to the visible label (H-01, ADR-4); heroicons stay until L-09
+  decorative icon next to the visible label (H-01, ADR-4); heroicons stay until L-09.
+  In the application editor, a pencil marks “Edit” and a magnifying glass marks “Select company”
+  and “Select contact” in the company and recruiter sections.
+  An eye marks “View/Edit” in the application list and “View” in the editor’s development mode.
+  A columns icon marks “History” in the list and editor. Double left chevrons mark Back actions
+  in the application editor, on the account settings page, and in the password reset flow.
+  A check mark identifies “Save” in the application editor, in company and contact forms,
+  on the profile page, and on the account settings page.
+- Consistent action buttons (H-02): `Button` offers `primary`, `secondary`, `danger`, and `ghost`
+  variants, a loading state, and optional icons. Action targets are at least 44 × 44 px.
+  Tailwind's `primary`, `danger`, `success`, and `warning` colors are used by meaning.
+  On short viewports, the open header menu scrolls independently as an overlay.
+  The language selector and menu have matching heights, and contact actions stay in one row
+  on narrow screens.
 
 ### 🔑 Users & Authentication
 

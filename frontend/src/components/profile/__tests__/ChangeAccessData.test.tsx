@@ -116,12 +116,21 @@ describe('ChangeAccessData (S-06)', () => {
   it('blockt leere Pflichtfelder ohne Serveraufruf', async () => {
     renderForm();
 
-    await screen.findByLabelText(/benutzername/i);
+    const loginname = await screen.findByLabelText(/benutzername/i);
+
     save();
 
     expect(await screen.findByText('Bitte geben Sie Ihren Benutzernamen ein')).toBeInTheDocument();
+    expect(loginname).toHaveAttribute('aria-invalid', 'true');
+    expect(loginname).toHaveClass('border-danger-600');
+    expect(loginname).not.toHaveClass('border-gray-300');
     expect(mockUpdateAccessData).not.toHaveBeenCalled();
     expect(mockAlert).not.toHaveBeenCalled();
+
+    fireEvent.change(loginname, { target: { value: 'demo' } });
+    expect(loginname).toHaveAttribute('aria-invalid', 'false');
+    expect(loginname).toHaveClass('border-gray-300');
+    expect(loginname).not.toHaveClass('border-danger-600');
   });
 
   it('behandelt ein fehlgeschlagenes Profil-Logging als nicht eingeloggt', async () => {

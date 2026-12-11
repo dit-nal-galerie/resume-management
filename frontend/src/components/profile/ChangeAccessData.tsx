@@ -2,14 +2,14 @@ import React, { useEffect, useState } from 'react';
 
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { FormField, inputClasses } from '../ui/FormField';
+import { FormField, getInputClasses } from '../ui/FormField';
 import { getUserProfile, updateAccessData } from '../../shared/api/queries';
 import PageHeader from '../ui/PageHeader';
 import ButtonIcon from '../ui/ButtonIcon';
 import Button from '../ui/Button';
 import SectionCard from '../ui/SectionCard';
 import { PageId } from '../ui/PageId';
-import { faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
+import { faAnglesLeft, faCheck } from '@fortawesome/free-solid-svg-icons';
 import { User } from '../../../../interfaces';
 
 const ChangeAccessData: React.FC = () => {
@@ -59,7 +59,7 @@ const ChangeAccessData: React.FC = () => {
     navigate('/resumes');
   };
 
-  const requiredMark = <span className="text-red-600">*</span>;
+  const requiredMark = <span className="text-danger-600">*</span>;
 
   const validate = () => {
     const newErrors: { [key: string]: string } = {};
@@ -117,7 +117,8 @@ const ChangeAccessData: React.FC = () => {
               type="text"
               value={formData.loginname}
               onChange={(e) => handleFieldChange('loginname', e.target.value)}
-              className={inputClasses + (errors.loginname ? ' border-red-500' : '')}
+              className={getInputClasses(Boolean(errors.loginname))}
+              aria-invalid={Boolean(errors.loginname)}
               placeholder={t('login.usernamePlaceholder')}
               required
             />
@@ -138,7 +139,8 @@ const ChangeAccessData: React.FC = () => {
               type="email"
               value={formData.email}
               onChange={(e) => handleFieldChange('email', e.target.value)}
-              className={inputClasses + (errors.email ? ' border-red-500' : '')}
+              className={getInputClasses(Boolean(errors.email))}
+              aria-invalid={Boolean(errors.email)}
               placeholder={t('profile.email')}
               required
             />
@@ -159,7 +161,8 @@ const ChangeAccessData: React.FC = () => {
               type="password"
               value={formData.oldPassword}
               onChange={(e) => handleFieldChange('oldPassword', e.target.value)}
-              className={inputClasses + (errors.oldPassword ? ' border-red-500' : '')}
+              className={getInputClasses(Boolean(errors.oldPassword))}
+              aria-invalid={Boolean(errors.oldPassword)}
               placeholder={t('login.passwordPlaceholder')}
               required
             />
@@ -194,7 +197,8 @@ const ChangeAccessData: React.FC = () => {
                   type="password"
                   value={formData.password}
                   onChange={(e) => handleFieldChange('password', e.target.value)}
-                  className={inputClasses + (errors.password ? ' border-red-500' : '')}
+                  className={getInputClasses(Boolean(errors.password))}
+                  aria-invalid={Boolean(errors.password)}
                   placeholder={t('passwordReset.newPasswordPlaceholder')}
                   required
                 />
@@ -213,7 +217,8 @@ const ChangeAccessData: React.FC = () => {
                   type="password"
                   value={formData.password2}
                   onChange={(e) => handleFieldChange('password2', e.target.value)}
-                  className={inputClasses + (errors.password2 ? ' border-red-500' : '')}
+                  className={getInputClasses(Boolean(errors.password2))}
+                  aria-invalid={Boolean(errors.password2)}
                   placeholder={t('passwordReset.confirmPasswordPlaceholder')}
                   required
                 />
@@ -223,11 +228,15 @@ const ChangeAccessData: React.FC = () => {
 
           {/* Submit */}
           <div className="flex flex-wrap justify-between gap-2 pt-4">
-            <Button variant="primary" onClick={handleSave}>
-              <ButtonIcon icon={faFloppyDisk} />
+            <Button onClick={handleSave} icon={<ButtonIcon icon={faCheck} />}>
               {t('common.save')}
             </Button>
-            <Button type="button" variant="secondary" onClick={handleBack}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={handleBack}
+              icon={<ButtonIcon icon={faAnglesLeft} />}
+            >
               {t('common.back')}
             </Button>
           </div>

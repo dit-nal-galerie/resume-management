@@ -11,7 +11,7 @@ import ButtonIcon from '../ui/ButtonIcon';
 import Button from '../ui/Button';
 import SectionCard from '../ui/SectionCard';
 import { PageId } from '../ui/PageId';
-import { faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
+import { faAnglesLeft, faCheck, faEye, faTableColumns } from '@fortawesome/free-solid-svg-icons';
 import { CompanySection } from '../company';
 
 type StatusItem = { stateid: number; text: string };
@@ -72,10 +72,10 @@ export default function ResumeEditForm({
   const companyId = resume.company?.companyId;
 
   return (
-    <div className="mx-auto max-w-5xl rounded-lg bg-white p-6 shadow-md">
+    <div className="mx-auto max-w-5xl rounded-lg bg-white px-3 py-6 shadow-md sm:px-6">
       <PageHeader pageTitle={title} pageId={PageId.ResumeEdit} />
 
-      <SectionCard className="mx-auto max-w-3xl space-y-4">
+      <SectionCard className="mx-auto max-w-3xl space-y-4 px-0">
         {/* Position */}
         <FormField label={t('resumeEdit.position')} htmlFor="position">
           <input
@@ -186,26 +186,29 @@ export default function ResumeEditForm({
           onCreate={() => onOpenEditContact('contactCompany')}
         />
 
-        {errorMessage && <div className="mb-4 font-medium text-red-600">{errorMessage}</div>}
+        {errorMessage && <div className="text-danger-600 mb-4 font-medium">{errorMessage}</div>}
 
         <div className="mt-6 flex flex-wrap gap-3">
-          <Button variant="primary" onClick={onSave}>
-            <ButtonIcon icon={faFloppyDisk} />
+          <Button onClick={onSave} icon={<ButtonIcon icon={faCheck} />}>
             {t('common.save')}
           </Button>
 
-          <Button variant="secondary" onClick={onBack}>
+          <Button variant="secondary" onClick={onBack} icon={<ButtonIcon icon={faAnglesLeft} />}>
             {t('resumeEdit.backToList')}
           </Button>
 
           {process.env.NODE_ENV !== 'production' && (
-            <Button variant="secondary" onClick={onView}>
+            <Button variant="secondary" onClick={onView} icon={<ButtonIcon icon={faEye} />}>
               {t('common.view')}
             </Button>
           )}
 
           {resume.resumeId > 0 && onOpenHistory && (
-            <Button variant="ghost" onClick={onOpenHistory}>
+            <Button
+              variant="ghost"
+              onClick={onOpenHistory}
+              icon={<ButtonIcon icon={faTableColumns} />}
+            >
               {t('resumeEdit.history')}
             </Button>
           )}

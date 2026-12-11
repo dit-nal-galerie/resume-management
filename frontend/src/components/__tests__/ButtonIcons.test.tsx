@@ -14,6 +14,7 @@ import { PageId } from '../ui/PageId';
 import ConsentBanner from '../common/ConsentBanner';
 import ContactSection from '../contact/ContactSection';
 import CompanySelection from '../company/CompanySelection';
+import CompanyFormModal from '../company/CompanyFormModal';
 import ChangeAccessData from '../profile/ChangeAccessData';
 import Profile from '../profile/Profile';
 import ResumeEditForm from '../resume/ResumeEditForm';
@@ -86,27 +87,62 @@ describe('H-01: Font-Awesome-Icons auf den Hauptbuttons', () => {
     });
   });
 
-  it('Speichern (Profile) traegt das fa-floppy-disk-Icon und behaelt das Label', async () => {
-    const { container } = renderWithProviders(<Profile />, '/profile');
+  it('Speichern (Profile) trägt fa-check und bleibt ein Submit-Button', async () => {
+    renderWithProviders(<Profile />, '/profile');
 
-    const saveButton = await screen.findByRole('button', { name: i18n.t('common.save') });
+    const saveButton = await screen.findByRole('button', { name: 'Speichern' });
 
-    expect(saveButton.querySelector('.fa-floppy-disk')).not.toBeNull();
-    // Icon dekorativ: kein eigener Accessible-Name
-    expect(saveButton.querySelector('[aria-hidden="true"]')).not.toBeNull();
-    expect(saveButton.textContent).toContain(i18n.t('common.save'));
-    expect(container.querySelector('.fa-floppy-disk')).not.toBeNull();
+    expect(saveButton.querySelector('.fa-check')).toHaveAttribute('aria-hidden', 'true');
+    expect(saveButton).toHaveAttribute('type', 'submit');
   });
 
-  it('Speichern (ChangeAccessData) traegt das fa-floppy-disk-Icon', async () => {
+  it('Speichern und Zurück (ChangeAccessData) tragen fa-check und fa-angles-left', async () => {
     renderWithProviders(<ChangeAccessData />, '/changeaccess');
 
-    const saveButton = await screen.findByRole('button', { name: i18n.t('common.save') });
+    const saveButton = await screen.findByRole('button', { name: 'Speichern' });
+    const backButton = screen.getByRole('button', { name: 'Zurück' });
 
-    expect(saveButton.querySelector('.fa-floppy-disk')).not.toBeNull();
+    expect(saveButton.querySelector('.fa-check')).toHaveAttribute('aria-hidden', 'true');
+    expect(backButton.querySelector('.fa-angles-left')).toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('Speichern (ResumeEditForm) traegt das fa-floppy-disk-Icon', () => {
+  it('Firmenformular: Speichern mit Häkchen übernimmt die Firma per Tastatur', async () => {
+    const user = userEvent.setup();
+    const onSave = jest.fn();
+
+    render(
+      <CompanyFormModal
+        isOpen
+        initialData={{
+          companyId: 1,
+          name: 'ACME',
+          city: 'Berlin',
+          street: 'Hauptstraße',
+          houseNumber: '10',
+          postalCode: '10115',
+          isRecruter: false,
+          ref: null,
+        }}
+        onSave={onSave}
+        onClose={noop}
+      />
+    );
+
+    await user.clear(screen.getByLabelText('Name'));
+    await user.type(screen.getByLabelText('Name'), 'ACME GmbH');
+    const save = screen.getByRole('button', { name: 'Speichern' });
+
+    expect(save.querySelector('svg[data-icon="check"]')).toHaveAttribute('aria-hidden', 'true');
+    save.focus();
+    await user.keyboard('{Enter}');
+
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ companyId: 1, name: 'ACME GmbH' })
+    );
+  });
+
+  it('Bewerbungseditor: Speichern, Zurück, Ansehen und Historie tragen die passenden Icons', () => {
     renderWithProviders(
       <ResumeEditForm
         resume={resume}
@@ -121,13 +157,24 @@ describe('H-01: Font-Awesome-Icons auf den Hauptbuttons', () => {
         onSave={noop}
         onBack={noop}
         onView={noop}
+        onOpenHistory={noop}
       />,
       '/resume/1'
     );
 
-    const saveButton = screen.getByRole('button', { name: i18n.t('common.save') });
+    for (const [name, icon] of [
+      ['Speichern', 'check'],
+      ['Zurück zur Liste', 'angles-left'],
+      ['Ansehen', 'eye'],
+      ['Historie', 'table-columns'],
+    ]) {
+      const button = screen.getByRole('button', { name });
 
-    expect(saveButton.querySelector('.fa-floppy-disk')).not.toBeNull();
+      expect(button.querySelector(`svg[data-icon="${icon}"]`)).toHaveAttribute(
+        'aria-hidden',
+        'true'
+      );
+    }
   });
 
   it('Speichern (Consent-Einstellungen) traegt das fa-floppy-disk-Icon', () => {
@@ -144,46 +191,82 @@ describe('H-01: Font-Awesome-Icons auf den Hauptbuttons', () => {
     expect(saveButton.querySelector('.fa-floppy-disk')).not.toBeNull();
   });
 
-  it('Neu + Loeschen (ContactSection) tragen fa-plus/fa-trash', () => {
+  it('Auswählen, Neu, Bearbeiten und Löschen (ContactSection) tragen die passenden Icons', async () => {
+    const user = userEvent.setup();
+    const onSelect = jest.fn();
+    const onEdit = jest.fn();
+
     const { container } = renderWithProviders(
       <ContactSection
         title="Kontakt"
         contact={{ contactid: 5, name: 'Max' } as Contact}
         companyId={1}
-        onEdit={noop}
-        onSelect={noop}
+        onEdit={onEdit}
+        onSelect={onSelect}
         onCreate={noop}
         onRemove={noop}
       />
     );
 
+    const selectButton = screen.getByRole('button', { name: 'Kontakt auswählen' });
     const createButton = screen.getByRole('button', { name: i18n.t('resumeEdit.newContact') });
+    const editButton = screen.getByRole('button', { name: 'Bearbeiten' });
     const removeButton = screen.getByRole('button', { name: i18n.t('common.remove') });
 
+    expect(selectButton.querySelector('.fa-magnifying-glass')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
     expect(createButton.querySelector('.fa-plus')).not.toBeNull();
+    expect(editButton.querySelector('.fa-pencil')).toHaveAttribute('aria-hidden', 'true');
     expect(removeButton.querySelector('.fa-trash')).not.toBeNull();
     expect(container.querySelectorAll('.fa-plus').length).toBe(1);
     expect(container.querySelectorAll('.fa-trash').length).toBe(1);
+
+    selectButton.focus();
+    await user.keyboard('{Enter}');
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    editButton.focus();
+    await user.keyboard(' ');
+    expect(onEdit).toHaveBeenCalledTimes(1);
   });
 
-  it('Neu + Loeschen (CompanySelection) tragen fa-plus/fa-trash', () => {
+  it('Auswählen, Neu, Bearbeiten und Löschen (CompanySelection) tragen die passenden Icons', async () => {
+    const user = userEvent.setup();
+    const onSelect = jest.fn();
+    const onEdit = jest.fn();
+
     renderWithProviders(
       <CompanySelection
         title="Firma"
         name="ACME"
         hasContact={false}
-        onEdit={noop}
-        onSelect={noop}
+        onEdit={onEdit}
+        onSelect={onSelect}
         onCreate={noop}
         onRemove={noop}
       />
     );
 
+    const selectButton = screen.getByRole('button', { name: 'Firma auswählen' });
     const createButton = screen.getByRole('button', { name: i18n.t('resumeEdit.newCompany') });
+    const editButton = screen.getByRole('button', { name: 'Bearbeiten' });
     const removeButton = screen.getByRole('button', { name: i18n.t('common.remove') });
 
+    expect(selectButton.querySelector('.fa-magnifying-glass')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
     expect(createButton.querySelector('.fa-plus')).not.toBeNull();
+    expect(editButton.querySelector('.fa-pencil')).toHaveAttribute('aria-hidden', 'true');
     expect(removeButton.querySelector('.fa-trash')).not.toBeNull();
+
+    selectButton.focus();
+    await user.keyboard('{Enter}');
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    editButton.focus();
+    await user.keyboard(' ');
+    expect(onEdit).toHaveBeenCalledTimes(1);
   });
 
   it('Neu (PageHeader-Menue: Neue Bewerbung) traegt das fa-plus-Icon', async () => {

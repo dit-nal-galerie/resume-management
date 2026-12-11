@@ -17,6 +17,9 @@ interface PageHeaderProps {
   pageId: PageId;
 }
 
+const menuItemClassName =
+  'w-full !justify-start text-left data-[focus]:bg-gray-100 data-[focus]:ring-2 data-[focus]:ring-inset data-[focus]:ring-primary-600';
+
 const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -42,71 +45,8 @@ const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
   const gotoLogin = () => {
     navigate('/login');
   };
-  const menuItems = (pageId: string) => {
-    if (!storedUser || pageId === PageId.Login) {
-      return [];
-    }
-
-    return [
-      pageId !== PageId.ResumeEdit && (
-        <MenuItem>
-          {({ active }) => (
-            <button
-              onClick={() => navigate('/resume/0')}
-              className={`${
-                active ? 'bg-gray-100' : ''
-              } block w-full px-4 py-2 text-left text-sm text-gray-700`}
-            >
-              <ButtonIcon icon={faPlus} />
-              {t('resumeList.newResume')}
-            </button>
-          )}
-        </MenuItem>
-      ),
-      pageId !== PageId.ResumeList && (
-        <MenuItem>
-          {({ active }) => (
-            <button
-              onClick={() => navigate('/resumes')}
-              className={`${
-                active ? 'bg-gray-100' : ''
-              } block w-full px-4 py-2 text-left text-sm text-gray-700`}
-            >
-              {t('navigation.resumes')}
-            </button>
-          )}
-        </MenuItem>
-      ),
-      pageId !== PageId.Profile && (
-        <MenuItem>
-          {({ active }) => (
-            <button
-              onClick={() => navigate('/profile')}
-              className={`${
-                active ? 'bg-gray-100' : ''
-              } block w-full px-4 py-2 text-left text-sm text-gray-700`}
-            >
-              {t('resumeList.editProfile')}
-            </button>
-          )}
-        </MenuItem>
-      ),
-      pageId !== PageId.ResumeEdit && (
-        <MenuItem>
-          {({ active }) => (
-            <button
-              onClick={() => navigate('/changeaccess')}
-              className={`${active ? 'bg-gray-100' : ''} block w-full px-4 py-2 text-left text-sm text-gray-700`}
-            >
-              {t('resumeList.changeAccess')}
-            </button>
-          )}
-        </MenuItem>
-      ),
-    ];
-  };
   const [isAboutOpen, setIsAboutOpen] = useState(false);
-  const dynamischenMenuItems = menuItems(pageId);
+  const showAccountActions = Boolean(storedUser) && pageId !== PageId.Login;
 
   return (
     <>
@@ -115,39 +55,76 @@ const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
         <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-4">
           <LanguageSwitcher />
           <Menu as="div" className="relative inline-block text-left">
-            <MenuButton as={Button} variant="secondary" className="w-full">
+            <MenuButton className="header-control focus-visible:outline-primary-500 inline-flex w-full items-center justify-center gap-2 rounded-md bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
               {t('resumeList.menu')}
               <ChevronDownIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
             </MenuButton>
-            <MenuItems className="absolute right-0 z-50 mt-2 w-48 origin-top-right rounded-md bg-white shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
+            {/* Das Menü ist ein viewport-begrenztes Overlay; nur seine Einträge scrollen bei Platzmangel. */}
+            <MenuItems
+              anchor={{ to: 'bottom end', gap: 8, padding: 8 }}
+              className="z-50 w-48 overscroll-contain rounded-md bg-white shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none"
+            >
               <div className="py-1">
-                {dynamischenMenuItems.map((item, index) => (
-                  <React.Fragment key={index}>{item}</React.Fragment>
-                ))}
-                {/* Öffentliche Seiten (S-02): ohne Login kein Logout-Eintrag */}
-                {storedUser && pageId !== PageId.Login && (
-                  <MenuItem>
-                    {({ active }) => (
-                      <button
-                        onClick={() => handleLogout()}
-                        className={`${
-                          active ? 'bg-gray-100' : ''
-                        } block w-full px-4 py-2 text-left text-sm text-gray-700`}
+                {showAccountActions && (
+                  <>
+                    {pageId !== PageId.ResumeEdit && (
+                      <MenuItem
+                        as={Button}
+                        variant="ghost"
+                        className={menuItemClassName}
+                        icon={<ButtonIcon icon={faPlus} />}
+                        onClick={() => navigate('/resume/0')}
                       >
-                        {t('common.logout')}
-                      </button>
+                        {t('resumeList.newResume')}
+                      </MenuItem>
                     )}
-                  </MenuItem>
-                )}
-                <MenuItem>
-                  {({ active }) => (
-                    <button
-                      onClick={() => setIsAboutOpen(true)}
-                      className={`${active ? 'bg-gray-100' : ''} block w-full px-4 py-2 text-left text-sm text-gray-700`}
+                    {pageId !== PageId.ResumeList && (
+                      <MenuItem
+                        as={Button}
+                        variant="ghost"
+                        className={menuItemClassName}
+                        onClick={() => navigate('/resumes')}
+                      >
+                        {t('navigation.resumes')}
+                      </MenuItem>
+                    )}
+                    {pageId !== PageId.Profile && (
+                      <MenuItem
+                        as={Button}
+                        variant="ghost"
+                        className={menuItemClassName}
+                        onClick={() => navigate('/profile')}
+                      >
+                        {t('resumeList.editProfile')}
+                      </MenuItem>
+                    )}
+                    {pageId !== PageId.ResumeEdit && (
+                      <MenuItem
+                        as={Button}
+                        variant="ghost"
+                        className={menuItemClassName}
+                        onClick={() => navigate('/changeaccess')}
+                      >
+                        {t('resumeList.changeAccess')}
+                      </MenuItem>
+                    )}
+                    <MenuItem
+                      as={Button}
+                      variant="ghost"
+                      className={menuItemClassName}
+                      onClick={handleLogout}
                     >
-                      {t('common.about')}
-                    </button>
-                  )}
+                      {t('common.logout')}
+                    </MenuItem>
+                  </>
+                )}
+                <MenuItem
+                  as={Button}
+                  variant="ghost"
+                  className={menuItemClassName}
+                  onClick={() => setIsAboutOpen(true)}
+                >
+                  {t('common.about')}
                 </MenuItem>
               </div>
             </MenuItems>

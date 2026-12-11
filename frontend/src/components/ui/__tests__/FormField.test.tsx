@@ -37,6 +37,20 @@ describe('FormField', () => {
     expect(screen.getByLabelText('Status')).toHaveAttribute('aria-describedby', 'status-error');
     expect(screen.getByRole('alert')).toHaveTextContent('Required');
   });
+
+  it('leaves other children and the control’s own invalid state intact', () => {
+    render(
+      <FormField htmlFor="email" label="Email">
+        <input id="email" aria-invalid="grammar" />
+        <span id="note">Optional note</span>
+        {'Additional text'}
+      </FormField>
+    );
+
+    expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'grammar');
+    expect(screen.getByText('Optional note')).not.toHaveAttribute('aria-invalid');
+    expect(screen.getByText('Additional text')).toBeVisible();
+  });
 });
 
 it('renders section card contents', () => {

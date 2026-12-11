@@ -40,8 +40,10 @@ test.describe('Login', () => {
   test('erfolgreich -> Resumeliste', async ({ page }) => {
     await gotoPage(page, '/');
     await page.getByLabel(/benutzername|loginname/i).fill('demo');
-    await page.getByLabel(/^passwort$/i).fill('demo');
-    await page.getByRole('button', { name: /anmelden/i }).click();
+    const password = page.getByLabel(/^passwort$/i);
+
+    await password.fill('demo');
+    await password.press('Enter');
 
     await expect(page).toHaveURL(/resumes/);
     await expect(page.getByRole('heading', { name: /bewerbungen/i })).toBeVisible();
@@ -53,9 +55,10 @@ test.describe('Login', () => {
     await page.getByLabel(/^passwort$/i).fill('x');
     await page.getByRole('button', { name: /anmelden/i }).click();
 
-    // Login.tsx zeigt bei fehlgeschlagenem Login t('common.serverError')
-    // plus Feldfehler ("Prüfen Sie den Benutzernamen")
-    await expect(page.getByText(/serverfehler|prüf/i).first()).toBeVisible();
+    const fieldError = page.getByText('Überprüfen Sie den Benutzernamen', { exact: true });
+
+    await expect(fieldError).toBeVisible();
+    await expect(fieldError).toHaveCSS('color', 'rgb(220, 38, 38)');
   });
 
   test('Pflichtfelder zeigen zugängliche Fehlermeldungen ohne Überlauf', async ({ page }) => {

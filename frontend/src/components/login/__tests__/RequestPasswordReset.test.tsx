@@ -11,7 +11,8 @@
 
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 import RequestPasswordReset from '../RequestPasswordReset';
 import i18n from 'utils/i18n/i18n';
@@ -26,8 +27,11 @@ const mockRequestPasswordReset = requestPasswordReset as jest.Mock;
 
 const renderForm = () => {
   const view = render(
-    <MemoryRouter>
-      <RequestPasswordReset />
+    <MemoryRouter initialEntries={['/restore']}>
+      <Routes>
+        <Route path="/restore" element={<RequestPasswordReset />} />
+        <Route path="/login" element={<h1>Anmeldung</h1>} />
+      </Routes>
     </MemoryRouter>
   );
   const form = view.container.querySelector('form');
@@ -81,5 +85,43 @@ describe('RequestPasswordReset (H-25, ts:S8786)', () => {
     expect(Date.now() - started).toBeLessThan(2000);
     await waitFor(() => expect(mockRequestPasswordReset).toHaveBeenCalledWith(longEmail, 'demo'));
     expect(screen.queryByText(i18n.t('passwordReset.invalidEmail'))).not.toBeInTheDocument();
+  });
+
+  it('kehrt vom Formular per Tastatur zur Anmeldung zurück, ohne die Anfrage abzusenden', async () => {
+    const user = userEvent.setup();
+
+    renderForm();
+    const back = screen.getByRole('button', { name: 'Zurück zur Anmeldeseite' });
+
+    expect(back.querySelector('svg[data-icon="angles-left"]')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+    back.focus();
+    await user.keyboard('{Enter}');
+
+    expect(screen.getByRole('heading', { name: 'Anmeldung' })).toBeInTheDocument();
+    expect(mockRequestPasswordReset).not.toHaveBeenCalled();
+  });
+
+  it('kehrt nach der Bestätigung per Tastatur zur Anmeldung zurück', async () => {
+    const user = userEvent.setup();
+    const { form } = renderForm();
+
+    await user.type(screen.getByLabelText(/benutzername/i), 'demo');
+    await user.type(screen.getByLabelText(/e-?mail/i), 'demo@example.com');
+    submit(form);
+    expect(await screen.findByText(i18n.t('passwordReset.emailSent'))).toBeInTheDocument();
+    const back = screen.getByRole('button', { name: 'Zurück zur Anmeldeseite' });
+
+    expect(back.querySelector('svg[data-icon="angles-left"]')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+    back.focus();
+    await user.keyboard(' ');
+
+    expect(screen.getByRole('heading', { name: 'Anmeldung' })).toBeInTheDocument();
+    expect(mockRequestPasswordReset).toHaveBeenCalledTimes(1);
   });
 });
