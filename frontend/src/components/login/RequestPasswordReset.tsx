@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { useTranslation } from 'react-i18next';
+import { faAnglesLeft } from '@fortawesome/free-solid-svg-icons';
 import { FormField } from '../ui/FormField';
 import Button from '../ui/Button';
+import ButtonIcon from '../ui/ButtonIcon';
 import { requestPasswordReset } from '../../shared/api/queries';
 import { isEmailLike } from '../../utils/validation';
 
@@ -77,7 +79,11 @@ const RequestPasswordReset: React.FC = () => {
               <p>{t('passwordReset.emailSent')}</p>
               <p className="mt-2">{t('passwordReset.checkInbox')}</p>
             </div>
-            <Button variant="primary" onClick={() => navigate('/login')}>
+            <Button
+              variant="primary"
+              onClick={() => navigate('/login')}
+              icon={<ButtonIcon icon={faAnglesLeft} />}
+            >
               {t('navigation.backToLogin')}
             </Button>
           </div>
@@ -139,7 +145,12 @@ const RequestPasswordReset: React.FC = () => {
 
             {/* Back to login */}
             <div className="mt-4 text-center">
-              <Button variant="ghost" onClick={() => navigate('/login')} disabled={isLoading}>
+              <Button
+                variant="ghost"
+                onClick={() => navigate('/login')}
+                disabled={isLoading}
+                icon={<ButtonIcon icon={faAnglesLeft} />}
+              >
                 {t('navigation.backToLogin')}
               </Button>
             </div>

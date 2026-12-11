@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faMagnifyingGlass, faPencil, faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { Contact } from '../../../../interfaces/Contact';
 import ButtonIcon from '../ui/ButtonIcon';
 import Button from '../ui/Button';
@@ -36,7 +36,13 @@ export default function ContactSection({
 
       {hasCompany && (
         <div className="mb-3 grid auto-cols-[minmax(min-content,1fr)] grid-flow-col gap-1 sm:gap-2">
-          <Button type="button" variant="secondary" className={actionClassName} onClick={onSelect}>
+          <Button
+            type="button"
+            variant="secondary"
+            className={actionClassName}
+            onClick={onSelect}
+            icon={<ButtonIcon icon={faMagnifyingGlass} />}
+          >
             <span>{t('resumeEdit.selectContact')}</span>
           </Button>
 
@@ -56,6 +62,7 @@ export default function ContactSection({
                 variant="secondary"
                 className={actionClassName}
                 onClick={onEdit}
+                icon={<ButtonIcon icon={faPencil} />}
               >
                 <span>{t('common.edit')}</span>
               </Button>

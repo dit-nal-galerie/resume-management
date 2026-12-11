@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { faAnglesLeft } from '@fortawesome/free-solid-svg-icons';
 import { FormField } from '../ui/FormField';
 import PageHeader from '../ui/PageHeader';
 import Button from '../ui/Button';
+import ButtonIcon from '../ui/ButtonIcon';
 import { PageId } from '../ui/PageId';
 import { validateToken, resetPassword } from '../../shared/api/queries';
 
@@ -123,7 +125,11 @@ const ResetPassword: React.FC = () => {
                 <p>{t('passwordReset.resetSuccess')}</p>
                 <p className="mt-2">{t('passwordReset.redirecting')}</p>
               </div>
-              <Button variant="primary" onClick={() => navigate('/login')}>
+              <Button
+                variant="primary"
+                onClick={() => navigate('/login')}
+                icon={<ButtonIcon icon={faAnglesLeft} />}
+              >
                 {t('navigation.backToLogin')}
               </Button>
             </div>
@@ -193,7 +199,12 @@ const ResetPassword: React.FC = () => {
 
               {/* Back to login */}
               <div className="mt-4 text-center">
-                <Button variant="ghost" onClick={() => navigate('/login')} disabled={isLoading}>
+                <Button
+                  variant="ghost"
+                  onClick={() => navigate('/login')}
+                  disabled={isLoading}
+                  icon={<ButtonIcon icon={faAnglesLeft} />}
+                >
                   {t('navigation.backToLogin')}
                 </Button>
               </div>

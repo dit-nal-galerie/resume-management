@@ -48,7 +48,13 @@ test.describe('Resume anlegen & editieren', () => {
     await companyModal.getByLabel(/^Stadt$/i).fill('Stuttgart');
     await companyModal.getByLabel(/^Straße$/i).fill('Königstraße');
     await companyModal.getByLabel(/^Hausnummer$/i).fill('1');
-    await companyModal.getByRole('button', { name: /^Speichern$/i }).click();
+    const saveCompany = companyModal.getByRole('button', { name: 'Speichern', exact: true });
+
+    await expect(saveCompany.locator('svg[data-icon="check"]')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+    await saveCompany.press('Enter');
     await expect(companySection.getByText('Neue GmbH')).toBeVisible();
 
     // Kontakt-Buttons erscheinen erst, wenn eine Firma gesetzt ist
@@ -62,7 +68,13 @@ test.describe('Resume anlegen & editieren', () => {
 
     await contactModal.getByLabel(/^Name$/i).fill('Frau Beispiel');
     await contactModal.getByLabel(/^E-?Mail$/i).fill('frau@example.com');
-    await contactModal.getByRole('button', { name: /^Speichern$/i }).click();
+    const saveContact = contactModal.getByRole('button', { name: 'Speichern', exact: true });
+
+    await expect(saveContact.locator('svg[data-icon="check"]')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+    await saveContact.press('Space');
 
     // Modal schließt sich wieder (lokaler Speicher der App)
     await expect(contactModal).toBeHidden();
@@ -70,6 +82,74 @@ test.describe('Resume anlegen & editieren', () => {
     // Resume speichern: Erfolgs-Alert (auto-dismiss) + Redirect zur Liste
     await page.getByRole('button', { name: /^Speichern$/i }).click();
     await expect(page).toHaveURL(/\/resumes/);
+  });
+
+  test('Bewerbung ansehen, Historie öffnen und zurückkehren per Tastatur', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const resume = {
+      resumeId: 123,
+      position: 'Frontend',
+      stateId: 1,
+      stateText: 'Eingetragen',
+      link: '',
+      comment: '',
+      created: '',
+      contactCompany: { contactid: 42, name: 'Demo' },
+      contactRecrutingCompany: null,
+    };
+
+    await page.route(apiPath('/meanrede'), (route) => route.fulfill({ status: 401 }));
+    await page.route(apiPath('/getResumesWithUsers'), (route) => route.fulfill({ json: [resume] }));
+    await page.route(apiPath('/resume/123'), (route) => route.fulfill({ json: resume }));
+    await page.route(apiPath('/resume/123/history'), (route) => route.fulfill({ json: [] }));
+    await gotoPage(page, '/resumes');
+
+    const history = page.getByRole('button', { name: 'Historie', exact: true });
+    const dialog = page.getByRole('dialog', { name: 'Frontend' });
+    const viewEdit = page.getByRole('button', { name: 'Anschauen/Ändern', exact: true });
+
+    await expect(viewEdit.locator('svg[data-icon="eye"]')).toHaveAttribute('aria-hidden', 'true');
+    await expect(history.locator('svg[data-icon="table-columns"]')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await history.press('Space');
+    await expect(dialog.getByText('Kein Verlauf gefunden')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(history).toBeFocused();
+
+    await viewEdit.press('Enter');
+    await expect(page).toHaveURL(/\/resume\/123$/);
+    await expect(history.locator('svg[data-icon="table-columns"]')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+    await history.press('Enter');
+    await expect(dialog.getByText('Kein Verlauf gefunden')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+
+    const view = page.getByRole('button', { name: 'Ansehen', exact: true });
+    const back = page.getByRole('button', { name: 'Zurück zur Liste', exact: true });
+
+    await expect(view.locator('svg[data-icon="eye"]')).toHaveAttribute('aria-hidden', 'true');
+    await expect(back.locator('svg[data-icon="angles-left"]')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const viewDialog = page.waitForEvent('dialog');
+    const activation = view.press('Space');
+    const alert = await viewDialog;
+
+    expect(alert.type()).toBe('alert');
+    expect(alert.message()).toContain('Demo');
+    await alert.accept();
+    await activation;
+    await back.press('Enter');
+    await expect(page).toHaveURL(/\/resumes$/);
   });
 
   test('Der offene Statusfilter passt auf 320 px und lässt Status auswählen', async ({ page }) => {
@@ -123,6 +203,8 @@ test.describe('Resume anlegen & editieren', () => {
             created: '',
             company: { companyId: 10, name: 'Beispiel GmbH' },
             contactCompany: { contactid: 42, name: 'Demo', email: 'kontakt@example.org' },
+            recrutingCompany: { companyId: 20, name: 'Recruiter GmbH' },
+            contactRecrutingCompany: { contactid: 43, name: 'Recruiter Demo' },
           },
         })
       );
@@ -133,13 +215,19 @@ test.describe('Resume anlegen & editieren', () => {
         {
           locale: 'de',
           menu: 'Menü',
-          section: 'Firmenkontakt',
+          companySections: ['Firma', 'Recruiter'],
+          contactSections: ['Firmenkontakt', 'Recruiter Kontakt'],
+          selectCompany: 'Firma auswählen',
+          edit: 'Bearbeiten',
           actions: ['Kontakt auswählen', 'Neuer Kontakt', 'Bearbeiten', 'Löschen'],
         },
         {
           locale: 'en',
           menu: 'Menu',
-          section: 'Company Contact',
+          companySections: ['Company', 'Recruiter'],
+          contactSections: ['Company Contact', 'Recruiter Contact'],
+          selectCompany: 'Select company',
+          edit: 'Edit',
           actions: ['Select contact', 'New contact', 'Edit', 'Remove'],
         },
       ];
@@ -159,36 +247,62 @@ test.describe('Resume anlegen & editieren', () => {
         await expect(language).toBeFocused();
         await expect(language).toHaveCSS('outline-style', 'solid');
 
-        const contact = page.locator('section').filter({
-          has: page.getByRole('heading', { name: layout.section, exact: true }),
-        });
-        const actions = contact.getByRole('button');
+        for (const title of layout.companySections) {
+          const company = page.locator('section').filter({
+            has: page.getByRole('heading', { name: title, exact: true }),
+          });
 
-        await expect(actions).toHaveText(layout.actions);
-        await expect(actions.nth(1).locator('svg[data-icon="plus"]')).toBeVisible();
-        await expect(actions.nth(3).locator('svg[data-icon="trash"]')).toBeVisible();
-        await actions.first().scrollIntoViewIfNeeded();
-        const firstBox = await actions.first().boundingBox();
-        const contactBox = await contact.boundingBox();
+          for (const [name, icon] of [
+            [layout.selectCompany, 'magnifying-glass'],
+            [layout.edit, 'pencil'],
+          ]) {
+            const button = company.getByRole('button', { name, exact: true });
+            const svg = button.locator(`svg[data-icon="${icon}"]`);
 
-        for (const action of await actions.all()) {
-          await expect(action).toBeInViewport({ ratio: 1 });
-          const box = await action.boundingBox();
+            await expect(svg).toBeVisible();
+            await expect(svg).toHaveAttribute('aria-hidden', 'true');
+            const box = await button.boundingBox();
 
-          expect(box?.y).toBe(firstBox?.y);
-          expect(box?.height).toBe(firstBox?.height);
-          expect(box?.height).toBeGreaterThanOrEqual(44);
-          expect(box?.width).toBeGreaterThanOrEqual(44);
-          expect(await action.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+            expect(box?.height).toBeGreaterThanOrEqual(44);
+            expect(box?.width).toBeGreaterThanOrEqual(44);
+          }
         }
 
-        expect(contactBox?.width).toBeLessThanOrEqual(width);
-        const { scrollWidth, clientWidth } = await contact.evaluate((el) => ({
-          scrollWidth: el.scrollWidth,
-          clientWidth: el.clientWidth,
-        }));
+        for (const title of layout.contactSections) {
+          const contact = page.locator('section').filter({
+            has: page.getByRole('heading', { name: title, exact: true }),
+          });
+          const actions = contact.getByRole('button');
 
-        expect(scrollWidth, layout.locale).toBeLessThanOrEqual(clientWidth);
+          await expect(actions).toHaveText(layout.actions);
+          await actions.first().scrollIntoViewIfNeeded();
+          const firstBox = await actions.first().boundingBox();
+          const contactBox = await contact.boundingBox();
+
+          for (const [index, icon] of ['magnifying-glass', 'plus', 'pencil', 'trash'].entries()) {
+            const action = actions.nth(index);
+            const svg = action.locator(`svg[data-icon="${icon}"]`);
+
+            await expect(svg).toBeVisible();
+            await expect(svg).toHaveAttribute('aria-hidden', 'true');
+            await expect(action).toBeInViewport({ ratio: 1 });
+            const box = await action.boundingBox();
+
+            expect(box?.y).toBe(firstBox?.y);
+            expect(box?.height).toBe(firstBox?.height);
+            expect(box?.height).toBeGreaterThanOrEqual(44);
+            expect(box?.width).toBeGreaterThanOrEqual(44);
+            expect(await action.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+          }
+
+          expect(contactBox?.width).toBeLessThanOrEqual(width);
+          const { scrollWidth, clientWidth } = await contact.evaluate((el) => ({
+            scrollWidth: el.scrollWidth,
+            clientWidth: el.clientWidth,
+          }));
+
+          expect(scrollWidth, layout.locale).toBeLessThanOrEqual(clientWidth);
+        }
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       }
     });
@@ -229,10 +343,7 @@ test.describe('Resume anlegen & editieren', () => {
 
       const save = page.getByRole('button', { name: 'Speichern', exact: true });
 
-      await expect(save.locator('svg[data-icon="floppy-disk"]')).toHaveAttribute(
-        'aria-hidden',
-        'true'
-      );
+      await expect(save.locator('svg[data-icon="check"]')).toHaveAttribute('aria-hidden', 'true');
       const saveTarget = await save.boundingBox();
 
       expect(saveTarget?.width).toBeGreaterThanOrEqual(44);
