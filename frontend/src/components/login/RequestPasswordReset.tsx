@@ -91,7 +91,11 @@ const RequestPasswordReset: React.FC = () => {
             )}
 
             {/* Username */}
-            <FormField label={t('passwordReset.username')} htmlFor="loginname">
+            <FormField
+              label={t('passwordReset.username')}
+              htmlFor="loginname"
+              error={errors.loginname}
+            >
               <input
                 id="loginname"
                 type="text"
@@ -106,11 +110,10 @@ const RequestPasswordReset: React.FC = () => {
                 onBlur={handleBlur}
                 disabled={isLoading}
               />
-              {errors.loginname && <p className="mt-1 text-sm text-red-500">{errors.loginname}</p>}
             </FormField>
 
             {/* Email */}
-            <FormField label={t('passwordReset.email')} htmlFor="email">
+            <FormField label={t('passwordReset.email')} htmlFor="email" error={errors.email}>
               <input
                 id="email"
                 type="email"
@@ -125,7 +128,6 @@ const RequestPasswordReset: React.FC = () => {
                 onBlur={handleBlur}
                 disabled={isLoading}
               />
-              {errors.email && <p className="mt-1 text-sm text-red-500">{errors.email}</p>}
             </FormField>
 
             {/* Submit button */}
@@ -140,7 +142,7 @@ const RequestPasswordReset: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/login')}
-                className="text-primary-500 hover:underline focus:outline-none"
+                className="text-primary-700 hover:underline focus-visible:outline"
                 disabled={isLoading}
               >
                 {t('navigation.backToLogin')}

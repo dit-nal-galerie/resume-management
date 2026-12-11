@@ -100,7 +100,7 @@ const Login: React.FC = () => {
         <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-md">
           <form onSubmit={handleLogin} className="space-y-4">
             {/* Username */}
-            <FormField label={t('login.username')} htmlFor="loginname">
+            <FormField label={t('login.username')} htmlFor="loginname" error={errors.loginname}>
               <input
                 id="loginname"
                 type="text"
@@ -115,11 +115,10 @@ const Login: React.FC = () => {
                 onBlur={handleBlur}
                 ref={loginInputRef}
               />
-              {errors.loginname && <p className="mt-1 text-sm text-red-500">{errors.loginname}</p>}
             </FormField>
 
             {/* Password */}
-            <FormField label={t('login.password')} htmlFor="password">
+            <FormField label={t('login.password')} htmlFor="password" error={errors.password}>
               <input
                 id="password"
                 type="password"
@@ -133,11 +132,10 @@ const Login: React.FC = () => {
                 onChange={(e) => setPassword(e.target.value)}
                 onBlur={handleBlur}
               />
-              {errors.password && <p className="mt-1 text-sm text-red-500">{errors.password}</p>}
             </FormField>
 
             {/* Server error */}
-            {serverError && <p className="mt-2 text-center text-red-500">{serverError}</p>}
+            {serverError && <p className="text-danger-600 mt-2 text-center">{serverError}</p>}
 
             {/* Buttons */}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
@@ -153,7 +151,7 @@ const Login: React.FC = () => {
               <button
                 type="button"
                 onClick={handleRestorePassword}
-                className="text-primary-500 hover:underline focus:outline-none"
+                className="text-primary-700 hover:underline focus-visible:outline"
               >
                 {t('login.forgotPassword')}
               </button>

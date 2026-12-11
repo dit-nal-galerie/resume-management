@@ -57,4 +57,27 @@ test.describe('Login', () => {
     // plus Feldfehler ("Prüfen Sie den Benutzernamen")
     await expect(page.getByText(/serverfehler|prüf/i).first()).toBeVisible();
   });
+
+  test('Pflichtfelder zeigen zugängliche Fehlermeldungen ohne Überlauf', async ({ page }) => {
+    for (const viewport of [
+      { width: 375, height: 667 },
+      { width: 768, height: 1024 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await gotoPage(page, '/login');
+      await page.getByRole('button', { name: /anmelden/i }).click();
+      const username = page.getByLabel(/benutzername|loginname/i);
+      const password = page.getByLabel(/^passwort$/i);
+
+      await expect(username).toHaveAttribute('aria-invalid', 'true');
+      await expect(password).toHaveAttribute('aria-invalid', 'true');
+      const errorId = await username.getAttribute('aria-describedby');
+
+      expect(errorId).toBeTruthy();
+      await expect(page.locator(`[id="${errorId}"]`)).toBeVisible();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+      ).toBe(true);
+    }
+  });
 });

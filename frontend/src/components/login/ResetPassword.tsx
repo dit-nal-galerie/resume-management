@@ -137,7 +137,11 @@ const ResetPassword: React.FC = () => {
               )}
 
               {/* New password */}
-              <FormField label={t('passwordReset.newPassword')} htmlFor="newPassword">
+              <FormField
+                label={t('passwordReset.newPassword')}
+                htmlFor="newPassword"
+                error={errors.newPassword}
+              >
                 <input
                   id="newPassword"
                   type="password"
@@ -152,13 +156,14 @@ const ResetPassword: React.FC = () => {
                   onBlur={handleBlur}
                   disabled={isLoading}
                 />
-                {errors.newPassword && (
-                  <p className="mt-1 text-sm text-red-500">{errors.newPassword}</p>
-                )}
               </FormField>
 
               {/* Confirm password */}
-              <FormField label={t('passwordReset.confirmPassword')} htmlFor="confirmPassword">
+              <FormField
+                label={t('passwordReset.confirmPassword')}
+                htmlFor="confirmPassword"
+                error={errors.confirmPassword}
+              >
                 <input
                   id="confirmPassword"
                   type="password"
@@ -173,9 +178,6 @@ const ResetPassword: React.FC = () => {
                   onBlur={handleBlur}
                   disabled={isLoading}
                 />
-                {errors.confirmPassword && (
-                  <p className="mt-1 text-sm text-red-500">{errors.confirmPassword}</p>
-                )}
               </FormField>
 
               {/* Submit button */}
@@ -196,7 +198,7 @@ const ResetPassword: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => navigate('/login')}
-                  className="text-primary-500 hover:underline focus:outline-none"
+                  className="text-primary-700 hover:underline focus-visible:outline"
                   disabled={isLoading}
                 >
                   {t('navigation.backToLogin')}

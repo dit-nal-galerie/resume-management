@@ -7,6 +7,7 @@ import { getUserProfile, updateAccessData } from '../../shared/api/queries';
 import PageHeader from '../ui/PageHeader';
 import ButtonIcon from '../ui/ButtonIcon';
 import Button from '../ui/Button';
+import SectionCard from '../ui/SectionCard';
 import { PageId } from '../ui/PageId';
 import { faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
 import { User } from '../../../../interfaces';
@@ -100,7 +101,7 @@ const ChangeAccessData: React.FC = () => {
     <div className="mx-auto max-w-5xl rounded-lg bg-white p-6 shadow-md">
       <PageHeader pageTitle={t('resumeList.changeAccess')} pageId={PageId.Login} />
       <div className="flex min-h-screen items-center justify-center bg-gray-100">
-        <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-md">
+        <SectionCard className="w-full max-w-md space-y-4">
           {/* Loginname */}
           <FormField
             label={
@@ -109,6 +110,7 @@ const ChangeAccessData: React.FC = () => {
               </>
             }
             htmlFor="loginname"
+            error={errors.loginname}
           >
             <input
               id="loginname"
@@ -119,7 +121,6 @@ const ChangeAccessData: React.FC = () => {
               placeholder={t('login.usernamePlaceholder')}
               required
             />
-            {errors.loginname && <div className="text-sm text-red-600">{errors.loginname}</div>}
           </FormField>
 
           {/* E-Mail */}
@@ -130,6 +131,7 @@ const ChangeAccessData: React.FC = () => {
               </>
             }
             htmlFor="email"
+            error={errors.email}
           >
             <input
               id="email"
@@ -140,7 +142,6 @@ const ChangeAccessData: React.FC = () => {
               placeholder={t('profile.email')}
               required
             />
-            {errors.email && <div className="text-sm text-red-600">{errors.email}</div>}
           </FormField>
           {/* Altes Passwort / Passwort */}
           <FormField
@@ -151,6 +152,7 @@ const ChangeAccessData: React.FC = () => {
               </>
             }
             htmlFor="oldPassword"
+            error={errors.oldPassword}
           >
             <input
               id="oldPassword"
@@ -161,7 +163,6 @@ const ChangeAccessData: React.FC = () => {
               placeholder={t('login.passwordPlaceholder')}
               required
             />
-            {errors.oldPassword && <div className="text-sm text-red-600">{errors.oldPassword}</div>}
           </FormField>
           {/* Checkbox Passwort ändern */}
           <div className="flex items-center space-x-2">
@@ -186,6 +187,7 @@ const ChangeAccessData: React.FC = () => {
                   </>
                 }
                 htmlFor="password"
+                error={errors.password}
               >
                 <input
                   id="password"
@@ -196,7 +198,6 @@ const ChangeAccessData: React.FC = () => {
                   placeholder={t('passwordReset.newPasswordPlaceholder')}
                   required
                 />
-                {errors.password && <div className="text-sm text-red-600">{errors.password}</div>}
               </FormField>
               <FormField
                 label={
@@ -205,6 +206,7 @@ const ChangeAccessData: React.FC = () => {
                   </>
                 }
                 htmlFor="password2"
+                error={errors.password2}
               >
                 <input
                   id="password2"
@@ -215,7 +217,6 @@ const ChangeAccessData: React.FC = () => {
                   placeholder={t('passwordReset.confirmPasswordPlaceholder')}
                   required
                 />
-                {errors.password2 && <div className="text-sm text-red-600">{errors.password2}</div>}
               </FormField>
             </>
           )}
@@ -230,7 +231,7 @@ const ChangeAccessData: React.FC = () => {
               {t('common.back')}
             </Button>
           </div>
-        </div>
+        </SectionCard>
       </div>
     </div>
   );

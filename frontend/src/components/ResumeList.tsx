@@ -12,6 +12,7 @@ import { getResumesWithUsers, getUserAnredeAndName } from '../shared/api/queries
 import { ApiError } from '../shared/api/apiRequest';
 import ApiErrorAlert from './ui/ApiErrorAlert';
 import Button from './ui/Button';
+import SectionCard from './ui/SectionCard';
 
 import { useStates } from '../features/dictionaries/hooks';
 import MultiSelectStatusPopover from './common/MultiSelectStatusPopover';
@@ -154,7 +155,7 @@ const ResumeList: React.FC = () => {
 
       {/* Filterleiste */}
       <div className="mb-4 flex flex-col items-start gap-3 md:flex-row md:items-end">
-        <div className="min-w-[280px]">
+        <div className="w-full max-w-sm">
           <MultiSelectStatusPopover
             label={t('common.status')}
             options={states as StatusItem[]}
@@ -169,7 +170,7 @@ const ResumeList: React.FC = () => {
       {/* Kartenliste */}
       <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
         {displayResumes.map((resume) => (
-          <div key={resume.resumeId} className="relative rounded-lg bg-gray-100 p-4 shadow-md">
+          <SectionCard key={resume.resumeId} className="relative">
             <h3 className="text-lg font-semibold">{resume.position}</h3>
             <p className="text-gray-600">
               {t('resumeList.company')}: {resume.company?.name}
@@ -197,7 +198,7 @@ const ResumeList: React.FC = () => {
                 </Button>
               )}
             </div>
-          </div>
+          </SectionCard>
         ))}
       </div>
 
