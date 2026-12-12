@@ -245,6 +245,12 @@ test.describe('Resume anlegen & editieren', () => {
         })
       );
       await gotoPage(page, '/resume/123');
+      const mainWidth = await page
+        .getByRole('main')
+        .evaluate((element) => element.getBoundingClientRect().width);
+
+      // The shell's 8px padding on each side must not make contact actions overflow.
+      expect(mainWidth).toBeCloseTo(width - 16, 0);
 
       const language = page.getByRole('combobox', { name: 'Select language' });
       const layouts = [

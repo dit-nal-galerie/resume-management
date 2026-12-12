@@ -23,7 +23,8 @@ Ein webbasiertes System, das Benutzern hilft, den Überblick über ihre Bewerbun
 
 ## ✨ Features
 
-- Alle Seiten verwenden einen über die volle Breite angehefteten Kopf- und Fußbereich; der Fußbereich verlinkt Datenschutz und Impressum mit mindestens 44 × 44 px großen Bedienflächen. Der Seiteninhalt scrollt im Dokument.
+- Alle Seiten nutzen eine fensterhohe Flexbox mit blauem Kopfbereich, weißem Inhaltsbereich und grünem Fußbereich; nur der Inhalt scrollt. Ein grauer Hintergrund, 0,25 rem vertikaler und 0,5 rem horizontaler Außenabstand sowie 0,5 rem Zwischenräume rahmen die abgerundeten Bereiche ein. Jeder Bereich hat 1 rem Innenabstand; die Layoutkonstanten stehen in `frontend/src/styles/_layout-constants.scss`. Der Fußbereich verlinkt Datenschutz und Impressum mit mindestens 44 × 44 px großen Bedienflächen.
+- Das Bewerbungsraster nutzt die gesamte verfügbare Breite innerhalb des Inhaltsabstands; seine Karten bleiben auf kleinen Bildschirmen einspaltig und ab 768 px zweispaltig.
 - Gut lesbare Formulare mit zugeordneten Feldfehlern und einheitlichen Abschnittskarten.
 - Native Auswahllisten in Sprachwahl, Profil, Kontakt, Bewerbung und Status-/Historien-Dialogen reservieren Platz für den Pfeil und behalten die native Tastatur- und Touchbedienung.
 - Menü und Sprachauswahl sind so hoch wie einzeilige Textfelder (42 px); auf Touchgeräten bleiben mindestens 44 × 44 px große Bedienflächen erhalten.

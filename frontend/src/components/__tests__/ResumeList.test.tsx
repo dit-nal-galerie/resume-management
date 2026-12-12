@@ -129,6 +129,16 @@ describe('ResumeList (S-06 ApiErrorAlert)', () => {
     expect(await screen.findByRole('heading', { name: 'Bewerbung 1' })).toBeInTheDocument();
   });
 
+  it('uses the available width while keeping the responsive card grid', async () => {
+    mockGetResumes.mockResolvedValueOnce([{ resumeId: 1, position: 'Entwickler', stateText: '' }]);
+    const { container } = renderList();
+
+    expect(await screen.findByText('Entwickler')).toBeInTheDocument();
+    expect(container.firstElementChild).toHaveClass('w-full', 'py-6');
+    expect(container.firstElementChild).not.toHaveClass('max-w-5xl', 'p-6', 'px-6');
+    expect(container.querySelector('.grid')).toHaveClass('grid-cols-1', 'md:grid-cols-2', 'gap-4');
+  });
+
   it('bleibt auch dann ruhig, wenn der Abruf nach dem Retry erneut scheitert', async () => {
     mockGetResumes
       .mockRejectedValueOnce(new ApiError(500, 'api.error.server'))

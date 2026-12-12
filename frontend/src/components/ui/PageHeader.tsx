@@ -50,7 +50,7 @@ const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
 
   return (
     <>
-      <header className="sticky top-0 z-20 flex w-full flex-wrap items-center justify-between gap-2 bg-gray-800 p-2 text-white">
+      <header className="z-20 flex w-full shrink-0 flex-wrap items-center justify-between gap-2">
         <h2 className="min-w-0 break-words text-lg font-semibold sm:text-xl">
           {pageTitle}
           {pageId === PageId.ResumeList && storedUser
