@@ -152,6 +152,14 @@ Responsibilities:
 - React components, UI/UX, state management (react-query + hooks)
 - i18n completeness (de + en) for everything it ships
 
+**Hard rule — Responsive (gilt für ALLE FE-Tasks):**
+
+- **Every new or changed page/component must be responsive from the start** — no fixed-width layouts, no `whitespace-nowrap`-Layouts, no horizontal page scroll.
+- Target viewports: **320 / 375 / 768 / 1024+** px; mobile-first with Tailwind breakpoints (`sm:640`, `md:768`, `lg:1024`).
+- Touch targets ≥ 44×44 px; text ≥ 14 px; tables become card layouts below 768 px.
+- Verify before hand-off: DevTools at 375×667 **and** 768×1024 — zero horizontal overflow (`document.scrollingElement.scrollWidth <= innerWidth`).
+- Exceptions must be justified in the PR description (e.g. intentionally scrollable table containers with `overflow-x-auto`).
+
 Global Layout (H-04):
 
 - Sticky Header (base: `PageHeader`)
