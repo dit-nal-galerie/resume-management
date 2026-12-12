@@ -431,24 +431,23 @@ Stand nach jedem Fix in dieser Tabelle aktualisieren.
   не-рутинных решениях, строгий orchestrator, 1–2 точных web-запроса.
 - [x] **PR #52 смержен** (2026-12-12, merge `a05a69e`); CI на `main` зелёный
   (`test`, `test-js`, `sonar` — pass).
-- [ ] Базовые правила дотащены до всех агентов (`.opencode/agents/*` при их коммите —
-  отдельная задача, не в этом PR).
+- [x] Agent rules propagated to all specialized agents via PR #55, merged into main as 9c4ce1a; main CI passed.
 - **Критерии**: правила в `AGENTS.md` на `main` ✅; расход за следующий полный рабочий день
   снижен относительно baseline (цель −30…40%) без потери покрытия тестов — **ожидает замера**.
-- **Jira**: No dedicated issue is linked to P-01; SCRUM-69 is the separate Epic for KI/OpenCode settings. Keep P-01 In Progress until agent-rule rollout is merged and the full-day token measurement is recorded; assign any P-01 issue to the project owner when created.
+- **Jira**: No dedicated issue is linked to P-01. The agent-rule rollout is complete; keep P-01 In Progress until the full-day token measurement is recorded. No Jira issue is assigned for this remaining measurement task.
 
-#### P-02 - KI-Optimisation: OpenCode/AI settings - Epic [SCRUM-69](https://resume-management.atlassian.net/browse/SCRUM-69) [~]
+#### P-02 - KI-Optimisation: OpenCode/AI settings - Epic [SCRUM-69](https://resume-management.atlassian.net/browse/SCRUM-69) [x]
 - [x] Epic created, assigned to the project owner, and moved to In Progress when settings work started.
-- [ ] OpenCode agent/default/model configuration in PR #55 reviewed, merged, and CI verified.
+- [x] OpenCode agent/default/model configuration in PR #55 merged (9c4ce1a); main CI and runtime discovery/permission checks passed.
 - **Criteria**: settings changes stay in this Epic; each child task follows the Jira assignment/Done rules.
 
-#### P-03 - Jira backlog synchronization - [SCRUM-70](https://resume-management.atlassian.net/browse/SCRUM-70) [~]
+#### P-03 - Jira backlog synchronization - [SCRUM-70](https://resume-management.atlassian.net/browse/SCRUM-70) [x]
 - [x] Task created under SCRUM-5, assigned to the project owner, and moved to In Progress.
-- [ ] PR #53 merged; historical Jira counts and P-01 criteria remain accurate.
+- [x] PR #53 merged (9b67938); post-merge main CI passed. Historical Jira counts remain explicitly dated; P-01 remains open for measurement.
 
-#### P-04 - Responsive frontend acceptance criteria - [SCRUM-71](https://resume-management.atlassian.net/browse/SCRUM-71) [~]
+#### P-04 - Responsive frontend acceptance criteria - [SCRUM-71](https://resume-management.atlassian.net/browse/SCRUM-71) [x]
 - [x] Task created under SCRUM-7, assigned to the project owner, and moved to In Progress.
-- [ ] PR #54 merged; responsive standards consistent in AGENTS.md and development skill.
+- [x] PR #54 merged (3b3cb14); post-merge main CI passed; responsive standards are consistent in AGENTS.md and the development skill.
 
 ---
 
@@ -484,7 +483,7 @@ L-11 ─┬─ L-12 (H-19+H-21) · L-13 (H-17) · L-14 (H-10)
 | 2 | ✅ S-05, S-06 | Производительность + единые ошибки — **done 2026-12-08** (PR #38, #39) |
 | 3 | ✅ S-07, H-25, S-08 | Защита загрузок, Sonar и журнал аудита закрыты в Jira; rollout `002_audit_log` не подтверждён |
 | 4 | ✅ S-09, H-01, H-02, H-03 | PHP-only, Font Awesome, унификация кнопок, цветов и улучшение читаемости закрыты |
-| 5 | H-04, H-05, S-10 | Layout, адаптив и Storybook |
+| 5 | ✅ H-04; H-05, S-10 | Sticky Header/Footer delivered (PR #51); responsive/mobile work and Storybook remain |
 | 6 | H-07, H-08, H-09, H-10, H-26 | Профиль: Titel, Foto, Bio, Skills, Keywords |
 | 7 | H-11, H-12, H-13 | Документы: загрузка, батч, PDF-просмотр |
 | 8 | H-14, H-15, H-16 | PDF-портфолио (клиент) |
