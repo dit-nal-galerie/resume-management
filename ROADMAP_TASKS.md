@@ -17,7 +17,7 @@
 
 ## Jira (historical snapshot as of 2026-12-11)
 
-Historical snapshot based on status confirmations available on 2026-12-11 (57 issues: 14 Done, 43 To Do, 0 In Progress); this is not a live Jira report. The counts have not been recalculated for later updates recorded in this file, including H-04 / SCRUM-21 and SCRUM-67, both recorded as completed on 2026-12-12. Jira is unavailable for a fresh verification; Jira remains the status source of truth.
+Historical snapshot based on status confirmations available on 2026-12-11 (57 issues: 14 Done, 43 To Do, 0 In Progress); this is not a live Jira report. The counts have not been recalculated for later updates recorded in this file, including H-04 / SCRUM-21 and SCRUM-67, both recorded as completed on 2026-12-12. This snapshot was not refreshed after 2026-12-11; Jira remains the status source of truth.
 
 | Epic Jira | Категория | Задач | Done | To Do | In Progress |
 |---|---|---:|---:|---:|---:|
@@ -435,7 +435,7 @@ Stand nach jedem Fix in dieser Tabelle aktualisieren.
   отдельная задача, не в этом PR).
 - **Критерии**: правила в `AGENTS.md` на `main` ✅; расход за следующий полный рабочий день
   снижен относительно baseline (цель −30…40%) без потери покрытия тестов — **ожидает замера**.
-- **Jira**: Ticket has not been created (Jira access unavailable). When created, link PR #52 and assign it to the owner when work starts. P-01 remains In Progress until the outstanding agent rollout and one-full-workday token measurement criteria are met; do not transition the issue to Done yet. No Jira action has been performed.
+- **Jira**: No dedicated issue is linked to P-01; SCRUM-69 is the separate Epic for KI/OpenCode settings. Keep P-01 In Progress until agent-rule rollout is merged and the full-day token measurement is recorded; assign any P-01 issue to the project owner when created.
 
 ---
 
