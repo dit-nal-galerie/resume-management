@@ -39,10 +39,16 @@ const AppLayout: React.FC<React.PropsWithChildren> = ({ children }) => {
       <main className="min-w-0 flex-1">{children}</main>
       <footer className="sticky bottom-0 z-10 flex w-full items-center justify-between gap-2 bg-gray-800 p-2 text-sm text-white">
         <span>© {new Date().getFullYear()}</span>
-        <Link className="flex min-h-11 items-center underline" to="/privacy">
+        <Link
+          className="flex min-h-11 min-w-11 items-center justify-center underline"
+          to="/privacy"
+        >
           {t('common.privacy')}
         </Link>
-        <Link className="flex min-h-11 items-center underline" to="/impressum">
+        <Link
+          className="flex min-h-11 min-w-11 items-center justify-center underline"
+          to="/impressum"
+        >
           {t('common.impressum')}
         </Link>
       </footer>

@@ -96,3 +96,41 @@ test('Kopf- und Fußbereich bleiben beim Scrollen am Fensterrand', async ({ page
   await expect(page).toHaveURL('/impressum');
   await expect(page.getByRole('heading', { level: 1, name: 'Impressum' })).toBeVisible();
 });
+
+test.describe('Footer touch targets', () => {
+  test.use({ locale: 'en-EN' });
+
+  test('both links remain at least 44×44px without overflow at 320px in EN and DE', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 667 });
+    await gotoPage(page, '/login');
+
+    const footer = page.getByRole('contentinfo');
+    const language = page.getByRole('combobox', { name: 'Select language' });
+
+    for (const { locale, labels } of [
+      { locale: 'en', labels: ['Privacy', 'Imprint'] },
+      { locale: 'de', labels: ['Datenschutz', 'Impressum'] },
+    ]) {
+      await language.selectOption(locale);
+      const boxes = [];
+
+      for (const label of labels) {
+        const link = footer.getByRole('link', { name: label, exact: true });
+
+        await expect(link).toBeVisible();
+        const box = await link.boundingBox();
+
+        expect(box).not.toBeNull();
+        expect(box!.width, `${locale}: ${label}`).toBeGreaterThanOrEqual(44);
+        expect(box!.height, `${locale}: ${label}`).toBeGreaterThanOrEqual(44);
+        boxes.push(box!);
+      }
+      expect(boxes[0].y).toBe(boxes[1].y);
+      expect(await page.evaluate(() => document.scrollingElement!.scrollWidth)).toBeLessThanOrEqual(
+        320
+      );
+    }
+  });
+});

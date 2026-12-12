@@ -36,6 +36,9 @@ describe('AppLayout', () => {
       'href',
       '/impressum'
     );
+    for (const link of within(footer).getAllByRole('link')) {
+      expect(link).toHaveClass('min-w-11', 'min-h-11');
+    }
     expect(main).toHaveTextContent('Content');
     expect(main).not.toHaveClass('overflow-y-auto');
   });
