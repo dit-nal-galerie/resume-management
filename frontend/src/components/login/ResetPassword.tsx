@@ -2,11 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { FormField } from '../ui/FormField';
-import PageHeader from '../ui/PageHeader';
 import Button from '../ui/Button';
 import { BackToLoginButton } from './BackToLoginButton';
 import { PasswordRecoveryConfirmation, PasswordRecoveryError } from './PasswordRecoveryFeedback';
-import { PageId } from '../ui/PageId';
 import { validateToken, resetPassword } from '../../shared/api/queries';
 
 const ResetPassword: React.FC = () => {
@@ -112,7 +110,6 @@ const ResetPassword: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-5xl rounded-lg bg-white p-6 shadow-md">
-      <PageHeader pageTitle={t('resumeList.changeAccess')} pageId={PageId.Login} />
       <div className="flex min-h-screen items-center justify-center bg-gray-100">
         <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-md">
           <h2 className="mb-6 text-center text-2xl font-semibold">

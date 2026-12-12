@@ -5,11 +5,9 @@ import { useNavigate } from 'react-router-dom';
 
 import { useTranslation } from 'react-i18next';
 import { faEye, faTableColumns } from '@fortawesome/free-solid-svg-icons';
-import PageHeader from './ui/PageHeader';
-import { PageId } from './ui/PageId';
 import { HistoryModal } from './resume/modals/HistoryModal';
 import { StatusModal } from './resume/modals/StatusModal';
-import { getResumesWithUsers, getUserAnredeAndName } from '../shared/api/queries';
+import { getResumesWithUsers } from '../shared/api/queries';
 import { ApiError } from '../shared/api/apiRequest';
 import ApiErrorAlert from './ui/ApiErrorAlert';
 import Button from './ui/Button';
@@ -27,7 +25,6 @@ const ResumeList: React.FC = () => {
 
   // Daten
   const [resumes, setResumes] = useState<Resume[]>([]);
-  const [storedUser, setStoredUser] = useState<{ name: string; anredeText: string } | null>(null);
 
   // Modale
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -49,13 +46,6 @@ const ResumeList: React.FC = () => {
   // Status-Filter
   const { data: states = [] } = useStates();
   const [selectedStatusIds, setSelectedStatusIds] = useState<number[]>([]);
-
-  // User-Header
-  useEffect(() => {
-    getUserAnredeAndName()
-      .then(setStoredUser)
-      .catch(() => setStoredUser(null));
-  }, []);
 
   // Resumes laden (ohne Backend-Filter)
   const [loadErrorKey, setLoadErrorKey] = useState<string | null>(null);
@@ -142,12 +132,8 @@ const ResumeList: React.FC = () => {
     setIisModalStatusOpen(true);
   };
 
-  const pageTitle = `${t('resumeList.title')} - ${storedUser?.anredeText ? t(storedUser?.anredeText) : ''} ${storedUser?.name || ''}`;
-
   return (
     <div className="mx-auto max-w-5xl rounded-lg bg-white p-6 shadow-md">
-      <PageHeader pageTitle={pageTitle} pageId={PageId.ResumeList} />
-
       {/* Ladefehler der Liste (S-06): meldbar + Neustart */}
       {loadErrorKey && (
         <div className="mb-4">

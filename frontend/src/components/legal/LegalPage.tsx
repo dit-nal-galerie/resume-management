@@ -1,7 +1,5 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import PageHeader from '../ui/PageHeader';
-import { PageId } from '../ui/PageId';
 
 type LegalKind = 'privacy' | 'impressum';
 
@@ -42,8 +40,7 @@ const LegalPage: React.FC<LegalPageProps> = ({ type }) => {
 
   return (
     <div className="mx-auto max-w-5xl rounded-lg bg-white p-6 shadow-md">
-      <PageHeader pageId={PageId.Legal} pageTitle={t(`common.${type}`)} />
-      <main data-testid="legal-page" data-legal={type} className="mx-auto max-w-3xl py-8">
+      <div data-testid="legal-page" data-legal={type} className="mx-auto max-w-3xl py-8">
         {/* break-words: lange deutsche Titel duerfen bei 320px umbrechen
             (Responsive-Hard-Rule - kein horizontaler Scroll). */}
         <h1 className="mb-4 break-words text-3xl font-bold text-gray-900">{t(`${type}.title`)}</h1>
@@ -78,7 +75,7 @@ const LegalPage: React.FC<LegalPageProps> = ({ type }) => {
         >
           {t(`${type}.placeholderHint`)}
         </p>
-      </main>
+      </div>
     </div>
   );
 };

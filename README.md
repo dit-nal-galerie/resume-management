@@ -23,6 +23,7 @@ Ein webbasiertes System, das Benutzern hilft, den Überblick über ihre Bewerbun
 
 ## ✨ Features
 
+- Alle Seiten verwenden einen über die volle Breite angehefteten Kopf- und Fußbereich; der Fußbereich verlinkt Datenschutz und Impressum. Der Seiteninhalt scrollt im Dokument.
 - Gut lesbare Formulare mit zugeordneten Feldfehlern und einheitlichen Abschnittskarten.
 - Native Auswahllisten in Sprachwahl, Profil, Kontakt, Bewerbung und Status-/Historien-Dialogen reservieren Platz für den Pfeil und behalten die native Tastatur- und Touchbedienung.
 - Menü und Sprachauswahl sind so hoch wie einzeilige Textfelder (42 px); auf Touchgeräten bleiben mindestens 44 × 44 px große Bedienflächen erhalten.

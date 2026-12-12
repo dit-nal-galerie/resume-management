@@ -4,11 +4,9 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { FormField, getInputClasses } from '../ui/FormField';
 import { getUserProfile, updateAccessData } from '../../shared/api/queries';
-import PageHeader from '../ui/PageHeader';
 import ButtonIcon from '../ui/ButtonIcon';
 import Button from '../ui/Button';
 import SectionCard from '../ui/SectionCard';
-import { PageId } from '../ui/PageId';
 import { faAnglesLeft, faCheck } from '@fortawesome/free-solid-svg-icons';
 import { User } from '../../../../interfaces';
 
@@ -99,7 +97,6 @@ const ChangeAccessData: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-5xl rounded-lg bg-white p-6 shadow-md">
-      <PageHeader pageTitle={t('resumeList.changeAccess')} pageId={PageId.Login} />
       <div className="flex min-h-screen items-center justify-center bg-gray-100">
         <SectionCard className="w-full max-w-md space-y-4">
           {/* Loginname */}
