@@ -55,6 +55,14 @@ test.describe('Einwilligung: Sync & Widerruf (S-03)', () => {
     // Status-Anzeige (ConsentSection) liegt erst mit L-16 unter /stats –
     // hier zählt nur, dass der Serverstand den localStorage gewinnt.
     await expect(page.getByTestId('consent-section')).toHaveCount(0);
+
+    // A subsequent document reload must not re-seed analytics:false.
+    // With the server unavailable there is no later sync to correct it.
+    await page.route(apiPath('/me/consent'), unauthorized);
+    await page.reload();
+    await expect
+      .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('consent.v1')!).analytics))
+      .toBe(true);
   });
 
   test('Nach dem Login wird die lokale Entscheidung hochgeladen', async ({ page }) => {
