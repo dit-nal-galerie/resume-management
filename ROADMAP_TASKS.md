@@ -15,9 +15,9 @@
 | Статус | `[ ]` To Do · `[~]` In Progress · `[x]` Done по Jira; `[→]` объединена/перенесена в другую Jira-задачу |
 | Оценка | грубые человеко-дни |
 
-## Jira — состояние на 2026-12-11
+## Jira (historical snapshot as of 2026-12-11)
 
-Сводка учитывает подтверждённые изменения SCRUM-15, SCRUM-19, SCRUM-20, SCRUM-63 и SCRUM-64. Незапущенные задачи остаются без исполнителя. Jira — источник истины при расхождении с этим документом.
+Historical snapshot based on status confirmations available on 2026-12-11 (57 issues: 14 Done, 43 To Do, 0 In Progress); this is not a live Jira report. The counts have not been recalculated for later updates recorded in this file, including H-04 / SCRUM-21 and SCRUM-67, both recorded as completed on 2026-12-12. Jira is unavailable for a fresh verification; Jira remains the status source of truth.
 
 | Epic Jira | Категория | Задач | Done | To Do | In Progress |
 |---|---|---:|---:|---:|---:|
@@ -435,8 +435,7 @@ Stand nach jedem Fix in dieser Tabelle aktualisieren.
   отдельная задача, не в этом PR).
 - **Критерии**: правила в `AGENTS.md` на `main` ✅; расход за следующий полный рабочий день
   снижен относительно baseline (цель −30…40%) без потери покрытия тестов — **ожидает замера**.
-- **Jira**: тикет не создан (нет доступа к Jira из этой среды) — нужно завести вручную,
-  привязать к PR #52 и перевести в Done (PR смержен, тесты зелёные).
+- **Jira**: Ticket has not been created (Jira access unavailable). When created, link PR #52 and assign it to the owner when work starts. P-01 remains In Progress until the outstanding agent rollout and one-full-workday token measurement criteria are met; do not transition the issue to Done yet. No Jira action has been performed.
 
 ---
 
