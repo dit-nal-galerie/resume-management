@@ -6,11 +6,9 @@ import ProfileForm from './ProfileForm';
 import { getUserProfile, updateUserData } from '../../shared/api/queries';
 import { useAnrede } from '../../features/dictionaries/hooks';
 import LoginForm from '../login/LoginForm';
-import PageHeader from '../ui/PageHeader';
 import ButtonIcon from '../ui/ButtonIcon';
 import Button from '../ui/Button';
 import SectionCard from '../ui/SectionCard';
-import { PageId } from '../ui/PageId';
 import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import { User } from '../../../../interfaces';
 import { isEmailLike } from '../../utils/validation';
@@ -160,13 +158,9 @@ const Profile = () => {
     }));
     console.log('FormData:', { [field]: value });
   };
-  const pageTitle = !isNew
-    ? `${t('profile.title')} ${t('common.edit')}`
-    : t('profileEdit.create_profile');
 
   return (
     <div className="mx-auto max-w-5xl rounded-lg bg-white p-6 shadow-md">
-      <PageHeader pageTitle={pageTitle} pageId={PageId.Profile} />
       <div className="mx-auto max-w-3xl py-6">
         {isSuccess && (
           <div className="border-success-400 bg-success-100 text-success-700 mb-4 rounded border px-4 py-3">

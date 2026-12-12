@@ -24,6 +24,7 @@ A web-based system that helps users keep track of their job applications. Every 
 
 ## ✨ Features
 
+- Every page has a full-width sticky header and footer with privacy and imprint links; content scrolls in the document.
 - Readable forms with associated field errors and consistent section cards.
 - Native selects in the language switcher, profile, contact, application, and status/history dialogs reserve space for their indicator while retaining native keyboard and touch behavior.
 - The menu and language selector match the 42 px height of single-line text fields and retain hit targets of at least 44 × 44 px on touch devices.
