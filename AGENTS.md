@@ -30,6 +30,33 @@ Monorepo: `frontend/` + `backend-php/` + `db/` + `interfaces/`.
 - All values/strings that reach the UI pass through the PHP API + i18n keys (no hardcoded German in FE components).
 - **SRP (Single Responsibility Principle)**: every module, class, service and React component has exactly one reason to change. Keep controllers thin, one concern per service (e.g. `FileStorageService` ≠ `UploadQuotaService`), presentation separate from data logic in components/hooks. If a unit grows beyond one responsibility — split it in the same PR; reviewers check this.
 
+### Token Economy (all agents)
+
+Measured baseline (2026-12-11, full day): 1321 model calls, input 931k / output 509k tokens,
+tool results re-fed into context ≈ 4.8 MB ≈ 1.2M tokens (`shell` 53%, `read` 25%),
+reasoning = 41% of all output tokens, average context 92k–161k per call.
+Goal: cut ~30–40% of daily token spend without losing test coverage or review quality.
+
+- **Tests**: run the **full test suite once per task** (at the hand-off / CI), not after every
+  micro-step. For intermediate checks use targeted runs (`--testPathPattern`, single file) and
+  `--silent` / `--onlyFailures`; redirect verbose output to a file and read only the failure
+  summary instead of pasting 50 KB of Jest output into context.
+- **Shell output**: batch related commands into **one** call; always truncate
+  (`Select-Object -First N`, `| head`, `git log --oneline`, `git diff --stat`).
+  Never re-run a check that already passed just to "confirm" it.
+- **Prefer `grep`/`glob` over `shell`** for searching — smaller, targeted results.
+- **Read files with `offset`/`limit`**, never whole large files; pass subagents only the
+  file paths and line ranges they need, not full file dumps.
+- **Subagent context < 60k tokens**: one subagent = one narrowly scoped task with a short
+  brief (file paths + acceptance criteria), no history from other tasks. Request compaction
+  when a session context approaches ~80k.
+- **Reasoning budget**: keep reasoning for architecture/security/performance decisions;
+  routine work (i18n strings, formatting, mechanical refactors) runs with minimal reasoning.
+- **Orchestrator stays lean**: delegate, consume short summaries from subagents — never read
+  full subagent transcripts or raw tool output in the main session.
+- **Web tools**: 1–2 precise `websearch`/`webfetch` queries instead of many broad ones;
+  load each `skill` at most once per session.
+
 ---
 
 ## Agent 0 - ORCHESTRATOR
