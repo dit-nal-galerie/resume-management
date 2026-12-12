@@ -437,6 +437,19 @@ Stand nach jedem Fix in dieser Tabelle aktualisieren.
   снижен относительно baseline (цель −30…40%) без потери покрытия тестов — **ожидает замера**.
 - **Jira**: No dedicated issue is linked to P-01; SCRUM-69 is the separate Epic for KI/OpenCode settings. Keep P-01 In Progress until agent-rule rollout is merged and the full-day token measurement is recorded; assign any P-01 issue to the project owner when created.
 
+#### P-02 - KI-Optimisation: OpenCode/AI settings - Epic [SCRUM-69](https://resume-management.atlassian.net/browse/SCRUM-69) [~]
+- [x] Epic created, assigned to the project owner, and moved to In Progress when settings work started.
+- [ ] OpenCode agent/default/model configuration in PR #55 reviewed, merged, and CI verified.
+- **Criteria**: settings changes stay in this Epic; each child task follows the Jira assignment/Done rules.
+
+#### P-03 - Jira backlog synchronization - [SCRUM-70](https://resume-management.atlassian.net/browse/SCRUM-70) [~]
+- [x] Task created under SCRUM-5, assigned to the project owner, and moved to In Progress.
+- [ ] PR #53 merged; historical Jira counts and P-01 criteria remain accurate.
+
+#### P-04 - Responsive frontend acceptance criteria - [SCRUM-71](https://resume-management.atlassian.net/browse/SCRUM-71) [~]
+- [x] Task created under SCRUM-7, assigned to the project owner, and moved to In Progress.
+- [ ] PR #54 merged; responsive standards consistent in AGENTS.md and development skill.
+
 ---
 
 ## Зависимости
