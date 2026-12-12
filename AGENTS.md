@@ -23,6 +23,7 @@ Monorepo: `frontend/` + `backend-php/` + `db/` + `interfaces/`.
 - Never modify the database schema directly — schema changes only as migration files via **Agent 1** (Database).
 - Never break existing tests; every task ships with tests for the changed layer + E2E for user-visible flows.
 - **One feature = one PR.** Each feature/backlog task gets its own branch and its own PR to `main` (no bundling several features into one PR); CI must be green before merge.
+- **Jira**: Resume Management uses project `SCRUM` at `https://resume-management.atlassian.net`. Include the relevant Jira issue key (for example `SCRUM-20`) in the branch name, commit message or PR title so GitHub for Atlassian links the work. Leave unstarted issues unassigned; when work starts, assign the issue to the project owner's existing Jira account. Move an issue to Done only after its PR is merged and all tests pass. If Jira access is unavailable, report that the transition or assignment still needs to be made; never claim it was completed.
 - **i18n**: every new UI string goes into `de/translation.json` AND `en/translation.json` (Playwright runs with `locale: 'de-DE'`).
 - **API routes**: new endpoints use the **`/me/*` canonical** style (`/me/skills`, `/me/documents`, `/me/photo`, `/me/consent`, `/analytics/events`); new paths are added as aliases *in addition* to existing ones, never replacing them. Route names stay aligned across `frontend/src/shared/api/queries.ts` and `backend-php/src/Routes/api.php`.
 - Secrets only in env / `.gitignore` — never in git. Prettier is the canonical PHP formatter (`npm run check:php`).
@@ -68,6 +69,8 @@ Responsibilities:
 - Breaking down tasks into agent-sized work units
 - Assigning agents, task prioritization
 - Review coordination, merge decisions
+- Owns Jira coordination: assign active issues to the project owner's existing Jira account, keep unstarted issues unassigned, monitor progress, and update issue status under the Jira rules above
+- No dedicated Jira subagent is required; Agent 0 manages Jira and delegates implementation work to the appropriate subagents
 - Owns the backlog: **`ROADMAP_TASKS.md`** (statuses, sprints, bug tracker) — no parallel task files
 
 Does NOT:
