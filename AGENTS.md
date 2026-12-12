@@ -163,7 +163,8 @@ Responsibilities:
 Global Layout (H-04):
 
 - Sticky Header (base: `PageHeader`)
-- Scroll only in body (no nested `overflow-y-auto`)
+- The central `<main>` is the only vertical scroll container: the app shell fills the viewport, the document/body does not scroll, and the header/footer remain visible.
+- No nested `overflow-y-auto` inside `<main>`; viewport-bound dialogs/overlays may scroll independently when required.
 - Sticky Footer (©, `/privacy`, `/impressum`, language)
 
 Features:

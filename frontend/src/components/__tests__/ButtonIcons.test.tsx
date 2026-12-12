@@ -220,6 +220,10 @@ describe('H-01: Font-Awesome-Icons auf den Hauptbuttons', () => {
     expect(createButton.querySelector('.fa-plus')).not.toBeNull();
     expect(editButton.querySelector('.fa-pencil')).toHaveAttribute('aria-hidden', 'true');
     expect(removeButton.querySelector('.fa-trash')).not.toBeNull();
+    expect(selectButton.parentElement).toHaveClass('auto-cols-fr');
+    for (const button of [selectButton, createButton, editButton, removeButton]) {
+      expect(button).toHaveClass('min-w-11', '[overflow-wrap:anywhere]');
+    }
     expect(container.querySelectorAll('.fa-plus').length).toBe(1);
     expect(container.querySelectorAll('.fa-trash').length).toBe(1);
 

@@ -10,7 +10,7 @@
     "start:frontend": "npm run start --workspace=frontend",
     "build:all": "npm run build --workspace=frontend",
     "test:all": "npm test --workspace=frontend",
-    "test:e2e": "npm run test:e2e --workspace=frontend",
+    "test:e2e": "npm run test:e2e --workspace=frontend --",
     "install:all": "npm install",
     "format": "npm run format:frontend && npm run format:php",
     "format:frontend": "prettier --write \"frontend/**/*.{js,jsx,ts,tsx,json,css,md}\"",

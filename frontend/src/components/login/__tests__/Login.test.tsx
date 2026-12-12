@@ -58,6 +58,15 @@ describe('Login (S-06 Fehlermodell)', () => {
     mockGetAnredeAndName.mockRejectedValue(new ApiError(401, 'backend.error.auth.unauthorized'));
   });
 
+  it('zentriert das Formular im verfügbaren Inhaltsbereich statt in einer eigenen Viewport-Höhe', async () => {
+    const { container } = renderLogin();
+    const wrapper = container.firstElementChild;
+
+    expect(await screen.findByLabelText(/benutzername/i)).toBeInTheDocument();
+    expect(wrapper).toHaveClass('flex-1', 'items-center', 'justify-center');
+    expect(container.querySelector('.min-h-screen')).not.toBeInTheDocument();
+  });
+
   it('zeigt bei 401 den Server-Key "Falsches Passwort" und markiert die Felder', async () => {
     mockLogin.mockRejectedValue(new ApiError(401, 'backend.error.auth.wrongPassword'));
 

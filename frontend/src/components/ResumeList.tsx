@@ -133,7 +133,7 @@ const ResumeList: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-5xl rounded-lg bg-white p-6 shadow-md">
+    <div className="w-full rounded-lg bg-white p-6 shadow-md">
       {/* Ladefehler der Liste (S-06): meldbar + Neustart */}
       {loadErrorKey && (
         <div className="mb-4">

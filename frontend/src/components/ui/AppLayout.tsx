@@ -7,6 +7,12 @@ import { PageId } from './PageId';
 const AppLayout: React.FC<React.PropsWithChildren> = ({ children }) => {
   const { t } = useTranslation();
   const { pathname, search } = useLocation();
+  const mainRef = React.useRef<HTMLElement>(null);
+
+  React.useLayoutEffect(() => {
+    if (mainRef.current) mainRef.current.scrollTop = 0;
+  }, [pathname]);
+
   let pageId = PageId.Login;
   let title = t('login.title');
 
@@ -34,10 +40,18 @@ const AppLayout: React.FC<React.PropsWithChildren> = ({ children }) => {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex h-screen flex-col gap-1 overflow-hidden bg-gray-200 p-2 supports-[height:100dvh]:h-[100dvh]">
       <PageHeader key={`${pathname}${search}`} pageTitle={title} pageId={pageId} />
-      <main className="min-w-0 flex-1">{children}</main>
-      <footer className="sticky bottom-0 z-10 flex w-full items-center justify-between gap-2 bg-gray-800 p-2 text-sm text-white">
+      <div className="min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg border border-gray-300 bg-gray-50">
+        <main
+          ref={mainRef}
+          tabIndex={0}
+          className="focus-visible:ring-primary-600 flex h-full min-w-0 flex-col overflow-y-auto rounded-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset [&>*]:w-full [&>*]:min-w-0 [&>*]:shrink-0"
+        >
+          {children}
+        </main>
+      </div>
+      <footer className="sticky bottom-0 z-10 flex w-full shrink-0 items-center justify-between gap-2 rounded-lg bg-gray-800 p-2 text-sm text-white">
         <span>© {new Date().getFullYear()}</span>
         <Link
           className="flex min-h-11 min-w-11 items-center justify-center underline"

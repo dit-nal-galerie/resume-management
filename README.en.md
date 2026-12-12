@@ -24,7 +24,9 @@ A web-based system that helps users keep track of their job applications. Every 
 
 ## ✨ Features
 
-- Every page has a full-width sticky header and footer with privacy and imprint links providing at least 44 × 44 px touch targets; content scrolls in the document.
+- Every page has three visibly separated, rounded areas: header, content and footer. Header and footer remain visible across the available width; footer privacy and imprint links provide at least 44 × 44 px touch targets. Only the central content area scrolls, not the document.
+- The login form is centered within the available content area without adding an extra viewport height.
+- The application filter and card grid use the available width; cards stack on narrow screens.
 - Readable forms with associated field errors and consistent section cards.
 - Native selects in the language switcher, profile, contact, application, and status/history dialogs reserve space for their indicator while retaining native keyboard and touch behavior.
 - The menu and language selector match the 42 px height of single-line text fields and retain hit targets of at least 44 × 44 px on touch devices.
@@ -175,13 +177,13 @@ const Component = () => {
 
 ## 📊 Code Quality (SonarQube Cloud)
 
-* **Project:** [dit-nal-galerie_resume-management](https://sonarcloud.io/dashboard?id=dit-nal-galerie_resume-management)
+- **Project:** [dit-nal-galerie_resume-management](https://sonarcloud.io/dashboard?id=dit-nal-galerie_resume-management)
   (organization `dit-nal-galerie`, Free plan)
-* **CI analysis:** The `sonar` job in `.github/workflows/test.yml` scans on every push to
+- **CI analysis:** The `sonar` job in `.github/workflows/test.yml` scans on every push to
   `main` and on PRs targeting `main`, importing the test coverage reports
-* **Coverage sources:** PHPUnit with Clover (`backend-php`, pcov driver) and Jest with LCOV
+- **Coverage sources:** PHPUnit with Clover (`backend-php`, pcov driver) and Jest with LCOV
   (`frontend`); report output goes to `coverage/` (gitignored)
-* **Automatic analysis** by SonarQube Cloud is disabled so that only the CI analysis
+- **Automatic analysis** by SonarQube Cloud is disabled so that only the CI analysis
   with coverage runs
 
 ## ⚠️ Development Notes
@@ -191,6 +193,9 @@ const Component = () => {
 - For `updateUser`: if `loginid > 0`, only `users` is updated
 - `useTranslate()` should be used for all texts
 - Every new feature needs unit tests + E2E tests (see the `development` skill)
+- Playwright arguments are forwarded: `npm run test:e2e -- layout.spec.ts --workers=1`
+  runs the layout tests; `npm run test:e2e -- --workers=1` runs the full suite. If a
+  PowerShell environment swallows options, run the same command with `cmd /c "..."`.
 - Schema changes: add an update script in `db/migrations/` **and** update the
   install script `db/schema.sql`
 
