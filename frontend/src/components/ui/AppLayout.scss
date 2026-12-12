@@ -1,0 +1,34 @@
+@use '../../styles/layout-constants' as layout;
+
+body {
+  background-color: layout.$layout-background;
+  overflow: hidden;
+}
+
+.app-layout {
+  padding: layout.$layout-padding-block layout.$layout-padding-inline;
+  gap: layout.$layout-gap;
+  background-color: layout.$layout-background;
+}
+
+.app-layout > header,
+.app-layout > main,
+.app-layout > footer {
+  padding: layout.$layout-region-padding;
+  border-radius: layout.$layout-region-radius;
+}
+
+.app-layout > header {
+  background-color: layout.$layout-header-background;
+  color: layout.$layout-outer-text-color;
+}
+
+.app-layout > main {
+  background-color: layout.$layout-body-background;
+  color: layout.$layout-body-color;
+}
+
+.app-layout > footer {
+  background-color: layout.$layout-footer-background;
+  color: layout.$layout-outer-text-color;
+}

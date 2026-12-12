@@ -15,7 +15,8 @@ type Props = {
   onRemove: () => void;
 };
 
-const actionClassName = 'flex-col !gap-1 !px-1 leading-tight sm:flex-row sm:!gap-2 sm:!px-2';
+const actionClassName =
+  'flex-col !gap-1 !px-1 leading-tight [&>span:last-child]:max-w-full [&>span:last-child]:break-words sm:flex-row sm:!gap-2 sm:!px-2';
 
 export default function ContactSection({
   title,
@@ -35,7 +36,7 @@ export default function ContactSection({
       <h3 className="mb-2 text-lg font-semibold text-gray-800">{title}</h3>
 
       {hasCompany && (
-        <div className="mb-3 grid auto-cols-[minmax(min-content,1fr)] grid-flow-col gap-1 sm:gap-2">
+        <div className="mb-3 grid auto-cols-[minmax(0,1fr)] grid-flow-col gap-1 sm:gap-2">
           <Button
             type="button"
             variant="secondary"

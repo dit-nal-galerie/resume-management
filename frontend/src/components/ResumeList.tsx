@@ -133,16 +133,16 @@ const ResumeList: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-5xl rounded-lg bg-white p-6 shadow-md">
+    <div className="w-full rounded-lg bg-white py-6 shadow-md">
       {/* Ladefehler der Liste (S-06): meldbar + Neustart */}
       {loadErrorKey && (
-        <div className="mb-4">
+        <div className="mb-4 px-6">
           <ApiErrorAlert messageKey={loadErrorKey} onRetry={() => setRefresh((prev) => !prev)} />
         </div>
       )}
 
       {/* Filterleiste */}
-      <div className="mb-4 flex flex-col items-start gap-3 md:flex-row md:items-end">
+      <div className="mb-4 flex flex-col items-start gap-3 px-6 md:flex-row md:items-end">
         <div className="w-full sm:max-w-xs">
           <MultiSelectStatusPopover
             label={t('common.status')}

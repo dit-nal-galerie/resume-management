@@ -17,7 +17,7 @@ module.exports = {
     // tsconfig baseUrl "src" + paths "@/*" (Vite-Resolution für Jest nachbilden)
     '^@/(.*)$': '<rootDir>/src/$1',
     '^utils/(.*)$': '<rootDir>/src/utils/$1',
-    // CSS-Import als leere Mock-Module (z. B. react-datepicker)
-    '\\.css$': '<rootDir>/jest.styleMock.cjs',
+    // Styles als leere Mock-Module (z. B. react-datepicker und SCSS-Layout)
+    '\\.(css|scss)$': '<rootDir>/jest.styleMock.cjs',
   },
 };

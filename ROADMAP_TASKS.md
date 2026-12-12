@@ -273,6 +273,7 @@ Stand nach jedem Fix in dieser Tabelle aktualisieren.
 - **Готово (2026-12-12)**: Jira SCRUM-21 и Sub-Task [SCRUM-67](https://resume-management.atlassian.net/browse/SCRUM-67) завершены; оба назначены Dimitri Tarnoruzki. PR [#51](https://github.com/dit-nal-galerie/resume-management/pull/51) squash-слит в `main` (`0c45f3a`); CI на head `a07410b` и на `main` зелёный (`test`, `test-js`, `sonar`, SonarCloud Quality Gate; Vercel preview). Независимое QA одобрило исправление hit-area футера. TypeScript проходит; ESLint frontend — 0 ошибок (3 существующих предупреждения); Jest 190/190; Playwright 52/52 (включая DE/EN и сенсорные ссылки 44×44 px при 320×667). Jira-связи исправлены: SCRUM-20 блокирует SCRUM-21; SCRUM-21 блокирует SCRUM-22.
 
 #### H-05 · Адаптация Desktop/Tablet/Mobile — FE, E2E · ~3 дн. `[ ]` — брейкпоинты 1024/768, бургер-меню на mobile, таблицы → карточки <768, тач-таргеты ≥44px, E2E на 375×667 без горизонтального скролла. — Jira: [SCRUM-22](https://resume-management.atlassian.net/browse/SCRUM-22) · Sprint 5 · 5 SP · High
+- [ ] User request (2026-12-12), Jira [SCRUM-72](https://resume-management.atlassian.net/browse/SCRUM-72): let the Bewerbungen list grid use the full available body content width (viewport minus existing horizontal body padding); do not stretch edge-to-edge or change unrelated page widths. Preserve responsive grid/card behavior and verify no horizontal page overflow at 320/375/768/1024+ px. Issue is To Do and intentionally unassigned until implementation starts.
 
 ### 2.3 Профиль пользователя
 

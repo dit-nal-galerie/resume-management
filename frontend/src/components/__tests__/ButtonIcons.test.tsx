@@ -213,6 +213,8 @@ describe('H-01: Font-Awesome-Icons auf den Hauptbuttons', () => {
     const editButton = screen.getByRole('button', { name: 'Bearbeiten' });
     const removeButton = screen.getByRole('button', { name: i18n.t('common.remove') });
 
+    expect(selectButton.parentElement).toHaveClass('auto-cols-[minmax(0,1fr)]');
+    expect(selectButton).toHaveClass('[&>span:last-child]:break-words', 'min-w-11', 'min-h-11');
     expect(selectButton.querySelector('.fa-magnifying-glass')).toHaveAttribute(
       'aria-hidden',
       'true'

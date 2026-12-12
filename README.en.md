@@ -24,7 +24,8 @@ A web-based system that helps users keep track of their job applications. Every 
 
 ## ✨ Features
 
-- Every page has a full-width sticky header and footer with privacy and imprint links providing at least 44 × 44 px touch targets; content scrolls in the document.
+- Every page uses a viewport-height flex shell with a dark-gray header (#1f2937), white content area and dark-gray footer (#1f2937); only the content scrolls. A gray background, 0.25 rem vertical and 0.5 rem horizontal outer padding, and 0.5 rem gaps frame the rounded regions. Each region has 1 rem of padding; shared layout constants live in `frontend/src/styles/_layout-constants.scss`. Footer privacy and imprint links provide at least 44 × 44 px touch targets.
+- The application grid fills the available width inside the content padding, retaining one card column on small screens and two from 768 px.
 - Readable forms with associated field errors and consistent section cards.
 - Native selects in the language switcher, profile, contact, application, and status/history dialogs reserve space for their indicator while retaining native keyboard and touch behavior.
 - The menu and language selector match the 42 px height of single-line text fields and retain hit targets of at least 44 × 44 px on touch devices.
@@ -49,7 +50,7 @@ A web-based system that helps users keep track of their job applications. Every 
 
 ### 🔑 Users & Authentication
 
-- Registration & login (login name + password)
+- Registration & login (login name + password); the login form is centered within the available content area and scrolls when needed
 - Password change with old-password verification
 - E-mail must be unique
 - Data is stored securely (password hashed)

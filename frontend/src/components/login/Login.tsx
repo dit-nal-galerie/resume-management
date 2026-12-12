@@ -92,8 +92,8 @@ const Login: React.FC = () => {
   console.log(i18n);
 
   return (
-    <div className="mx-auto max-w-5xl rounded-lg bg-white p-6 shadow-md">
-      <div className="flex min-h-screen items-center justify-center bg-gray-100">
+    <div className="mx-auto flex min-h-full max-w-5xl items-center rounded-lg bg-white p-6 shadow-md">
+      <div className="flex w-full items-center justify-center bg-gray-100">
         <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-md">
           <form onSubmit={handleLogin} className="space-y-4">
             {/* Username */}
