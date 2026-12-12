@@ -61,7 +61,7 @@ Goal: cut ~30–40% of daily token spend without losing test coverage or review 
 
 ## Agent 0 - ORCHESTRATOR
 
-Pinned: (model TBD)
+Model configured in `.opencode/agents/*.md` / `opencode.json`.
 
 Responsibilities:
 
@@ -84,7 +84,7 @@ Owns:
 
 ## Agent 1 - DATABASE
 
-Pinned: (model TBD)
+Model configured in `.opencode/agents/*.md` / `opencode.json`.
 
 Responsibilities:
 
@@ -110,7 +110,7 @@ Deliverables (per schema change — always all of these, then rollout by Agent 7
 
 ## Agent 2 - BACKEND
 
-Pinned: (model TBD)
+Model configured in `.opencode/agents/*.md` / `opencode.json`.
 
 Responsibilities:
 
@@ -142,7 +142,7 @@ Does NOT:
 
 ## Agent 3 - FRONTEND
 
-Pinned: (model TBD)
+Model configured in `.opencode/agents/*.md` / `opencode.json`.
 
 Responsibilities:
 
@@ -170,7 +170,7 @@ Features:
 
 ## Agent 4 - JOB SEARCH
 
-Pinned: (model TBD)
+Model configured in `.opencode/agents/*.md` / `opencode.json`.
 
 Responsibilities:
 
@@ -192,7 +192,7 @@ Does NOT:
 
 ## Agent 5 - ANALYTICS
 
-Pinned: (model TBD)
+Model configured in `.opencode/agents/*.md` / `opencode.json`.
 
 Responsibilities:
 
@@ -214,7 +214,7 @@ Deliverables:
 
 ## Agent 6 - QA & SECURITY
 
-Pinned: (model TBD)
+Model configured in `.opencode/agents/*.md` / `opencode.json`.
 
 Responsibilities:
 
@@ -235,7 +235,7 @@ Security Checklist (per upload/endpoint feature):
 
 ## Agent 7 - DEPLOY
 
-Pinned: (model TBD)
+Model configured in `.opencode/agents/*.md` / `opencode.json`.
 
 Responsibilities:
 
