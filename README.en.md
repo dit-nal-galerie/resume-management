@@ -50,7 +50,7 @@ A web-based system that helps users keep track of their job applications. Every 
 
 ### 🔑 Users & Authentication
 
-- Registration & login (login name + password)
+- Registration & login (login name + password); the login form is centered within the available content area and scrolls when needed
 - Password change with old-password verification
 - E-mail must be unique
 - Data is stored securely (password hashed)

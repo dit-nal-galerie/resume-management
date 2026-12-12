@@ -50,7 +50,7 @@ Ein webbasiertes System, das Benutzern hilft, den Überblick über ihre Bewerbun
 
 ### 🔑 Benutzer & Authentifizierung
 
-* Registrierung & Login (Loginname + Passwort)
+* Registrierung & Login (Loginname + Passwort); das Loginformular wird im verfügbaren Inhaltsbereich zentriert und bei Bedarf scrollbar angezeigt
 * Passwortänderung mit alter Passwortprüfung
 * E-Mail muss eindeutig sein
 * Daten werden sicher gespeichert (Passwort gehasht)

@@ -49,6 +49,30 @@ test.describe('Login', () => {
     await expect(page.getByRole('heading', { name: /bewerbungen/i })).toBeVisible();
   });
 
+  test('Login passt ohne unnötiges Scrollen in den verfügbaren Bereich', async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 700 });
+    await gotoPage(page, '/login');
+    await expect(page.getByLabel(/benutzername|loginname/i)).toBeVisible();
+    await expect(page.getByRole('button', { name: /anmelden/i })).toBeVisible();
+    expect(
+      await page.locator('main').evaluate((main) => main.scrollHeight <= main.clientHeight)
+    ).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+      true
+    );
+  });
+
+  test('Login bleibt bei geringer Höhe scrollbar', async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 350 });
+    await gotoPage(page, '/login');
+    const main = page.locator('main');
+    const forgotPassword = page.getByRole('button', { name: /passwort vergessen/i });
+
+    expect(await main.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+    await forgotPassword.scrollIntoViewIfNeeded();
+    await expect(forgotPassword).toBeVisible();
+  });
+
   test('Fehlerhafte Daten zeigen Fehlermeldung', async ({ page }) => {
     await gotoPage(page, '/login');
     await page.getByLabel(/benutzername|loginname/i).fill('demo');
