@@ -60,6 +60,16 @@ describe('ResumeList (S-06 ApiErrorAlert)', () => {
     mockGetStates.mockResolvedValue([]);
   });
 
+  it('nutzt für Filter und Karten die verfügbare Breite', async () => {
+    mockGetResumes.mockResolvedValue([]);
+    const { container } = renderList();
+    const wrapper = container.firstElementChild;
+
+    expect(wrapper).toHaveClass('w-full');
+    expect(wrapper).not.toHaveClass('max-w-5xl');
+    await waitFor(() => expect(mockGetResumes).toHaveBeenCalled());
+  });
+
   it('zeigt bei Netzwerkfehlern den Key im Alert und der Retry lädt neu', async () => {
     mockGetResumes
       .mockRejectedValueOnce(new ApiError(0, 'api.error.network'))

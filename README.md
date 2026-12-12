@@ -1,4 +1,5 @@
 # resume-management
+
 [English](README.en.md) | Deutsch
 
 [![CI](https://github.com/dit-nal-galerie/resume-management/actions/workflows/test.yml/badge.svg)](https://github.com/dit-nal-galerie/resume-management/actions/workflows/test.yml)
@@ -15,15 +16,17 @@ Ein webbasiertes System, das Benutzern hilft, den Überblick über ihre Bewerbun
 
 ## 🚀 Tech-Stack
 
-* **Frontend:** React (mit TypeScript)
-* **Backend:** PHP 8.3 + Slim 4 (`backend-php`, JWT als HttpOnly-Cookie)
-* **Datenbank:** MySQL
-* **Auth & Sicherheit:** bcrypt + LocalStorage
-* **Internationalisierung:** `react-i18next` (Deutsch & Englisch)
+- **Frontend:** React (mit TypeScript)
+- **Backend:** PHP 8.3 + Slim 4 (`backend-php`, JWT als HttpOnly-Cookie)
+- **Datenbank:** MySQL
+- **Auth & Sicherheit:** bcrypt + LocalStorage
+- **Internationalisierung:** `react-i18next` (Deutsch & Englisch)
 
 ## ✨ Features
 
-- Alle Seiten verwenden einen über die volle Breite angehefteten Kopf- und Fußbereich; der Fußbereich verlinkt Datenschutz und Impressum mit mindestens 44 × 44 px großen Bedienflächen. Der Seiteninhalt scrollt im Dokument.
+- Alle Seiten gliedern sich in drei abgerundete, sichtbar getrennte Bereiche: Kopf, Seiteninhalt und Fuß. Kopf und Fuß bleiben über die nutzbare Breite sichtbar; der Fuß verlinkt Datenschutz und Impressum mit mindestens 44 × 44 px großen Bedienflächen. Nur der zentrale Inhaltsbereich scrollt, nicht das Dokument.
+- Das Loginformular ist im verfügbaren Inhaltsbereich zentriert und erzeugt keine zusätzliche Viewport-Höhe.
+- Filter und Bewerbungskarten nutzen die verfügbare Breite; auf schmalen Displays stehen die Karten untereinander.
 - Gut lesbare Formulare mit zugeordneten Feldfehlern und einheitlichen Abschnittskarten.
 - Native Auswahllisten in Sprachwahl, Profil, Kontakt, Bewerbung und Status-/Historien-Dialogen reservieren Platz für den Pfeil und behalten die native Tastatur- und Touchbedienung.
 - Menü und Sprachauswahl sind so hoch wie einzeilige Textfelder (42 px); auf Touchgeräten bleiben mindestens 44 × 44 px große Bedienflächen erhalten.
@@ -49,37 +52,37 @@ Ein webbasiertes System, das Benutzern hilft, den Überblick über ihre Bewerbun
 
 ### 🔑 Benutzer & Authentifizierung
 
-* Registrierung & Login (Loginname + Passwort)
-* Passwortänderung mit alter Passwortprüfung
-* E-Mail muss eindeutig sein
-* Daten werden sicher gespeichert (Passwort gehasht)
+- Registrierung & Login (Loginname + Passwort)
+- Passwortänderung mit alter Passwortprüfung
+- E-Mail muss eindeutig sein
+- Daten werden sicher gespeichert (Passwort gehasht)
 
 ### 👤 Benutzerprofil
 
-* Anzeigen & Bearbeiten von Benutzerdaten (Name, Adresse, Kontakt)
-* Zugangsdaten (Loginname, Passwort, E-Mail) separat änderbar
-* Bei Passwortänderung: altes Passwort erforderlich
+- Anzeigen & Bearbeiten von Benutzerdaten (Name, Adresse, Kontakt)
+- Zugangsdaten (Loginname, Passwort, E-Mail) separat änderbar
+- Bei Passwortänderung: altes Passwort erforderlich
 
 ### 📄 Resümees
 
-* Erstellung neuer Lebensläufe
-* Status-Tracking jeder Bewerbung (z. B. "erstellt", "gesendet", "gelesen", "abgelehnt")
-* Historie sichtbar je Bewerbung
+- Erstellung neuer Lebensläufe
+- Status-Tracking jeder Bewerbung (z. B. "erstellt", "gesendet", "gelesen", "abgelehnt")
+- Historie sichtbar je Bewerbung
 
 ### 🌐 Internationalisierung
 
-* Mehrsprachigkeit vorbereitet (Deutsch/Englisch)
-* Verwendung von `t('key')` für alle Texte
-* Native Sprachauswahl für Deutsch und Englisch
+- Mehrsprachigkeit vorbereitet (Deutsch/Englisch)
+- Verwendung von `t('key')` für alle Texte
+- Native Sprachauswahl für Deutsch und Englisch
 
 ### 🍪 Einwilligung & Rechtliches
 
-* Cookie-Banner beim ersten Besuch („Alle akzeptieren" / „Nur notwendige" / „Einstellungen")
-* Einwilligung wird nur gespeichert (localStorage `consent.v1`), notwendige Cookies immer aktiv;
+- Cookie-Banner beim ersten Besuch („Alle akzeptieren" / „Nur notwendige" / „Einstellungen")
+- Einwilligung wird nur gespeichert (localStorage `consent.v1`), notwendige Cookies immer aktiv;
   die Analyse-Events selbst folgen mit dem Analytics-Dashboard `/stats` (Backlog L-15/L-16)
-* Öffentliche Datenschutzerklärung unter `/privacy` und Impressum unter `/impressum`
-* Links im „Über"-Dialog – beide Rechtsseiten ohne Login erreichbar, Texte platzhalterbasiert in `de` + `en`
-* Serverseitige Einwilligung für Angemeldete (Tabelle `user_consent`): Abgleich mit dem
+- Öffentliche Datenschutzerklärung unter `/privacy` und Impressum unter `/impressum`
+- Links im „Über"-Dialog – beide Rechtsseiten ohne Login erreichbar, Texte platzhalterbasiert in `de` + `en`
+- Serverseitige Einwilligung für Angemeldete (Tabelle `user_consent`): Abgleich mit dem
   localStorage beim Start und nach dem Login; Widerruf folgt mit `/stats` (L-16)
   (Historie bleibt auf dem Server, Banner erscheint erneut)
 
@@ -148,58 +151,61 @@ const Component = () => {
 
 **Aktueller Stand (Demo-Pipeline):**
 
-* **Frontend:** Vercel — native Git-Integration (Root Directory `frontend`, Build `npm run build`);
+- **Frontend:** Vercel — native Git-Integration (Root Directory `frontend`, Build `npm run build`);
   `frontend/vercel.json` leitet `/api/*` same-origin an das Render-Backend weiter
   (sonst wird das Login-Cookie als Cross-Site-Cookie nicht mitgesendet) und liefert
   SPA-Deep-Links (`/reset-password`, `/profile`) über einen Fallback aus
-* **Backend (Demo):** Render free, Blueprint `render.yaml`, Branch `main`
+- **Backend (Demo):** Render free, Blueprint `render.yaml`, Branch `main`
   (Docker, `backend-php/Dockerfile`, Health-Check `/health`)
-* **Datenbank (Demo):** TiDB Cloud Starter (free, Frankfurt, TLS), Schema aus `db/schema.sql`
+- **Datenbank (Demo):** TiDB Cloud Starter (free, Frankfurt, TLS), Schema aus `db/schema.sql`
   (frische Installationen/CI = `db/schema.sql`, Updates = `db/migrations/NNN_*.sql`)
-* **Migrationen:** manuell anwenden, danach `/health` und `/db-check` prüfen:
-  * `db/migrations/001_user_consent.sql` (S-03, Tabelle `user_consent`):
+- **Migrationen:** manuell anwenden, danach `/health` und `/db-check` prüfen:
+  - `db/migrations/001_user_consent.sql` (S-03, Tabelle `user_consent`):
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/001_user_consent.sql`
-  * `db/migrations/002_audit_log.sql` (S-08, Tabelle `audit_log`, IP nur als
+  - `db/migrations/002_audit_log.sql` (S-08, Tabelle `audit_log`, IP nur als
     SHA-256-Hash gespeichert – GDPR; Env `AUDIT_IP_PEPPER` in Prod setzen):
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/002_audit_log.sql`
-  * `db/migrations/010_performance_indexes.sql` (S-05, Index `authentification.loginname`
+  - `db/migrations/010_performance_indexes.sql` (S-05, Index `authentification.loginname`
     sowie Prüfung/Nachziehen der FK-Indizes `resumes(ref)`, `history(resumeid)`, `companies(ref)`):
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/010_performance_indexes.sql`
-* **Produktion:** `api.itprofi-4u.de` läuft separat und wird später angebunden
+- **Produktion:** `api.itprofi-4u.de` läuft separat und wird später angebunden
 
 **Lokale Entwicklung:**
 
-* Backend: Docroot `backend-php/` (Root-`index.php` leitet auf `public/index.php` weiter),
+- Backend: Docroot `backend-php/` (Root-`index.php` leitet auf `public/index.php` weiter),
   DB-Konfig aus `config/dev.json`, Env-Variablen haben Vorrang
-* Frontend: `npm run dev` (siehe `frontend/.env.development`)
+- Frontend: `npm run dev` (siehe `frontend/.env.development`)
 
 ## 📊 Code-Qualität (SonarQube Cloud)
 
-* **Projekt:** [dit-nal-galerie_resume-management](https://sonarcloud.io/dashboard?id=dit-nal-galerie_resume-management)
+- **Projekt:** [dit-nal-galerie_resume-management](https://sonarcloud.io/dashboard?id=dit-nal-galerie_resume-management)
   (Organisation `dit-nal-galerie`, Free-Plan)
-* **CI-Analyse:** Der Job `sonar` in `.github/workflows/test.yml` scannt bei jedem Push auf
+- **CI-Analyse:** Der Job `sonar` in `.github/workflows/test.yml` scannt bei jedem Push auf
   `main` und bei PRs nach `main` und importiert die Test-Coverage-Reports
-* **Coverage-Quellen:** PHPUnit mit Clover (`backend-php`, Treiber pcov) und Jest mit LCOV
+- **Coverage-Quellen:** PHPUnit mit Clover (`backend-php`, Treiber pcov) und Jest mit LCOV
   (`frontend`); Report-Ausgabe in `coverage/` (gitignore)
-* **Automatische Analyse** von SonarQube Cloud ist deaktiviert, damit nur die
+- **Automatische Analyse** von SonarQube Cloud ist deaktiviert, damit nur die
   CI-Analyse mit Coverage läuft
 
 ## ⚠️ Hinweise für Entwicklung
 
-* `loginid` und `authentification`-Tabelle beachten (Login-Daten getrennt)
-* `changeAccessData` verwendet zwei Tabellen: `users` + `authentification`
-* Bei `updateUser`: Wenn `loginid > 0`, wird nur `users` aktualisiert
-* `useTranslate()` sollte für alle Texte eingebaut werden
-* Jede neue Feature braucht Unit-Tests + E2E-Tests (siehe Skill `development`)
-* Schema-Änderungen: Update-Skript in `db/migrations/` **und** Ergänzung des
+- `loginid` und `authentification`-Tabelle beachten (Login-Daten getrennt)
+- `changeAccessData` verwendet zwei Tabellen: `users` + `authentification`
+- Bei `updateUser`: Wenn `loginid > 0`, wird nur `users` aktualisiert
+- `useTranslate()` sollte für alle Texte eingebaut werden
+- Jede neue Feature braucht Unit-Tests + E2E-Tests (siehe Skill `development`)
+- Playwright-Argumente werden durchgereicht: `npm run test:e2e -- layout.spec.ts --workers=1`
+  für den Layouttest, `npm run test:e2e -- --workers=1` für die gesamte Suite. Falls
+  eine PowerShell-Umgebung Optionen verschluckt, denselben Befehl mit `cmd /c "..."` ausführen.
+- Schema-Änderungen: Update-Skript in `db/migrations/` **und** Ergänzung des
   Install-Skripts `db/schema.sql`
 
 ## ✅ ToDos
 
-* [ ] Alle Texte mit `t('key')` ersetzen
-* [ ] Spracheinstellungen im UI auswählbar machen
-* [ ] Tests für Passwort-Validierung einfügen
-* [x] Deployment vorbereiten (Frontend & Backend) — Demo-Pipeline Render + Vercel steht
+- [ ] Alle Texte mit `t('key')` ersetzen
+- [ ] Spracheinstellungen im UI auswählbar machen
+- [ ] Tests für Passwort-Validierung einfügen
+- [x] Deployment vorbereiten (Frontend & Backend) — Demo-Pipeline Render + Vercel steht
 
 ---
 

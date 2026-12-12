@@ -18,13 +18,21 @@ const hideDevtools = async (page: Page) => {
 // Speichert vor dem Laden eine Einwilligung, damit das fixierte
 // Consent-Banner (S-01) Klicks am Seitenfuß der anderen Tests nicht blockiert.
 // Consent-Tests nutzen stattdessen gotoPageFresh().
+const seededPages = new WeakSet<Page>();
 const seedConsent = async (page: Page) => {
+  if (seededPages.has(page)) return;
   await page.addInitScript(() => {
-    window.localStorage.setItem(
-      'consent.v1',
-      JSON.stringify({ necessary: true, analytics: false, ts: Date.now(), version: 1 })
-    );
+    // A Vite reload or a later document navigation must not undo a server sync
+    // or a consent decision made during the test.
+    if (!window.sessionStorage.getItem('e2e.consentSeeded')) {
+      window.localStorage.setItem(
+        'consent.v1',
+        JSON.stringify({ necessary: true, analytics: false, ts: Date.now(), version: 1 })
+      );
+      window.sessionStorage.setItem('e2e.consentSeeded', 'true');
+    }
   });
+  seededPages.add(page);
 };
 
 export const gotoPage = async (page: Page, path: string) => {

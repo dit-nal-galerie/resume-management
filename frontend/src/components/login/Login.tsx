@@ -92,65 +92,63 @@ const Login: React.FC = () => {
   console.log(i18n);
 
   return (
-    <div className="mx-auto max-w-5xl rounded-lg bg-white p-6 shadow-md">
-      <div className="flex min-h-screen items-center justify-center bg-gray-100">
-        <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-md">
-          <form onSubmit={handleLogin} className="space-y-4">
-            {/* Username */}
-            <FormField label={t('login.username')} htmlFor="loginname" error={errors.loginname}>
-              <input
-                id="loginname"
-                type="text"
-                className={`w-full rounded-md border p-2 focus:outline-none focus:ring-2 ${
-                  errors.loginname
-                    ? 'border-danger-500 focus:ring-danger-500'
-                    : 'focus:ring-primary-500 border-gray-300'
-                }`}
-                placeholder={t('login.usernamePlaceholder')}
-                value={loginname}
-                onChange={(e) => setLoginname(e.target.value)}
-                onBlur={handleBlur}
-                ref={loginInputRef}
-              />
-            </FormField>
+    <div className="flex flex-1 items-center justify-center p-3 sm:p-6">
+      <div className="w-full max-w-md rounded-lg bg-white p-4 shadow-md sm:p-6">
+        <form onSubmit={handleLogin} className="space-y-4">
+          {/* Username */}
+          <FormField label={t('login.username')} htmlFor="loginname" error={errors.loginname}>
+            <input
+              id="loginname"
+              type="text"
+              className={`w-full rounded-md border p-2 focus:outline-none focus:ring-2 ${
+                errors.loginname
+                  ? 'border-danger-500 focus:ring-danger-500'
+                  : 'focus:ring-primary-500 border-gray-300'
+              }`}
+              placeholder={t('login.usernamePlaceholder')}
+              value={loginname}
+              onChange={(e) => setLoginname(e.target.value)}
+              onBlur={handleBlur}
+              ref={loginInputRef}
+            />
+          </FormField>
 
-            {/* Password */}
-            <FormField label={t('login.password')} htmlFor="password" error={errors.password}>
-              <input
-                id="password"
-                type="password"
-                className={`w-full rounded-md border p-2 focus:outline-none focus:ring-2 ${
-                  errors.password
-                    ? 'border-danger-500 focus:ring-danger-500'
-                    : 'focus:ring-primary-500 border-gray-300'
-                }`}
-                placeholder={t('login.passwordPlaceholder')}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                onBlur={handleBlur}
-              />
-            </FormField>
+          {/* Password */}
+          <FormField label={t('login.password')} htmlFor="password" error={errors.password}>
+            <input
+              id="password"
+              type="password"
+              className={`w-full rounded-md border p-2 focus:outline-none focus:ring-2 ${
+                errors.password
+                  ? 'border-danger-500 focus:ring-danger-500'
+                  : 'focus:ring-primary-500 border-gray-300'
+              }`}
+              placeholder={t('login.passwordPlaceholder')}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              onBlur={handleBlur}
+            />
+          </FormField>
 
-            {/* Server error */}
-            {serverError && <p className="text-danger-600 mt-2 text-center">{serverError}</p>}
+          {/* Server error */}
+          {serverError && <p className="text-danger-600 mt-2 text-center">{serverError}</p>}
 
-            {/* Buttons */}
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-              <Button type="submit" variant="primary">
-                {t('login.loginButton')}
-              </Button>
-              <Button type="button" variant="secondary" onClick={handleRegister}>
-                {t('login.registerButton')}
-              </Button>
-            </div>
+          {/* Buttons */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <Button type="submit" variant="primary">
+              {t('login.loginButton')}
+            </Button>
+            <Button type="button" variant="secondary" onClick={handleRegister}>
+              {t('login.registerButton')}
+            </Button>
+          </div>
 
-            <div className="mt-4 text-center">
-              <Button variant="ghost" onClick={handleRestorePassword}>
-                {t('login.forgotPassword')}
-              </Button>
-            </div>
-          </form>
-        </div>
+          <div className="mt-4 text-center">
+            <Button variant="ghost" onClick={handleRestorePassword}>
+              {t('login.forgotPassword')}
+            </Button>
+          </div>
+        </form>
       </div>
     </div>
   );
