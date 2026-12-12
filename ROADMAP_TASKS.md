@@ -1,6 +1,6 @@
 # План развития — Задачи
 
-> Источник текущих статусов: Jira `SCRUM` (3 эпика, 57 задач). Этот файл хранит технический контекст и критерии; Jira — источник истины для статуса, приоритета, спринта и story points.
+> Статусы задач сверяются с Jira. Таблица ниже — исторический снимок на 2026-12-11 (3 эпика, 57 задач), а не текущий счетчик; Jira остается источником истины для актуальных статусов, приоритетов, спринтов и story points.
 > Правила выполнения — skill `development`: тесты обязательны, i18n **de + en**,
 > миграции всегда втроём (`db/migrations` + `db/schema.sql` + `backend-php/tests/schema.sql`),
 > оба README, не коммитить без запроса.
@@ -37,7 +37,7 @@ Historical snapshot based on status confirmations available on 2026-12-11 (57 is
   Маршруты: `/login`, `/profile`, `/resumes`, `/resume/:resumeId`, `/changeaccess`, `/restore`, `/reset-password`,
   `/privacy`, `/impressum`. Consent-Banner + ConsentContext (S-01) + Rechtsseiten (S-02) sind da.
   Code-Splitting: lazy-Routen + Suspense (S-05), ErrorBoundary pro Route + `apiRequest`/`ApiError` (S-06).
-  Footer, Layout, **Аналитика (нет — L-15/L-16)**, PDF, загрузка файлов, темы — **нет**.
+  Sticky header/footer and body-only scrolling are implemented under H-04 / SCRUM-21 (PR #51); broader responsive/mobile support remains H-05. Analytics, client-side PDF portfolio, document upload and themes remain pending.
 - **BE (Slim 4, единственный BE)**: JWT-cookie auth (`AuthService::getUserIdFromToken`),
   users/resumes/companies/contacts/history/password-reset/states, consent (`/me/consent`, S-03),
   JSON-Fehler überall (`JsonErrorHandler` + `AppFactory`, S-06), Upload-Fundament (`FileStorageService`/`UploadQuotaService`, S-07).
