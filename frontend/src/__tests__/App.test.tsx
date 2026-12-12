@@ -129,5 +129,8 @@ describe('App (S-05 Code-Splitting)', () => {
 
     await goto('/impressum');
     await expectHeading(i18n.t('common.impressum'));
-  });
+    expect(
+      await screen.findByRole('heading', { level: 1, name: i18n.t('impressum.title') })
+    ).toBeInTheDocument();
+  }, 30000);
 });

@@ -8,6 +8,7 @@ import ErrorBoundary from './components/common/ErrorBoundary';
 import { ConsentProvider } from './shared/consent/ConsentContext';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { PageLoader } from './components/ui/Loader';
+import AppLayout from './components/ui/AppLayout';
 
 // Code-Splitting (S-05): alle Routen lazy außer Login (`/` und `/login`),
 // damit der initial geladene Bundle klein bleibt. Der QueryClientProvider
@@ -33,82 +34,84 @@ const App: React.FC = () => (
   // BrowserRouter stellt den Routing-Kontext für die gesamte Anwendung bereit.
   <ConsentProvider>
     <BrowserRouter>
-      <Routes>
-        {/* Route für die Startseite und die explizite Login-Seite (eager) */}
-        <Route path="/" element={page(<Login />)} />
-        <Route path="/login" element={page(<Login />)} />
-        {/* Route für die Profilseite des Benutzers */}
-        <Route
-          path="/profile"
-          element={page(
-            <Suspense fallback={<PageLoader />}>
-              <Profile />
-            </Suspense>
-          )}
-        />
-        {/* Route für die Anzeige der Liste der Lebensläufe */}
-        <Route
-          path="/resumes"
-          element={page(
-            <Suspense fallback={<PageLoader />}>
-              <ResumeList />
-            </Suspense>
-          )}
-        />
-        {/* Route für die Bearbeitung eines spezifischen Lebenslaufs, mit einem dynamischen Parameter ':resumeId' */}
-        <Route
-          path="/resume/:resumeId"
-          element={page(
-            <Suspense fallback={<PageLoader />}>
-              <ResumeEditContainer initial={null} />
-            </Suspense>
-          )}
-        />
-        {/* Route zum Ändern von Zugangsdaten */}
-        <Route
-          path="/changeaccess"
-          element={page(
-            <Suspense fallback={<PageLoader />}>
-              <ChangeAccessData />
-            </Suspense>
-          )}
-        />
-        {/* Route zur Anforderung einer Passwortzurücksetzung */}
-        <Route
-          path="/restore"
-          element={page(
-            <Suspense fallback={<PageLoader />}>
-              <RequestPasswordReset />
-            </Suspense>
-          )}
-        />
-        {/* Route zum Zurücksetzen des Passworts nach Anforderung */}
-        <Route
-          path="/reset-password"
-          element={page(
-            <Suspense fallback={<PageLoader />}>
-              <ResetPassword />
-            </Suspense>
-          )}
-        />
-        {/* Öffentliche Rechtsseiten (S-02): ohne Login erreichbar */}
-        <Route
-          path="/privacy"
-          element={page(
-            <Suspense fallback={<PageLoader />}>
-              <LegalPage type="privacy" />
-            </Suspense>
-          )}
-        />
-        <Route
-          path="/impressum"
-          element={page(
-            <Suspense fallback={<PageLoader />}>
-              <LegalPage type="impressum" />
-            </Suspense>
-          )}
-        />
-      </Routes>
+      <AppLayout>
+        <Routes>
+          {/* Route für die Startseite und die explizite Login-Seite (eager) */}
+          <Route path="/" element={page(<Login />)} />
+          <Route path="/login" element={page(<Login />)} />
+          {/* Route für die Profilseite des Benutzers */}
+          <Route
+            path="/profile"
+            element={page(
+              <Suspense fallback={<PageLoader />}>
+                <Profile />
+              </Suspense>
+            )}
+          />
+          {/* Route für die Anzeige der Liste der Lebensläufe */}
+          <Route
+            path="/resumes"
+            element={page(
+              <Suspense fallback={<PageLoader />}>
+                <ResumeList />
+              </Suspense>
+            )}
+          />
+          {/* Route für die Bearbeitung eines spezifischen Lebenslaufs, mit einem dynamischen Parameter ':resumeId' */}
+          <Route
+            path="/resume/:resumeId"
+            element={page(
+              <Suspense fallback={<PageLoader />}>
+                <ResumeEditContainer initial={null} />
+              </Suspense>
+            )}
+          />
+          {/* Route zum Ändern von Zugangsdaten */}
+          <Route
+            path="/changeaccess"
+            element={page(
+              <Suspense fallback={<PageLoader />}>
+                <ChangeAccessData />
+              </Suspense>
+            )}
+          />
+          {/* Route zur Anforderung einer Passwortzurücksetzung */}
+          <Route
+            path="/restore"
+            element={page(
+              <Suspense fallback={<PageLoader />}>
+                <RequestPasswordReset />
+              </Suspense>
+            )}
+          />
+          {/* Route zum Zurücksetzen des Passworts nach Anforderung */}
+          <Route
+            path="/reset-password"
+            element={page(
+              <Suspense fallback={<PageLoader />}>
+                <ResetPassword />
+              </Suspense>
+            )}
+          />
+          {/* Öffentliche Rechtsseiten (S-02): ohne Login erreichbar */}
+          <Route
+            path="/privacy"
+            element={page(
+              <Suspense fallback={<PageLoader />}>
+                <LegalPage type="privacy" />
+              </Suspense>
+            )}
+          />
+          <Route
+            path="/impressum"
+            element={page(
+              <Suspense fallback={<PageLoader />}>
+                <LegalPage type="impressum" />
+              </Suspense>
+            )}
+          />
+        </Routes>
+      </AppLayout>
       {/* Cookie-Consent-Banner (S-01): bis zur Entscheidung sichtbar */}
       <ConsentBanner />
     </BrowserRouter>

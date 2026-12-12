@@ -5,11 +5,9 @@ import { useTranslation } from 'react-i18next';
 
 import { FormField } from '../ui/FormField';
 import i18n from '../../utils/i18n/i18n';
-import PageHeader from '../ui/PageHeader';
 import { getUserAnredeAndName, login } from '../../shared/api/queries';
 import { ApiError } from '../../shared/api/apiRequest';
 import { useConsent } from '../../shared/consent/ConsentContext';
-import { PageId } from '../ui/PageId';
 import { User } from '../../../../interfaces';
 import Button from '../ui/Button';
 
@@ -95,7 +93,6 @@ const Login: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-5xl rounded-lg bg-white p-6 shadow-md">
-      <PageHeader pageTitle={t('login.title')} pageId={PageId.Login} />
       <div className="flex min-h-screen items-center justify-center bg-gray-100">
         <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-md">
           <form onSubmit={handleLogin} className="space-y-4">

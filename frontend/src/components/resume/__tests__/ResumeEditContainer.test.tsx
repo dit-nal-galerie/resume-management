@@ -48,12 +48,12 @@ describe('ResumeEditContainer (S-05 Dictionary-Cache)', () => {
     await i18n.changeLanguage('de');
   });
 
-  it('rendert "Bewerbung anlegen" und füllt die Status-Optionen aus useStates()', async () => {
+  it('rendert das Bewerbungsformular und füllt die Status-Optionen aus useStates()', async () => {
     mockGetStates.mockResolvedValue([{ stateid: 1, text: 'state.new' }]);
 
     renderContainer();
 
-    expect(await screen.findByText(i18n.t('resumeEdit.createTitle'))).toBeInTheDocument();
+    expect(await screen.findByLabelText(i18n.t('resumeEdit.position'))).toBeInTheDocument();
 
     const select = screen.getByLabelText(i18n.t('common.status')) as HTMLSelectElement;
 
@@ -70,7 +70,7 @@ describe('ResumeEditContainer (S-05 Dictionary-Cache)', () => {
 
     renderContainer();
 
-    expect(await screen.findByText(i18n.t('resumeEdit.createTitle'))).toBeInTheDocument();
+    expect(await screen.findByLabelText(i18n.t('resumeEdit.position'))).toBeInTheDocument();
     await waitFor(() =>
       expect(errorSpy).toHaveBeenCalledWith('getStates failed:', expect.any(Error))
     );

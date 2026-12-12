@@ -50,8 +50,13 @@ const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
 
   return (
     <>
-      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-gray-800 p-4 text-white">
-        <h2 className="min-w-0 break-words text-lg font-semibold sm:text-xl">{pageTitle}</h2>
+      <header className="sticky top-0 z-20 flex w-full flex-wrap items-center justify-between gap-2 bg-gray-800 p-2 text-white">
+        <h2 className="min-w-0 break-words text-lg font-semibold sm:text-xl">
+          {pageTitle}
+          {pageId === PageId.ResumeList && storedUser
+            ? ` - ${storedUser.anredeText ? t(storedUser.anredeText) : ''} ${storedUser.name}`
+            : ''}
+        </h2>
         <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-4">
           <LanguageSwitcher />
           <Menu as="div" className="relative inline-block text-left">
@@ -130,7 +135,7 @@ const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
             </MenuItems>
           </Menu>
         </div>
-      </div>
+      </header>
       <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
     </>
   );

@@ -7,11 +7,9 @@ import { FormField, inputClasses, selectClasses } from '../ui/FormField';
 import SelectControl from '../ui/SelectControl';
 
 import ContactSection from '../contact/ContactSection';
-import PageHeader from '../ui/PageHeader';
 import ButtonIcon from '../ui/ButtonIcon';
 import Button from '../ui/Button';
 import SectionCard from '../ui/SectionCard';
-import { PageId } from '../ui/PageId';
 import { faAnglesLeft, faCheck, faEye, faTableColumns } from '@fortawesome/free-solid-svg-icons';
 import { CompanySection } from '../company';
 
@@ -67,15 +65,11 @@ export default function ResumeEditForm({
   const update = (patch: Partial<Resume>) =>
     setResume((prev) => (prev ? { ...prev, ...patch } : prev));
 
-  const title = resume.resumeId === 0 ? t('resumeEdit.createTitle') : t('resumeEdit.editTitle');
-
   const recrutingCompanyId = resume.recrutingCompany?.companyId;
   const companyId = resume.company?.companyId;
 
   return (
     <div className="mx-auto max-w-5xl rounded-lg bg-white px-3 py-6 shadow-md sm:px-6">
-      <PageHeader pageTitle={title} pageId={PageId.ResumeEdit} />
-
       <SectionCard className="mx-auto max-w-3xl space-y-4 px-0">
         {/* Position */}
         <FormField label={t('resumeEdit.position')} htmlFor="position">
