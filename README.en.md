@@ -52,6 +52,7 @@ A web-based system that helps users keep track of their job applications. Every 
 ### 🔑 Users & Authentication
 
 - Registration & login (login name + password)
+- Protected pages check the session on entry; an HTTP 401 during use returns to `/login`. Public pages and registration remain accessible; network and server errors offer a retry.
 - Password change with old-password verification
 - E-mail must be unique
 - Data is stored securely (password hashed)
@@ -196,6 +197,7 @@ const Component = () => {
 - Playwright arguments are forwarded: `npm run test:e2e -- layout.spec.ts --workers=1`
   runs the layout tests; `npm run test:e2e -- --workers=1` runs the full suite. If a
   PowerShell environment swallows options, run the same command with `cmd /c "..."`.
+- Set `E2E_PORT=3100` to run Playwright against an isolated Vite port.
 - Schema changes: add an update script in `db/migrations/` **and** update the
   install script `db/schema.sql`
 

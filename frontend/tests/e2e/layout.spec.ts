@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiPath, gotoPage } from './support';
+import { apiPath, DEV_ORIGIN, gotoPage } from './support';
 
 const routes = [
   '/',
@@ -51,12 +51,18 @@ for (const width of [320, 375, 768, 1280]) {
     // A successful /meanrede makes Login redirect asynchronously to /resumes.
     // Keep login anonymous in this route survey, otherwise that redirect can
     // race the next document navigation and the login itself is never measured.
-    await page.route(apiPath('/meanrede'), (request) =>
-      request.fulfill({ status: 401, json: { error: 'unauthorized' } })
-    );
+    await page.route(apiPath('/meanrede'), (request) => {
+      const path = new URL(page.url()).pathname;
+
+      return request.fulfill(
+        path === '/' || path === '/login'
+          ? { status: 401, json: { error: 'unauthorized' } }
+          : { json: { name: 'Demo', anredeText: '' } }
+      );
+    });
     for (const route of routes) {
       await gotoPage(page, route);
-      await expect(page, `current route ${route}`).toHaveURL(`http://localhost:3000${route}`);
+      await expect(page, `current route ${route}`).toHaveURL(`${DEV_ORIGIN}${route}`);
       const footer = page.getByRole('contentinfo');
 
       // Cold Vite transforms and lazy chunks can take longer on a loaded machine.

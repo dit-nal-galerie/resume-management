@@ -12,10 +12,12 @@ const consentActive = {
 
 const unauthorized = (route: import('@playwright/test').Route) =>
   route.fulfill({ status: 401, body: JSON.stringify({ error: 'unauthorized' }) });
+const authenticated = (route: import('@playwright/test').Route) =>
+  route.fulfill({ json: { name: 'Demo', anredeText: '' } });
 
 test.describe('Einwilligung: Sync & Widerruf (S-03)', () => {
   test('Serverentscheidung gewinnt gegenüber dem localStorage', async ({ page }) => {
-    await page.route(apiPath('/meanrede'), unauthorized);
+    await page.route(apiPath('/meanrede'), authenticated);
     await page.route(apiPath('/me'), (route) =>
       route.fulfill({
         status: 200,
@@ -58,7 +60,7 @@ test.describe('Einwilligung: Sync & Widerruf (S-03)', () => {
 
     // A subsequent document reload must not re-seed analytics:false.
     // With the server unavailable there is no later sync to correct it.
-    await page.route(apiPath('/me/consent'), unauthorized);
+    await page.route(apiPath('/me/consent'), (route) => route.fulfill({ status: 503 }));
     await page.reload();
     await expect
       .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('consent.v1')!).analytics))
@@ -69,7 +71,9 @@ test.describe('Einwilligung: Sync & Widerruf (S-03)', () => {
     let loggedIn = false;
     let savedAnalytics: unknown = 'unbekannt';
 
-    await page.route(apiPath('/meanrede'), unauthorized);
+    await page.route(apiPath('/meanrede'), (route) =>
+      loggedIn ? authenticated(route) : unauthorized(route)
+    );
     await page.route(apiPath('/login'), async (route) => {
       const body = await route.request().postDataJSON();
 
@@ -134,7 +138,7 @@ test.describe('Einwilligung: Sync & Widerruf (S-03)', () => {
   });
 
   test('Profil zeigt keine Einwilligungs-Sektion (kommt mit /stats, L-16)', async ({ page }) => {
-    await page.route(apiPath('/meanrede'), unauthorized);
+    await page.route(apiPath('/meanrede'), authenticated);
     await page.route(apiPath('/me'), (route) =>
       route.fulfill({
         status: 200,
@@ -169,7 +173,7 @@ test.describe('Einwilligung: Sync & Widerruf (S-03)', () => {
   });
 
   test('Widerruf auf dem Server -> Banner auch nach dem Neuladen', async ({ page }) => {
-    await page.route(apiPath('/meanrede'), unauthorized);
+    await page.route(apiPath('/meanrede'), authenticated);
     await page.route(apiPath('/me'), (route) =>
       route.fulfill({
         status: 200,

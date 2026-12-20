@@ -125,7 +125,9 @@ test.describe('Shared native select indicators', () => {
         contactRecrutingCompany: null,
       };
 
-      await page.route(apiPath('/meanrede'), (route) => route.fulfill({ status: 401 }));
+      await page.route(apiPath('/meanrede'), (route) =>
+        route.fulfill({ json: { name: 'Demo', anredeText: '' } })
+      );
       await page.route(apiPath('/getAnrede'), (route) => route.fulfill({ json: anreden }));
       await page.route(apiPath('/getStates'), (route) => route.fulfill({ json: states }));
       await page.route(apiPath('/me'), (route) =>

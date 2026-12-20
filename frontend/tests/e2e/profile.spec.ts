@@ -44,9 +44,9 @@ test.describe('Profil', () => {
   });
 
   test('Anrede-Feld zeigt keinen Pflichtfeld-Text', async ({ page }) => {
-    // Nicht eingeloggt: /meanrede 401 -> kein automatischer Redirect
+    // Geschützte Seiten benötigen eine gültige Sitzung.
     await page.route(apiPath('/meanrede'), (route) =>
-      route.fulfill({ status: 401, body: JSON.stringify({ error: 'unauthorized' }) })
+      route.fulfill({ json: { name: 'Demo', anredeText: '' } })
     );
 
     // Anrede-Optionen inkl. leerer Zeile (id 0) wie in der echten DB
@@ -135,8 +135,10 @@ test.describe('Profil', () => {
 
   test('Alle fünf ungültigen Zugangsfelder zeigen einen roten Rahmen', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.route(apiPath('/me'), (route) => route.fulfill({ status: 401 }));
-    await page.route(apiPath('/meanrede'), (route) => route.fulfill({ status: 401 }));
+    await page.route(apiPath('/me'), (route) => route.fulfill({ json: {} }));
+    await page.route(apiPath('/meanrede'), (route) =>
+      route.fulfill({ json: { name: 'Demo', anredeText: '' } })
+    );
     await page.route(apiPath('/getResumesWithUsers'), (route) => route.fulfill({ json: [] }));
     await gotoPage(page, '/changeaccess');
     await page.getByRole('checkbox', { name: /passwort bearbeiten/i }).check();

@@ -9,6 +9,9 @@
 // - 200 mit kaputtem JSON → 'api.error.server'.
 import { API_URL } from './env';
 
+export const SESSION_UNAUTHORIZED_EVENT = 'session-unauthorized';
+export type UnauthorizedRoute = { route: string; historyKey: string | undefined };
+
 /** Einheitlicher API-Fehler: Status + i18n-Key statt Rohtext. */
 export class ApiError extends Error {
   readonly status: number;
@@ -73,6 +76,11 @@ function defaultKeyForStatus(status: number): string {
  */
 export async function apiRequest<T>(path: string, init: ApiRequestOptions = {}): Promise<T> {
   const { fallbackKey, ...requestInit } = init;
+  // Attribute a response to the route that initiated it, not a later navigation.
+  const requestRoute: UnauthorizedRoute = {
+    route: window.location.pathname + window.location.search,
+    historyKey: window.history.state?.key,
+  };
 
   let response: Response;
 
@@ -95,6 +103,13 @@ export async function apiRequest<T>(path: string, init: ApiRequestOptions = {}):
   }
 
   if (!response.ok) {
+    if (
+      response.status === 401 &&
+      new URL(resolveUrl(path), window.location.origin).origin ===
+        new URL(API_URL || '/', window.location.origin).origin
+    ) {
+      window.dispatchEvent(new CustomEvent(SESSION_UNAUTHORIZED_EVENT, { detail: requestRoute }));
+    }
     throw new ApiError(
       response.status,
       errorKeyFromBody(data) ?? fallbackKey ?? defaultKeyForStatus(response.status)

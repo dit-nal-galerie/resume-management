@@ -3,15 +3,23 @@ import { apiPath, gotoPage } from './support';
 
 test.describe('Login', () => {
   test.beforeEach(async ({ page }) => {
+    let loggedIn = false;
+
     // Nicht eingeloggt: /meanrede schlägt fehl -> kein automatischer Redirect
     await page.route(apiPath('/meanrede'), (route) =>
-      route.fulfill({ status: 401, body: JSON.stringify({ error: 'unauthorized' }) })
+      route.fulfill(
+        loggedIn
+          ? { json: { name: 'Demo', anredeText: '' } }
+          : { status: 401, body: JSON.stringify({ error: 'unauthorized' }) }
+      )
     );
 
     await page.route(apiPath('/login'), async (route) => {
       const body = await route.request().postDataJSON();
 
       if (body?.loginname === 'demo' && body?.password === 'demo') {
+        loggedIn = true;
+
         return route.fulfill({
           status: 200,
           body: JSON.stringify({ success: true, token: 'jwt-demo' }),
