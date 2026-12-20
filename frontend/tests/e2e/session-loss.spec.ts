@@ -13,8 +13,10 @@ test('expired session redirects each protected entry to login without a loop', a
   await page.route(apiPath('/me/consent'), (route) => route.fulfill(unauthorized));
 
   for (const viewport of [
+    { width: 320, height: 667 },
     { width: 375, height: 667 },
     { width: 768, height: 1024 },
+    { width: 1024, height: 768 },
   ]) {
     await page.setViewportSize(viewport);
     for (const path of [
@@ -28,6 +30,8 @@ test('expired session redirects each protected entry to login without a loop', a
       await gotoPage(page, path);
       await expect(page).toHaveURL(/\/login$/);
       await expect(page.getByLabel(/benutzername|loginname/i)).toBeVisible();
+      await expect(page.getByRole('alert')).toContainText('Ihre Sitzung ist abgelaufen');
+      await expect(page.locator('#oldPassword')).toHaveCount(0);
       await expect(page.getByRole('main').getByRole('status')).toHaveCount(0);
       expect(await page.evaluate(() => document.scrollingElement!.scrollWidth <= innerWidth)).toBe(
         true
@@ -66,6 +70,8 @@ test('a rejected protected action redirects, and a fresh login works', async ({ 
   await page.locator('#oldPassword').fill('secret');
   await page.getByRole('button', { name: /^Speichern$/i }).click();
   await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('alert')).toContainText('Ihre Sitzung ist abgelaufen');
+  await expect(page.locator('#oldPassword')).toHaveCount(0);
   await page.getByLabel(/benutzername|loginname/i).fill('demo');
   await page.getByLabel(/^passwort$/i).fill('secret');
   await page.getByRole('button', { name: /^anmelden$/i }).click();
@@ -90,6 +96,7 @@ test('public routes and registration remain available without a session', async 
   ]) {
     await gotoPage(page, path);
     await expect(page).toHaveURL(`${DEV_ORIGIN}${path}`);
+    await expect(page.getByText('Ihre Sitzung ist abgelaufen', { exact: false })).toHaveCount(0);
   }
 });
 

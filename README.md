@@ -54,7 +54,7 @@ Ein webbasiertes System, das Benutzern hilft, den Überblick über ihre Bewerbun
 ### 🔑 Benutzer & Authentifizierung
 
 - Registrierung & Login (Loginname + Passwort)
-- Geschützte Seiten prüfen die Sitzung beim Aufruf; ein HTTP-401 während der Nutzung führt zurück zu `/login`. Öffentliche Seiten und die Registrierung bleiben erreichbar; Netzwerk- und Serverfehler bieten einen erneuten Versuch.
+- Geschützte Seiten prüfen die Sitzung beim Aufruf; ein HTTP-401 führt automatisch zu `/login` mit einem lokalisierten Hinweis zur abgelaufenen Sitzung. Öffentliche Seiten und die Registrierung bleiben erreichbar; Netzwerk- und Serverfehler bieten einen erneuten Versuch.
 - Passwortänderung mit alter Passwortprüfung
 - E-Mail muss eindeutig sein
 - Daten werden sicher gespeichert (Passwort gehasht)

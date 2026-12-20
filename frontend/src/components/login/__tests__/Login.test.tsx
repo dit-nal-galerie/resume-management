@@ -27,9 +27,11 @@ jest.mock('../../../shared/consent/ConsentContext', () => ({
 const mockLogin = login as jest.Mock;
 const mockGetAnredeAndName = getUserAnredeAndName as jest.Mock;
 
-const renderLogin = () =>
+const renderLogin = (sessionLost = false) =>
   render(
-    <MemoryRouter initialEntries={['/login']}>
+    <MemoryRouter
+      initialEntries={[{ pathname: '/login', state: sessionLost ? { sessionLost } : null }]}
+    >
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/resumes" element={<p>resumes-seite</p>} />
@@ -65,6 +67,31 @@ describe('Login (S-06 Fehlermodell)', () => {
     expect(await screen.findByLabelText(/benutzername/i)).toBeInTheDocument();
     expect(wrapper).toHaveClass('flex-1', 'items-center', 'justify-center');
     expect(container.querySelector('.min-h-screen')).not.toBeInTheDocument();
+  });
+
+  it('zeigt den Hinweis nur nach Sitzungsverlust und überspringt den Login-Probeaufruf', async () => {
+    mockGetAnredeAndName.mockResolvedValue({ name: 'Demo' });
+    renderLogin(true);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.'
+    );
+    expect(mockGetAnredeAndName).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/benutzername/i)).toBeInTheDocument();
+  });
+
+  it('zeigt beim regulären Login keinen Hinweis auf eine abgelaufene Sitzung', () => {
+    renderLogin();
+    expect(screen.queryByText(i18n.t('login.sessionExpired'))).not.toBeInTheDocument();
+  });
+
+  it('übersetzt den Hinweis auch auf Englisch', async () => {
+    await i18n.changeLanguage('en');
+    renderLogin(true);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Your session has expired. Please sign in again.'
+    );
+    await i18n.changeLanguage('de');
   });
 
   it('zeigt bei 401 den Server-Key "Falsches Passwort" und markiert die Felder', async () => {
