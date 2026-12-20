@@ -139,7 +139,8 @@
       "new": "New company",
       "notSpecified": "Not specified",
       "createNew": "Create new",
-      "select": "Select"
+      "select": "Select",
+      "choose": "Choose"
     },
     "form": {
       "title": "Company",

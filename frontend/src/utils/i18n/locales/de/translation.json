@@ -138,7 +138,8 @@
       "new": "Neues Unternehmen",
       "notSpecified": "Nicht angegeben",
       "createNew": "Neu erstellen",
-      "select": "Auswahl"
+      "select": "Auswahl",
+      "choose": "Wählen"
     },
     "form": {
       "title": "Unternehmen",

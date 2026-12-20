@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiPath, gotoPage } from './support';
+import { apiPath, DEV_ORIGIN, gotoPage } from './support';
 
 const routes = [
   '/',
@@ -56,7 +56,7 @@ for (const width of [320, 375, 768, 1280]) {
     );
     for (const route of routes) {
       await gotoPage(page, route);
-      await expect(page, `current route ${route}`).toHaveURL(`http://localhost:3000${route}`);
+      await expect(page, `current route ${route}`).toHaveURL(`${DEV_ORIGIN}${route}`);
       const footer = page.getByRole('contentinfo');
 
       // Cold Vite transforms and lazy chunks can take longer on a loaded machine.

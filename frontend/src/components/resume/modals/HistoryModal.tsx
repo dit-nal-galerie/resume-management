@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Dialog } from '@headlessui/react';
 
 import DatePicker from 'react-datepicker';
+import 'react-datepicker/dist/react-datepicker.css';
 
 import { useTranslation } from 'react-i18next';
 
@@ -12,6 +12,7 @@ import { changeResumeStatus, getHistoryByResumeId } from '../../../shared/api/qu
 import { useStates } from '../../../features/dictionaries/hooks';
 import Button from '../../ui/Button';
 import { HistoryEntry } from '../../../../../interfaces';
+import Modal from '../../ui/Modal';
 
 interface StateOption {
   stateid: number;
@@ -84,75 +85,83 @@ export const HistoryModal: React.FC<StatusModalProps> = ({
   };
 
   return (
-    <Dialog open={true} onClose={onClose} className="fixed inset-0 z-50 overflow-y-auto">
-      <div className="flex min-h-screen items-center justify-center bg-black bg-opacity-30 p-4">
-        <Dialog.Panel className="w-full max-w-2xl rounded-xl bg-white p-6 shadow-xl">
-          <Dialog.Title className="mb-4 text-xl font-bold">{resumeTitle}</Dialog.Title>
-
-          {loading ? (
-            <p className="text-gray-500">{t('common.loading')}</p>
-          ) : history.length === 0 ? (
-            <p className="text-gray-500">{t('resume.history.noHistory')}</p>
-          ) : (
-            <table className="w-full border-t">
-              <thead>
-                <tr>
-                  <th className="border-b py-2 text-left">{t('common.status')}</th>
-                  <th className="border-b py-2 text-left">{t('resume.history.date')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {history.map((entry, index) => (
-                  <tr key={index}>
-                    <td className="py-2">{t(entry.status)}</td>
-                    <td className="py-2">{new Date(entry.date).toLocaleDateString()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      title={resumeTitle}
+      size="lg"
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
           {currentStateId > -1 && (
-            <>
-              <FormField label={t('resume.history.date')} htmlFor="history-date">
-                <DatePicker
-                  id="history-date"
-                  selected={selectedDate}
-                  onChange={(date) => setSelectedDate(date)}
-                  className={inputClasses}
-                  dateFormat="dd.MM.yyyy"
-                />
-              </FormField>
-
-              <FormField label={t('common.status')} htmlFor="status">
-                <SelectControl
-                  id="status"
-                  name="status"
-                  value={selectedState}
-                  onChange={(e) => setSelectedState(Number(e.target.value))}
-                  className={selectClasses}
-                  aria-label={t('common.status')}
-                >
-                  {states.map((s) => (
-                    <option key={s.stateid} value={s.stateid}>
-                      {t(s.text)}
-                    </option>
-                  ))}
-                </SelectControl>
-              </FormField>
-            </>
-          )}
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="secondary" onClick={onClose}>
-              {t('common.cancel')}
+            <Button variant="primary" onClick={handleChangeStatus} disabled={!isChangeEnabled}>
+              {t('resume.edit.title')}
             </Button>
-            {currentStateId > -1 && (
-              <Button variant="primary" onClick={handleChangeStatus} disabled={!isChangeEnabled}>
-                {t('resume.edit.title')}
-              </Button>
-            )}
-          </div>
-        </Dialog.Panel>
-      </div>
-    </Dialog>
+          )}
+        </>
+      }
+    >
+      {loading ? (
+        <p className="text-gray-500">{t('common.loading')}</p>
+      ) : history.length === 0 ? (
+        <p className="text-gray-500">{t('resume.history.noHistory')}</p>
+      ) : (
+        <table className="block w-full border-t md:table md:table-fixed">
+          <thead className="hidden md:table-header-group">
+            <tr>
+              <th className="border-b py-2 text-left">{t('common.status')}</th>
+              <th className="border-b py-2 text-left">{t('resume.history.date')}</th>
+            </tr>
+          </thead>
+          <tbody className="block md:table-row-group">
+            {history.map((entry, index) => (
+              <tr key={index} className="block border-b py-2 md:table-row md:border-0 md:py-0">
+                <td className="block break-all py-1 md:table-cell md:py-2">
+                  <span className="font-semibold md:hidden">{t('common.status')}: </span>
+                  {t(entry.status)}
+                </td>
+                <td className="block break-words py-1 md:table-cell md:py-2">
+                  <span className="font-semibold md:hidden">{t('resume.history.date')}: </span>
+                  {new Date(entry.date).toLocaleDateString()}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {currentStateId > -1 && (
+        <>
+          <FormField label={t('resume.history.date')} htmlFor="history-date">
+            <DatePicker
+              id="history-date"
+              withPortal
+              selected={selectedDate}
+              onChange={(date) => setSelectedDate(date)}
+              className={inputClasses}
+              dateFormat="dd.MM.yyyy"
+            />
+          </FormField>
+
+          <FormField label={t('common.status')} htmlFor="status">
+            <SelectControl
+              id="status"
+              name="status"
+              value={selectedState}
+              onChange={(e) => setSelectedState(Number(e.target.value))}
+              className={selectClasses}
+              aria-label={t('common.status')}
+            >
+              {states.map((s) => (
+                <option key={s.stateid} value={s.stateid}>
+                  {t(s.text)}
+                </option>
+              ))}
+            </SelectControl>
+          </FormField>
+        </>
+      )}
+    </Modal>
   );
 };
