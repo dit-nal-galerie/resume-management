@@ -115,7 +115,15 @@ test('company, contact and selection dialogs keep actions visible on a short scr
   await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
   await company.getByRole('button', { name: 'Firma auswählen' }).click();
   dialog = page.getByRole('dialog');
+  const companyHeaderBefore = await dialog.getByTestId('modal-header').boundingBox();
+
+  expect(companyHeaderBefore).not.toBeNull();
   await checkModal(page, dialog);
+  expect((await dialog.getByTestId('modal-header').boundingBox())!.y).toBeCloseTo(
+    companyHeaderBefore!.y,
+    0
+  );
+  await expect(dialog.getByRole('button', { name: 'Schließen' })).toBeVisible();
   await expect(dialog.getByText(/Firma 29/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Wählen' }).last().click();
   const contact = page.locator('section').filter({

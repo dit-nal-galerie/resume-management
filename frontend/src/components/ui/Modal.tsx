@@ -24,6 +24,9 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, footer,
         <Dialog.Panel
           className={`flex max-h-full w-full min-w-0 ${widths[size]} flex-col overflow-hidden rounded-lg bg-white shadow-lg`}
         >
+          <div className="shrink-0 px-6 pt-6" data-testid="modal-header">
+            <Dialog.Title className="text-xl font-semibold">{title}</Dialog.Title>
+          </div>
           <div
             className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain break-words p-6"
             data-testid="modal-body"
@@ -31,7 +34,6 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, footer,
             aria-label={title}
             tabIndex={0}
           >
-            <Dialog.Title className="mb-4 text-xl font-semibold">{title}</Dialog.Title>
             {children}
           </div>
           <div

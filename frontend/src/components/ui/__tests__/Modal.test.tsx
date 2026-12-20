@@ -8,7 +8,7 @@ jest.mock('react-i18next', () => ({
 }));
 
 describe('Modal', () => {
-  it('keeps custom actions outside the scrollable body and closes with Escape', () => {
+  it('keeps the header and actions outside the scrollable body and closes with Escape', () => {
     const onClose = jest.fn();
 
     render(
@@ -19,12 +19,16 @@ describe('Modal', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Long dialog' });
     const body = within(dialog).getByTestId('modal-body');
+    const header = within(dialog).getByTestId('modal-header');
     const actions = within(dialog).getByTestId('modal-actions');
 
-    expect(body).toHaveClass('overflow-y-auto', 'min-h-0');
+    expect(body).toHaveClass('overflow-y-auto', 'min-h-0', 'flex-1');
     expect(body).toHaveAttribute('tabindex', '0');
     expect(body).toHaveAttribute('aria-label', 'Long dialog');
     expect(actions).toHaveClass('shrink-0');
+    expect(header).toHaveClass('shrink-0');
+    expect(header).toContainElement(within(dialog).getByText('Long dialog'));
+    expect(body).not.toContainElement(header);
     expect(body).toHaveTextContent('Long content');
     expect(body).not.toContainElement(within(actions).getByRole('button', { name: 'Save' }));
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
