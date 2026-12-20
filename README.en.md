@@ -53,7 +53,7 @@ A web-based system that helps users keep track of their job applications. Every 
 ### 🔑 Users & Authentication
 
 - Registration & login (login name + password)
-- Protected pages check the session on entry; an HTTP 401 during use returns to `/login`. Public pages and registration remain accessible; network and server errors offer a retry.
+- Protected pages check the session on entry; an HTTP 401 automatically redirects to `/login` with a localized session-expired notice. Public pages and registration remain accessible; network and server errors offer a retry.
 - Password change with old-password verification
 - E-mail must be unique
 - Data is stored securely (password hashed)

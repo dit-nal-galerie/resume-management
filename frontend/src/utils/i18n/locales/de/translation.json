@@ -42,6 +42,7 @@
   },
   "login": {
     "title": "Anmelden",
+    "sessionExpired": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
     "username": "Benutzername",
     "password": "Passwort",
     "loginButton": "Anmelden",

@@ -42,6 +42,7 @@
   },
   "login": {
     "title": "Login",
+    "sessionExpired": "Your session has expired. Please sign in again.",
     "username": "Username",
     "password": "Password",
     "loginButton": "Login",

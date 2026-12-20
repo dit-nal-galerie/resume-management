@@ -107,6 +107,11 @@ const Login: React.FC = () => {
   return (
     <div className="flex flex-1 items-center justify-center p-3 sm:p-6">
       <div className="w-full max-w-md rounded-lg bg-white p-4 shadow-md sm:p-6">
+        {location.state?.sessionLost === true && (
+          <p role="alert" className="mb-4 rounded-md bg-amber-50 p-3 text-sm text-amber-900">
+            {t('login.sessionExpired')}
+          </p>
+        )}
         <form onSubmit={handleLogin} className="space-y-4">
           {/* Username */}
           <FormField label={t('login.username')} htmlFor="loginname" error={errors.loginname}>
