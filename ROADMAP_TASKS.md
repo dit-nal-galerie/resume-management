@@ -195,7 +195,7 @@ Historical snapshot based on status confirmations available on 2026-12-11 (57 is
 #### SCRUM-75 · Потеря сессии — показать страницу входа — FE, E2E · `[~]` — Jira: [SCRUM-75](https://resume-management.atlassian.net/browse/SCRUM-75) · Jira Sprint `Roadmap Sprint 3` · High
 - При истёкшей/потерянной сессии пользователь должен попасть на `/login`, а не оставаться на защищённой странице или видеть сломанный экран.
 - Проверить первичную загрузку и потерю сессии во время работы; сохранить публичные маршруты и не зациклить навигацию. Покрыть регрессионным E2E-тестом.
-- **PR (2026-12-20)**: [#60](https://github.com/dit-nal-galerie/resume-management/pull/60) открыт; CI на PR head ожидается.
+- **PR #60 CI PASS** (`6693497`, run [50662377013](https://github.com/dit-nal-galerie/resume-management/actions/runs/50662377013)): `test`, `test-js`, `sonar`, SonarCloud Quality Gate и Vercel прошли. После первоначального провала покрытия 70.2% добавлены 12 тестов (локальная оценка 95.2%); независимое QA: новый Jest-файл 12/12.
 - **QA PASS (2026-12-20)**: Jira остаётся `In Arbeit`, назначена Dimitri Tarnoruzki. Реализация в отдельной ветке `feature/SCRUM-75-session-loss-login`; независимая проверка: Jest 32 suites / 194 tests, Playwright 64/64 (2 workers), PHPUnit 180 tests / 602 assertions, TypeScript, ESLint и production build прошли. QA одобрило поведение (защищённые роуты, API 401 при истёкшей сессии, public routes, отсутствие redirect loop). E2E использовал mock API; live-backend E2E и CI не запускались и обязательны перед merge. Остались только два существующих ESLint warning, Browserslist/vendor-chunk warnings не блокируют сборку.
 
 #### S-10 · Storybook — FE · `[ ]` — Jira: [SCRUM-17](https://resume-management.atlassian.net/browse/SCRUM-17) · Sprint 5 · 3 SP · Low
@@ -282,7 +282,7 @@ Stand nach jedem Fix in dieser Tabelle aktualisieren.
 #### SCRUM-76 · Прокрутка содержимого модальных окон и закреплённые кнопки — FE, E2E · `[~]` — Jira: [SCRUM-76](https://resume-management.atlassian.net/browse/SCRUM-76) · Jira Sprint `Roadmap Sprint 3` · Medium
 - Для всех popup/modal: ограничить высоту окном просмотра, прокручивать длинное содержимое внутри диалога и оставить кнопки действий видимыми/закреплёнными.
 - Проверить длинные формы и узкие/низкие экраны; модальное окно не должно вызывать горизонтальную прокрутку страницы или скрывать действия. Добавить регрессионные проверки.
-- **PR (2026-12-20)**: [#61](https://github.com/dit-nal-galerie/resume-management/pull/61) открыт; CI на PR head ожидается.
+- **PR #61 CI PASS** (`55fd4de`, run [50662394329](https://github.com/dit-nal-galerie/resume-management/actions/runs/50662394329)): `test`, `test-js`, `sonar`, SonarCloud Quality Gate и Vercel прошли. После первоначального провала покрытия 75.0% добавлены тесты выбора modal (локальная оценка 93.2%); независимое QA: полный Jest 35 suites / 199 tests. Headless UI `act()` warnings не блокируют.
 - **Ход работы (2026-12-13)**: Jira назначена Dimitri Tarnoruzki и переведена в `In Arbeit`. Реализация в отдельной ветке `feature/SCRUM-76-modal-scroll-sticky-actions`; TypeScript прошёл, Jest 195/195, PHPUnit 180/180, ESLint без ошибок (3 существующих предупреждения). Независимое QA подтвердило отсутствие дефектов: первоначальные E2E-сбои вызваны повторным использованием старого сервера; полный прогон на отдельном `E2E_PORT=4175` прошёл **67/67**, включая 7 modal-scroll тестов. Фокусные Modal Jest 2/2 прошли. Полный Jest, PHP и TypeScript сообщены реализацией, QA независимо их не повторяло. CI ещё требуется.
 
 #### H-05 · Адаптация Desktop/Tablet/Mobile — FE, E2E · ~3 дн. `[ ]` — брейкпоинты 1024/768, бургер-меню на mobile, таблицы → карточки <768, тач-таргеты ≥44px, E2E на 375×667 без горизонтального скролла. — Jira: [SCRUM-22](https://resume-management.atlassian.net/browse/SCRUM-22) · Sprint 5 · 5 SP · High
@@ -497,7 +497,7 @@ L-11 ─┬─ L-12 (H-19+H-21) · L-13 (H-17) · L-14 (H-10)
 | 1 | ✅ S-01, S-02, S-03 | GDPR-база: баннер, юр. страницы, Cookie-S-Einwilligung (S-04 → L-15) — **done 2026-12-05** |
 | 2 | ✅ S-05, S-06 | Производительность + единые ошибки — **done 2026-12-08** (PR #38, #39) |
 | 3 | ✅ S-07, H-25, S-08 | Защита загрузок, Sonar и журнал аудита закрыты в Jira; rollout `002_audit_log` не подтверждён |
-| Jira `Roadmap Sprint 3` (завершён 2026-12-18; перенос в следующий спринт ожидает планирования) | `[~]` SCRUM-75, SCRUM-76 | Код и QA готовы; PR открыты, ожидают CI и approval на merge |
+| Jira `Roadmap Sprint 3` (завершён 2026-12-18; перенос в следующий спринт ожидает планирования) | `[~]` SCRUM-75, SCRUM-76 | QA и CI/Quality Gate зелёные; merge ожидает согласования; затем проверить CI на `main` |
 | 4 | ✅ S-09, H-01, H-02, H-03 | PHP-only, Font Awesome, унификация кнопок, цветов и улучшение читаемости закрыты |
 | 5 | H-04, H-05, S-10 | Layout, адаптив и Storybook |
 | 6 | H-07, H-08, H-09, H-10, H-26 | Профиль: Titel, Foto, Bio, Skills, Keywords |
