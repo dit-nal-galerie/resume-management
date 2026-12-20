@@ -46,6 +46,16 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
+async function mockAuthenticatedSession(page: Page) {
+  await page.route(apiPath('/me'), (route) => route.fulfill({ json: { name: 'Test' } }));
+  await page.route(apiPath('/me/consent'), (route) =>
+    route.fulfill({ json: { success: true, consent: null } })
+  );
+  await page.route(apiPath('/meanrede'), (route) =>
+    route.fulfill({ json: { name: 'Test', anredeText: '' } })
+  );
+}
+
 for (const [width, height] of [
   [320, 400],
   [375, 667],
@@ -53,6 +63,7 @@ for (const [width, height] of [
   [1024, 768],
 ]) {
   test(`long About and history dialogs remain usable at ${width}x${height}`, async ({ page }) => {
+    await mockAuthenticatedSession(page);
     await page.setViewportSize({ width, height });
     await page.route(apiPath('/getResumesWithUsers'), (route) =>
       route.fulfill({
@@ -88,6 +99,7 @@ for (const [width, height] of [
 test('company, contact and selection dialogs keep actions visible on a short screen', async ({
   page,
 }) => {
+  await mockAuthenticatedSession(page);
   await page.setViewportSize({ width: 320, height: 400 });
   const companies = Array.from({ length: 30 }, (_, i) => ({
     companyId: i + 1,
@@ -164,6 +176,7 @@ test('consent settings actions remain visible on a short screen', async ({ page 
 });
 
 test('status date picker works inside a short dialog', async ({ page }) => {
+  await mockAuthenticatedSession(page);
   await page.setViewportSize({ width: 320, height: 400 });
   await page.route(apiPath('/getResumesWithUsers'), (route) =>
     route.fulfill({
