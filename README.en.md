@@ -24,7 +24,7 @@ A web-based system that helps users keep track of their job applications. Every 
 
 ## ✨ Features
 
-- Dialogs fit within the visible viewport: their contents scroll independently while the action bar remains visible.
+- Shared dialogs, including About and company selection, fit within the viewport: only the body scrolls while the title and footer actions remain visible.
 - Every page has three visibly separated, rounded areas: header, content and footer. Header and footer remain visible across the available width; footer privacy and imprint links provide at least 44 × 44 px touch targets. Only the central content area scrolls, not the document.
 - The login form is centered within the available content area without adding an extra viewport height.
 - The application filter and card grid use the available width; cards stack on narrow screens.

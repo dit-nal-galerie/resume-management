@@ -24,7 +24,7 @@ Ein webbasiertes System, das Benutzern hilft, den Überblick über ihre Bewerbun
 
 ## ✨ Features
 
-- Dialoge begrenzen ihre Höhe auf den sichtbaren Bildschirm: Inhalte scrollen innerhalb des Dialogs, während die Aktionsleiste sichtbar bleibt.
+- Gemeinsame Dialoge, einschließlich „Über“ und Firmenauswahl, begrenzen ihre Höhe auf den sichtbaren Bildschirm: Nur der Inhalt scrollt, Titel und Aktionen bleiben sichtbar.
 - Alle Seiten gliedern sich in drei abgerundete, sichtbar getrennte Bereiche: Kopf, Seiteninhalt und Fuß. Kopf und Fuß bleiben über die nutzbare Breite sichtbar; der Fuß verlinkt Datenschutz und Impressum mit mindestens 44 × 44 px großen Bedienflächen. Nur der zentrale Inhaltsbereich scrollt, nicht das Dokument.
 - Das Loginformular ist im verfügbaren Inhaltsbereich zentriert und erzeugt keine zusätzliche Viewport-Höhe.
 - Filter und Bewerbungskarten nutzen die verfügbare Breite; auf schmalen Displays stehen die Karten untereinander.

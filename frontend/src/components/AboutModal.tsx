@@ -64,14 +64,14 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
         <Link
           to="/privacy"
           onClick={onClose}
-          className="text-primary-600 hover:text-primary-800 text-sm underline"
+          className="text-primary-600 hover:text-primary-800 inline-flex min-h-11 items-center text-sm underline"
         >
           {t('common.privacy')}
         </Link>
         <Link
           to="/impressum"
           onClick={onClose}
-          className="text-primary-600 hover:text-primary-800 text-sm underline"
+          className="text-primary-600 hover:text-primary-800 inline-flex min-h-11 items-center text-sm underline"
         >
           {t('common.impressum')}
         </Link>
