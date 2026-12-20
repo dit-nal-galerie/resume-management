@@ -4,13 +4,13 @@
 // immer aktiv und deaktiviert (kann nicht abgewählt werden).
 
 import React, { useState } from 'react';
-import { Dialog } from '@headlessui/react';
 import { useTranslation } from 'react-i18next';
 
 import { useConsent } from '../../shared/consent/ConsentContext';
 import ButtonIcon from '../ui/ButtonIcon';
 import Button from '../ui/Button';
 import { faFloppyDisk } from '@fortawesome/free-solid-svg-icons';
+import Modal from '../ui/Modal';
 
 const ConsentBanner: React.FC = () => {
   const { t } = useTranslation();
@@ -58,61 +58,51 @@ const ConsentBanner: React.FC = () => {
         </div>
       </div>
 
-      <Dialog
-        open={settingsOpen}
+      <Modal
+        isOpen={settingsOpen}
         onClose={() => setSettingsOpen(false)}
-        className="fixed inset-0 z-50 overflow-y-auto"
+        size="md"
+        title={t('consent.title')}
+        footer={
+          <>
+            <Button type="button" variant="secondary" onClick={() => setSettingsOpen(false)}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="button" onClick={saveAndClose} icon={<ButtonIcon icon={faFloppyDisk} />}>
+              {t('consent.save')}
+            </Button>
+          </>
+        }
       >
-        <div className="flex min-h-screen items-center justify-center px-4">
-          <div className="fixed inset-0 bg-black opacity-30" aria-hidden="true" />
-
-          <div className="relative z-10 w-full max-w-md rounded-xl bg-white p-6 shadow-lg">
-            <Dialog.Title className="mb-4 text-xl font-bold">{t('consent.title')}</Dialog.Title>
-
-            <div className="flex items-center justify-between border-b border-gray-100 py-3">
-              <div className="pr-4">
-                <p className="font-medium text-gray-900">{t('consent.necessary')}</p>
-                <p className="text-sm text-gray-600">{t('consent.necessaryHint')}</p>
-              </div>
-              <input
-                type="checkbox"
-                checked
-                disabled
-                readOnly
-                aria-label={t('consent.necessary')}
-                className="h-5 w-5 cursor-not-allowed opacity-60"
-              />
-            </div>
-
-            <div className="flex items-center justify-between py-3">
-              <div className="pr-4">
-                <p className="font-medium text-gray-900">{t('consent.analytics')}</p>
-                <p className="text-sm text-gray-600">{t('consent.analyticsHint')}</p>
-              </div>
-              <input
-                type="checkbox"
-                checked={analytics}
-                onChange={(e) => setAnalytics(e.target.checked)}
-                aria-label={t('consent.analytics')}
-                className="h-5 w-5 cursor-pointer"
-              />
-            </div>
-
-            <div className="mt-6 flex flex-wrap justify-end gap-2">
-              <Button type="button" variant="secondary" onClick={() => setSettingsOpen(false)}>
-                {t('common.cancel')}
-              </Button>
-              <Button
-                type="button"
-                onClick={saveAndClose}
-                icon={<ButtonIcon icon={faFloppyDisk} />}
-              >
-                {t('consent.save')}
-              </Button>
-            </div>
+        <div className="flex items-center justify-between border-b border-gray-100 py-3">
+          <div className="pr-4">
+            <p className="font-medium text-gray-900">{t('consent.necessary')}</p>
+            <p className="text-sm text-gray-600">{t('consent.necessaryHint')}</p>
           </div>
+          <input
+            type="checkbox"
+            checked
+            disabled
+            readOnly
+            aria-label={t('consent.necessary')}
+            className="h-5 w-5 cursor-not-allowed opacity-60"
+          />
         </div>
-      </Dialog>
+
+        <div className="flex items-center justify-between py-3">
+          <div className="pr-4">
+            <p className="font-medium text-gray-900">{t('consent.analytics')}</p>
+            <p className="text-sm text-gray-600">{t('consent.analyticsHint')}</p>
+          </div>
+          <input
+            type="checkbox"
+            checked={analytics}
+            onChange={(e) => setAnalytics(e.target.checked)}
+            aria-label={t('consent.analytics')}
+            className="h-5 w-5 cursor-pointer"
+          />
+        </div>
+      </Modal>
     </>
   );
 };

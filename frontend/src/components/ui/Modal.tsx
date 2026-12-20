@@ -1,4 +1,6 @@
 import React from 'react';
+import { Dialog } from '@headlessui/react';
+import { useTranslation } from 'react-i18next';
 
 import Button from './Button';
 
@@ -7,23 +9,44 @@ interface ModalProps {
   onClose: () => void;
   title: string;
   children: React.ReactNode;
+  footer?: React.ReactNode;
+  size?: 'sm' | 'md' | 'lg';
 }
 
-const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }) => {
-  if (!isOpen) return null;
+const widths = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-2xl' };
+
+const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, footer, size = 'sm' }) => {
+  const { t } = useTranslation();
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 px-4">
-      <div className="w-full max-w-sm rounded-lg bg-white p-6 shadow-lg">
-        <h2 className="mb-4 text-xl font-semibold">{title}</h2>
-        <div>{children}</div>
-        <div className="mt-4 flex flex-wrap justify-end gap-2">
-          <Button variant="secondary" onClick={onClose}>
-            Schließen
-          </Button>
-        </div>
+    <Dialog open={isOpen} onClose={onClose} className="fixed inset-0 z-50">
+      <div className="flex h-full items-center justify-center bg-black bg-opacity-50 p-4">
+        <Dialog.Panel
+          className={`flex max-h-full w-full min-w-0 ${widths[size]} flex-col overflow-hidden rounded-lg bg-white shadow-lg`}
+        >
+          <div
+            className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain break-words p-6"
+            data-testid="modal-body"
+            role="region"
+            aria-label={title}
+            tabIndex={0}
+          >
+            <Dialog.Title className="mb-4 text-xl font-semibold">{title}</Dialog.Title>
+            {children}
+          </div>
+          <div
+            className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-gray-200 bg-white p-4"
+            data-testid="modal-actions"
+          >
+            {footer ?? (
+              <Button variant="secondary" onClick={onClose}>
+                {t('common.close')}
+              </Button>
+            )}
+          </div>
+        </Dialog.Panel>
       </div>
-    </div>
+    </Dialog>
   );
 };
 

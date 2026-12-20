@@ -1,7 +1,8 @@
 import React from 'react';
 import { Contact } from '../../../../interfaces/Contact';
 
-import Button from '../ui/Button';
+import Modal from '../ui/Modal';
+import { useTranslation } from 'react-i18next';
 
 type Props = {
   isOpen: boolean;
@@ -11,32 +12,26 @@ type Props = {
 };
 
 const ContactSelectModal: React.FC<Props> = ({ isOpen, onClose, contacts, onSelect }) => {
-  if (!isOpen) return null;
+  const { t } = useTranslation();
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="w-full max-w-lg rounded-lg bg-white p-4 shadow-lg">
-        <h3 className="mb-3 text-lg font-semibold">Kontakt auswählen</h3>
-        <ul className="max-h-80 overflow-auto">
-          {contacts.map((c) => (
-            <li
-              key={c.contactid}
-              className="cursor-pointer rounded-md p-2 hover:bg-gray-100"
+    <Modal isOpen={isOpen} onClose={onClose} size="lg" title={t('resumeEdit.selectContact')}>
+      <ul>
+        {contacts.map((c) => (
+          <li key={c.contactid} className="rounded-md hover:bg-gray-100">
+            <button
+              type="button"
+              className="min-h-11 w-full break-all p-2 text-left"
               onClick={() => onSelect(c)}
               title={c.email || ''}
             >
-              {(c.vorname ? c.vorname + ' ' : '') + (c.name || '(ohne Namen)')}
-            </li>
-          ))}
-          {contacts.length === 0 && <li className="p-2 text-gray-500">Keine Kontakte gefunden</li>}
-        </ul>
-        <div className="mt-4 flex justify-end">
-          <Button variant="secondary" onClick={onClose}>
-            Schließen
-          </Button>
-        </div>
-      </div>
-    </div>
+              {(c.vorname ? c.vorname + ' ' : '') + (c.name || t('resumeEdit.contactWithoutName'))}
+            </button>
+          </li>
+        ))}
+        {contacts.length === 0 && <li className="p-2 text-gray-500">{t('contact.noContacts')}</li>}
+      </ul>
+    </Modal>
   );
 };
 
