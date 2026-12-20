@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useTranslation } from 'react-i18next';
 
@@ -18,14 +18,27 @@ const Login: React.FC = () => {
   const [serverError, setServerError] = useState<string | null>(null);
   const [errors, setErrors] = useState<{ loginname?: string; password?: string }>({});
   const navigate = useNavigate();
+  const location = useLocation();
   const loginInputRef = useRef<HTMLInputElement>(null);
   const { syncWithServer } = useConsent();
 
   useEffect(() => {
+    // A failed protected request is authoritative even if a stale probe succeeds.
+    if (location.state?.sessionLost) return;
+    let active = true;
+
     getUserAnredeAndName()
-      .then(goToResume)
-      .catch(() => setServerError(null));
-  }, []);
+      .then(() => {
+        if (active) navigate('/resumes');
+      })
+      .catch(() => {
+        if (active) setServerError(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [location.state?.sessionLost, navigate]);
 
   const goToResume = () => {
     setServerError(null);

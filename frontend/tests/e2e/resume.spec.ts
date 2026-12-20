@@ -35,6 +35,12 @@ const getControlSurfaceStyles = (locator: Locator) =>
 
 test.describe('Resume anlegen & editieren', () => {
   test.beforeEach(async ({ page }) => {
+    await page.route(apiPath('/me'), (r) =>
+      r.fulfill({ json: { loginname: 'demo', name: 'Demo', email: 'demo@example.com' } })
+    );
+    await page.route(apiPath('/meanrede'), (r) =>
+      r.fulfill({ json: { name: 'Demo', anredeText: '' } })
+    );
     await page.route(apiPath('/getStates'), (r) =>
       r.fulfill({
         status: 200,
@@ -130,7 +136,6 @@ test.describe('Resume anlegen & editieren', () => {
       contactRecrutingCompany: null,
     };
 
-    await page.route(apiPath('/meanrede'), (route) => route.fulfill({ status: 401 }));
     await page.route(apiPath('/getResumesWithUsers'), (route) => route.fulfill({ json: [resume] }));
     await page.route(apiPath('/resume/123'), (route) => route.fulfill({ json: resume }));
     await page.route(apiPath('/resume/123/history'), (route) => route.fulfill({ json: [] }));
@@ -189,7 +194,6 @@ test.describe('Resume anlegen & editieren', () => {
 
   test('Der offene Statusfilter passt auf 320 px und lässt Status auswählen', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
-    await page.route(apiPath('/meanrede'), (route) => route.fulfill({ status: 401 }));
     await page.route(apiPath('/getResumesWithUsers'), (route) => route.fulfill({ json: [] }));
     await gotoPage(page, '/resumes');
 
@@ -227,7 +231,6 @@ test.describe('Resume anlegen & editieren', () => {
       page,
     }) => {
       await page.setViewportSize({ width, height });
-      await page.route(apiPath('/meanrede'), (route) => route.fulfill({ status: 401 }));
       await page.route(apiPath('/resume/123'), (route) =>
         route.fulfill({
           json: {

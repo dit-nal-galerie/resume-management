@@ -53,6 +53,7 @@ Ein webbasiertes System, das Benutzern hilft, den Überblick über ihre Bewerbun
 ### 🔑 Benutzer & Authentifizierung
 
 - Registrierung & Login (Loginname + Passwort)
+- Geschützte Seiten prüfen die Sitzung beim Aufruf; ein HTTP-401 während der Nutzung führt zurück zu `/login`. Öffentliche Seiten und die Registrierung bleiben erreichbar; Netzwerk- und Serverfehler bieten einen erneuten Versuch.
 - Passwortänderung mit alter Passwortprüfung
 - E-Mail muss eindeutig sein
 - Daten werden sicher gespeichert (Passwort gehasht)
@@ -197,6 +198,7 @@ const Component = () => {
 - Playwright-Argumente werden durchgereicht: `npm run test:e2e -- layout.spec.ts --workers=1`
   für den Layouttest, `npm run test:e2e -- --workers=1` für die gesamte Suite. Falls
   eine PowerShell-Umgebung Optionen verschluckt, denselben Befehl mit `cmd /c "..."` ausführen.
+- Mit `E2E_PORT=3100` läuft Playwright auf einem isolierten Vite-Port.
 - Schema-Änderungen: Update-Skript in `db/migrations/` **und** Ergänzung des
   Install-Skripts `db/schema.sql`
 

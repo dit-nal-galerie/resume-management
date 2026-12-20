@@ -1,6 +1,6 @@
 import { Page } from '@playwright/test';
 
-export const DEV_ORIGIN = 'http://localhost:3000';
+export const DEV_ORIGIN = `http://localhost:${process.env.E2E_PORT ?? '3000'}`;
 
 // Nur API-Abrufe mocken (anderer Origin als der Dev-Server) – niemals die
 // Seitennavigation selbst, sonst liefert die Route JSON statt des HTML-Dokuments.

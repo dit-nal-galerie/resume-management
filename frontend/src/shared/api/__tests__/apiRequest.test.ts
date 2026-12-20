@@ -1,6 +1,6 @@
 // S-06: apiRequest ist der einzige API-Transport – hier wird das Fehlermodell
 // festgelegt (ApiError = Status + i18n-Key, nie Rohtext).
-import { ApiError, apiRequest } from '../apiRequest';
+import { ApiError, apiRequest, SESSION_UNAUTHORIZED_EVENT } from '../apiRequest';
 
 type FetchMock = jest.Mock<Promise<Response>, [RequestInfo | URL, RequestInit?]>;
 
@@ -28,6 +28,34 @@ afterAll(() => {
 });
 
 describe('apiRequest – Fehlermodell', () => {
+  it('meldet nur API-401 und ordnet sie der ursprünglichen Route zu', async () => {
+    const listener = jest.fn();
+
+    window.addEventListener(SESSION_UNAUTHORIZED_EVENT, listener);
+    window.history.replaceState({ key: 'old' }, '', '/resumes');
+    let respond!: (response: Response) => void;
+
+    fetchMock().mockReturnValueOnce(new Promise((resolve) => (respond = resolve)));
+    const request = apiRequest('/me').catch(() => undefined);
+
+    window.history.replaceState({}, '', '/privacy');
+    respond(responseLike(401, ''));
+    await request;
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect((listener.mock.calls[0][0] as CustomEvent).detail).toEqual({
+      route: '/resumes',
+      historyKey: 'old',
+    });
+
+    fetchMock().mockResolvedValueOnce(responseLike(403, ''));
+    await apiRequest('/me').catch(() => undefined);
+    fetchMock().mockResolvedValueOnce(responseLike(401, ''));
+    await apiRequest('https://example.org/x').catch(() => undefined);
+    expect(listener).toHaveBeenCalledTimes(1);
+    window.removeEventListener(SESSION_UNAUTHORIZED_EVENT, listener);
+    window.history.replaceState({}, '', '/');
+  });
+
   it('401 mit Body-Key → ApiError mit Status und messageKey', async () => {
     fetchMock().mockResolvedValue(
       responseLike(
