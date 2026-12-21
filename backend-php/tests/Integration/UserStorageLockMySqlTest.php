@@ -93,8 +93,8 @@ final class UserStorageLockMySqlTest extends TestCase
     $readyFile = $this->tempFile();
     $childPid = $this->spawnPhotoSave($this->userOne, $readyFile, $resultFile);
     try {
-      $this->waitForFile($readyFile);
-      $this->waitForLockWait((int)file_get_contents($readyFile));
+      $this->waitForReadyWorker($readyFile, $resultFile, $childPid);
+      $this->waitForLockWait((int)file_get_contents($readyFile), $resultFile, $childPid);
       $this->insertDocument($this->userOne, 100);
       $first->commit();
       $this->waitForChild($childPid);
@@ -182,7 +182,13 @@ final class UserStorageLockMySqlTest extends TestCase
 
   private function tempFile(): string
   {
-    return tempnam(sys_get_temp_dir(), 'quota-lock-');
+    $path = tempnam(sys_get_temp_dir(), 'quota-lock-');
+    if ($path === false) {
+      throw new RuntimeException('Unable to allocate worker synchronization file.');
+    }
+    // tempnam creates the path; existence must mean the child wrote its ID.
+    unlink($path);
+    return $path;
   }
 
   private function spawnPhotoSave(int $id, string $ready, string $result): int
@@ -194,10 +200,10 @@ use App\Services\PhotoService;
 use App\Services\FileStorageService;
 $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s', getenv('DB_HOST') ?: '127.0.0.1', getenv('DB_PORT') ?: '3306', getenv('DB_DATABASE'));
 $connect = fn() => new PDO($dsn, getenv('DB_USERNAME') ?: null, getenv('DB_PASSWORD') ?: null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-$db = $connect();
 $id = (int)$argv[2];
-file_put_contents($argv[5], (string)$db->query('SELECT CONNECTION_ID()')->fetchColumn());
 try {
+  $db = $connect();
+  file_put_contents($argv[5], (string)$db->query('SELECT CONNECTION_ID()')->fetchColumn(), LOCK_EX);
   $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l1sAAAAASUVORK5CYII=', true);
   (new PhotoService($db, new FileStorageService()))->save($id, 'tiny.png', 'image/png', $png);
   file_put_contents($argv[6], json_encode(['status' => 'accepted']));
@@ -225,6 +231,9 @@ PHP;
         proc_close($process);
         throw new RuntimeException('Concurrent worker process did not expose a PID.');
       }
+      if (isset($pipes[0]) && is_resource($pipes[0])) {
+        fclose($pipes[0]);
+      }
       $pid = $status['pid'];
       $this->workerResources[$pid] = ['process' => $process, 'script' => $scriptFile, 'exitCode' => null];
       return $pid;
@@ -237,16 +246,30 @@ PHP;
   /** @var array<int, array{process: resource, script: string, exitCode: ?int}> */
   private array $workerResources = [];
 
-  private function waitForFile(string $path): void
+  private function waitForReadyWorker(string $readyPath, string $resultPath, int $pid): void
   {
     $deadline = microtime(true) + 5;
-    while (!is_file($path) && microtime(true) < $deadline) {
+    while (microtime(true) < $deadline) {
+      if (is_file($readyPath)) {
+        $connectionId = trim((string)file_get_contents($readyPath));
+        if (ctype_digit($connectionId) && (int)$connectionId > 0) {
+          return;
+        }
+      }
+      if (is_file($resultPath)) {
+        $this->fail('Concurrent worker failed before lock attempt: ' . (string)file_get_contents($resultPath));
+      }
+      $status = proc_get_status($this->workerResources[$pid]['process']);
+      if (!$status['running']) {
+        $this->workerResources[$pid]['exitCode'] = $status['exitcode'];
+        $this->fail('Concurrent worker exited before lock attempt (exit ' . $status['exitcode'] . ').');
+      }
       usleep(1000);
     }
-    $this->assertFileExists($path, 'Concurrent operation did not start');
+    $this->fail('Concurrent worker did not publish its MySQL connection ID.');
   }
 
-  private function waitForLockWait(int $connectionId): void
+  private function waitForLockWait(int $connectionId, string $resultPath, int $pid): void
   {
     $deadline = microtime(true) + 10;
     do {
@@ -256,6 +279,14 @@ PHP;
       $stmt->execute([$connectionId, 'LOCK WAIT']);
       if ((int)$stmt->fetchColumn() > 0) {
         return;
+      }
+      if (is_file($resultPath)) {
+        $this->fail('Concurrent PhotoService operation completed before entering lock wait: ' . (string)file_get_contents($resultPath));
+      }
+      $status = proc_get_status($this->workerResources[$pid]['process']);
+      if (!$status['running']) {
+        $this->workerResources[$pid]['exitCode'] = $status['exitcode'];
+        $this->fail('Concurrent worker exited before entering lock wait (exit ' . $status['exitcode'] . ').');
       }
       usleep(1000);
     } while (microtime(true) < $deadline);
