@@ -1,6 +1,6 @@
 # План развития — Задачи
 
-> Статусы задач сверяются с Jira. Таблица ниже — исторический снимок на 2026-12-11 (3 эпика, 57 задач), а не текущий счетчик; Jira остается источником истины для актуальных статусов, приоритетов, спринтов и story points.
+> Jira — источник актуальных статусов, исполнителей, приоритетов, спринтов и story points. Этот файл — единственный файловый backlog проекта: задачи, план, зависимости, решения и подтверждённые вехи. Метки и даты в отдельных записях могут отражать момент последней сверки; текущие значения проверяются в Jira. Живые счётчики и полное дублирование статусов не поддерживаются.
 > Правила выполнения — skill `development`: тесты обязательны, i18n **de + en**,
 > миграции всегда втроём (`db/migrations` + `db/schema.sql` + `backend-php/tests/schema.sql`),
 > оба README, не коммитить без запроса.
@@ -15,18 +15,18 @@
 | Статус | `[ ]` To Do · `[~]` In Progress · `[x]` Done по Jira; `[→]` объединена/перенесена в другую Jira-задачу |
 | Оценка | грубые человеко-дни |
 
-## Jira (historical snapshot as of 2026-12-11)
+## Jira
 
-Historical snapshot based on status confirmations available on 2026-12-11 (57 issues: 14 Done, 43 To Do, 0 In Progress); this is not a live Jira report. The counts have not been recalculated for later updates recorded in this file, including H-04 / SCRUM-21 and SCRUM-67, both recorded as completed on 2026-12-12. This snapshot was not refreshed after 2026-12-11; Jira remains the status source of truth.
-
-| Epic Jira | Категория | Задач | Done | To Do | In Progress |
-|---|---|---:|---:|---:|---:|
-| [SCRUM-5](https://resume-management.atlassian.net/browse/SCRUM-5) Стабилизация проекта | Стабилизация проекта | 10 | 9 | 1 | 0 |
-| [SCRUM-7](https://resume-management.atlassian.net/browse/SCRUM-7) UI / UX | UI / UX | 20 | 5 | 15 | 0 |
-| [SCRUM-8](https://resume-management.atlassian.net/browse/SCRUM-8) Новый функционал | Новый функционал | 27 | 0 | 27 | 0 |
-| **Всего** | | **57** | **14** | **43** | **0** |
+Эпики: [SCRUM-5](https://resume-management.atlassian.net/browse/SCRUM-5) — стабилизация, [SCRUM-7](https://resume-management.atlassian.net/browse/SCRUM-7) — UI/UX, [SCRUM-8](https://resume-management.atlassian.net/browse/SCRUM-8) — новый функционал. Актуальный состав и состояние смотреть в Jira; исторический снимок от 2026-12-11 содержал 57 задач, 14 Done и 43 To Do и не является текущим отчётом.
 
 Тикеты с ключом `SCRUM-*` связываются с GitHub по ключу в имени ветки, сообщении коммита или заголовке PR. После слияния PR и успешных проверок статус можно перевести в Done.
+
+### Новые задачи
+
+- [~] [SCRUM-100](https://resume-management.atlassian.net/browse/SCRUM-100) — документация управления проектом: актуализация backlog и инструкций QA, добавление skill `project-management`; In Arbeit, отдельная ветка и PR.
+- [ ] [SCRUM-99](https://resume-management.atlassian.net/browse/SCRUM-99) — постоянный Playwright regression test доступности элементов Login при высоте 400 px и прокрутке только `main`; Medium, без спринта и исполнителя. Разовая проверка текущего layout на 320×400 и 375×400 прошла с мокированным API; сохранённого автотеста пока нет.
+- [x] [SCRUM-98](https://resume-management.atlassian.net/browse/SCRUM-98) — интеграционный тест конкурентной проверки общей квоты в изолированном MySQL 8 и CI; High, `Roadmap Sprint 4`. [PR #66](https://github.com/dit-nal-galerie/resume-management/pull/66) смёржен (`d9cdf39c`), [CI на main](https://github.com/dit-nal-galerie/resume-management/actions/runs/50868488849) успешен, Jira подтвердила `Fertig`. После SCRUM-41 дополнительно проверить реальную загрузку документов.
+- [ ] [SCRUM-77](https://resume-management.atlassian.net/browse/SCRUM-77) — Login: «Ich möchte angemeldet bleiben», эпик SCRUM-8; FE + BE + QA, приоритет Medium, спринт не назначен. Долговечность и безопасная инвалидизация сессии требуют решения до реализации.
 
 
 ---
@@ -92,11 +92,22 @@ Historical snapshot based on status confirmations available on 2026-12-11 (57 is
 | 008 | `analytics_events.sql` | L-15 |
 | 009 | `states_extension.sql` | H-18 |
 | 010 | `performance_indexes.sql` (authentification.loginname + FK-Index-Check) | **S-05 ✅ (2026-12-08, PR #38)** |
-| 011 | `user_oauth.sql` | M-01/M-02 |
-| 012 | `users_public_social.sql` (public_slug, is_public, linkedin, xing) | L-01/L-03 |
+| 011 | `user_photo.sql` | **H-07 / SCRUM-36 ✅ (PR #65)** |
+| следующий свободный | `user_oauth.sql` | M-01/M-02 |
+| следующий свободный | `users_public_social.sql` (public_slug, is_public, linkedin, xing) | L-01/L-03 |
 
 Каждая миграция: файл + `db/schema.sql` + `backend-php/tests/schema.sql` + строка в обоих README (Deployment).
 После мержа БД-задачи — **Agent 7** применяет миграцию на demo (TiDB) и prod (Plesk), проверяет `/health` + `/db-check`.
+
+**Локальная проверка перед merge:** после загрузки ветки с изменениями БД Agent 7 сверяет фактическую схему выбранной локальной БД с требованиями ветки и проверяет все необходимые миграции, включая пропущенные ранее. Перед изменениями подтверждаются локальный сервер и база, создаётся резервная копия и проверяется её восстановление; применяются только необходимые update-скрипты по порядку, без загрузки `db/schema.sql` поверх существующих данных. Затем проверяются схема, `/health`, `/db-check` и реальные затронутые авторизованные сценарии, результаты и пропуски сообщаются пользователю. Копия сохраняется до завершения тестов и удаляется только после отдельного подтверждения. Другие окружения — только по отдельному согласованию.
+
+**QA перед созданием PR:** локально загрузить состояние feature-ветки и выполнить подходящие Playwright E2E, включая изменённый пользовательский сценарий. QA указывает ревизию или незакоммиченное состояние, среду, результаты и использованные моки; при недоступности полноценного локального стека сообщает блокер. Для изменений БД сначала выполняется процедура локальной проверки выше. Локальные проверки не заменяют CI или согласование merge.
+
+**Синхронизация статусов:** при старте работы назначить Jira-задачу владельцу и подтвердить статус; не начатые задачи оставлять без исполнителя. После каждого merge проверить CI и обязательные тесты на соответствующем merge commit в `main`, затем подтвердить перевод Jira в Done и обновить этот backlog ссылками на PR/CI. При недоступности Jira или незавершённых проверках явно записать ожидающее действие, не объявляя задачу завершённой. При работе в параллельных сессиях перед обновлением перепроверять текущие Jira, PR и CI, чтобы не перезаписывать изменения другой сессии. В конце спринта сверять открытые PR, статусы, риски и тесты с Jira и представлять пользователю отчёт.
+
+**Закрытие спринта:** не закрывать спринт, пока в репозитории есть хотя бы один открытый PR. Каждый PR должен быть либо слит после разрешения и успешных проверок, либо закрыт с согласованным обоснованием; перед закрытием спринта повторно сверить GitHub, Jira, CI на `main` и представить пользователю итоговый отчёт.
+
+**Markdown-only изменения:** владелец разрешает подготовку и запись изменений Markdown в Git без отдельного согласования содержимого. Для таких PR достаточно проверить diff, актуальность документации и `git diff --check`; локальные E2E и полный набор тестов не требуются, если код, конфигурация и БД не изменяются. Работа идёт через отдельную ветку и PR; CI на head и на `main` после merge остаётся обязательным. Перед commit требуется явный запрос пользователя на коммит, перед merge — необходимое согласование.
 
 ---
 
@@ -192,11 +203,13 @@ Historical snapshot based on status confirmations available on 2026-12-11 (57 is
 - [x] **Обновить skill `deploy`**: правило 5 («backend/ не удалять») убрать/переписать.
 - **Критерии**: `npx tsc -p backend`, backend-Jest и parity-сверки уходят из DoD; CI зелёный без backend-джобы.
 
-#### SCRUM-75 · Потеря сессии — показать страницу входа — FE, E2E · `[~]` — Jira: [SCRUM-75](https://resume-management.atlassian.net/browse/SCRUM-75) · Jira Sprint `Roadmap Sprint 3` · High
-- При истёкшей/потерянной сессии пользователь должен попасть на `/login`, а не оставаться на защищённой странице или видеть сломанный экран.
-- Проверить первичную загрузку и потерю сессии во время работы; сохранить публичные маршруты и не зациклить навигацию. Покрыть регрессионным E2E-тестом.
+#### SCRUM-75 · Потеря сессии — перенаправление на вход и сообщение — FE, E2E · `[x]` — Jira: [SCRUM-75](https://resume-management.atlassian.net/browse/SCRUM-75) · Jira Sprint `Roadmap Sprint 3` · High
+- При истёкшей/потерянной сессии автоматически перейти на `/login` и показать понятное локализованное сообщение об окончании сессии; отдельная блокирующая модалка с кнопкой «Zu Login» не нужна при автоматическом переходе.
+- Защищённое содержимое не должно отображаться после потери сессии; проверить первичную загрузку и 401 во время работы, сохранить публичные маршруты и исключить redirect loop. Покрыть unit/E2E.
 - **PR #60 CI PASS** (`6693497`, run [50662377013](https://github.com/dit-nal-galerie/resume-management/actions/runs/50662377013)): `test`, `test-js`, `sonar`, SonarCloud Quality Gate и Vercel прошли. После первоначального провала покрытия 70.2% добавлены 12 тестов (локальная оценка 95.2%); независимое QA: новый Jest-файл 12/12.
 - **QA PASS (2026-12-20)**: Jira остаётся `In Arbeit`, назначена Dimitri Tarnoruzki. Реализация в отдельной ветке `feature/SCRUM-75-session-loss-login`; независимая проверка: Jest 32 suites / 194 tests, Playwright 64/64 (2 workers), PHPUnit 180 tests / 602 assertions, TypeScript, ESLint и production build прошли. QA одобрило поведение (защищённые роуты, API 401 при истёкшей сессии, public routes, отсутствие redirect loop). E2E использовал mock API; live-backend E2E и CI не запускались и обязательны перед merge. Остались только два существующих ESLint warning, Browserslist/vendor-chunk warnings не блокируют сборку.
+- **Повторно открыт (2026-12-20)** по запросу пользователя: прежнее поведение редиректа `/login` не показывало явно, что сессия завершилась. Jira возвращена в `In Arbeit`; assignee подтверждён как Dimitri Tarnoruzki. Требуется автоматический переход с сообщением и блокировкой защищённого содержимого; новая проверка/PR отдельно от SCRUM-76.
+- **Закрыто (2026-12-20)**: локализованный notice (DE/EN), регрессии unit/E2E и README в [PR #64](https://github.com/dit-nal-galerie/resume-management/pull/64), merge commit `4d8694737a0db77ff17c5698ba69ae9a492f2420`. QA PASS; PR-head CI и CI на `main` успешны. Jira подтверждённо `Fertig`.
 
 #### S-10 · Storybook — FE · `[ ]` — Jira: [SCRUM-17](https://resume-management.atlassian.net/browse/SCRUM-17) · Sprint 5 · 3 SP · Low
 - [ ] Добавить Storybook; специальные элементы проекта должны иметь соответствующие разделы/stories.
@@ -279,7 +292,7 @@ Stand nach jedem Fix in dieser Tabelle aktualisieren.
 - **Готово (2026-12-12)**: Jira SCRUM-21 и Sub-Task [SCRUM-67](https://resume-management.atlassian.net/browse/SCRUM-67) завершены; оба назначены Dimitri Tarnoruzki. PR [#51](https://github.com/dit-nal-galerie/resume-management/pull/51) squash-слит в `main` (`0c45f3a`); CI на head `a07410b` и на `main` зелёный (`test`, `test-js`, `sonar`, SonarCloud Quality Gate; Vercel preview). Независимое QA одобрило исправление hit-area футера. TypeScript проходит; ESLint frontend — 0 ошибок (3 существующих предупреждения); Jest 190/190; Playwright 52/52 (включая DE/EN и сенсорные ссылки 44×44 px при 320×667). Jira-связи исправлены: SCRUM-20 блокирует SCRUM-21; SCRUM-21 блокирует SCRUM-22.
 - **Готово (2026-12-12), Follow-up [SCRUM-74](https://resume-management.atlassian.net/browse/SCRUM-74) `[x]`**: Header, Main/Content и Footer разделены скруглёнными областями с `gap: 0.25rem`; только Main прокручивается, документ не скроллится, радиус у scrollbar сохраняется; Login без лишней viewport-высоты; ResumeList grid на всю ширину Main. [PR #58](https://github.com/dit-nal-galerie/resume-management/pull/58) слит в `34f57d8`; CI на PR Head и `main` зелёный (`test`, `test-js`, `sonar`, SonarCloud Quality Gate; Vercel preview). Независимое QA одобрило изменения. Проверки: TypeScript, Prettier; ESLint frontend 0 ошибок (3 существующих предупреждения); Jest 193/193; PHPUnit 180/180; Playwright 60/60 (1 worker), включая Login 320/375/768/1024, layout/scroll, scrollbar radius, full-width grid и контактные кнопки 44×44 px на 320/375. Риск: нативный вид scrollbar может немного различаться в других браузерах/ОС.
 
-#### SCRUM-76 · Прокрутка содержимого модальных окон и закреплённые кнопки — FE, E2E · `[~]` — Jira: [SCRUM-76](https://resume-management.atlassian.net/browse/SCRUM-76) · Jira Sprint `Roadmap Sprint 3` · Medium
+#### SCRUM-76 · Прокрутка содержимого модальных окон и закреплённые кнопки — FE, E2E · `[x]` — Jira: [SCRUM-76](https://resume-management.atlassian.net/browse/SCRUM-76) · Jira Sprint `Roadmap Sprint 4` · Medium
 - Для всех popup/modal: ограничить высоту окном просмотра, прокручивать длинное содержимое внутри диалога и оставить кнопки действий видимыми/закреплёнными.
 - Проверить длинные формы и узкие/низкие экраны; модальное окно не должно вызывать горизонтальную прокрутку страницы или скрывать действия. Добавить регрессионные проверки.
 - **PR #61 CI PASS** (`55fd4de`, run [50662394329](https://github.com/dit-nal-galerie/resume-management/actions/runs/50662394329)): `test`, `test-js`, `sonar`, SonarCloud Quality Gate и Vercel прошли. После первоначального провала покрытия 75.0% добавлены тесты выбора modal (локальная оценка 93.2%); независимое QA: полный Jest 35 suites / 199 tests. Headless UI `act()` warnings не блокируют.
@@ -289,21 +302,39 @@ Stand nach jedem Fix in dieser Tabelle aktualisieren.
 
 ### 2.3 Профиль пользователя
 
-#### H-07 · Фото профиля — DB, BE, FE, UT, E2E · ~3 дн. `[ ]` — Jira: [SCRUM-36](https://resume-management.atlassian.net/browse/SCRUM-36) · Sprint 6 · 5 SP · High
-- [ ] Миграция `003`: `users.photo MEDIUMBLOB, photo_mime, photo_size`.
-- [ ] `POST /me/photo` (multipart, `FileStorageService`), `GET /me/photo` (`Cache-Control: private`), `DELETE /me/photo`.
-- [ ] FE: превью 96px, accept jpeg/png/webp, прогресс; UT: неверный MIME → 400, квота, только владелец; E2E: загрузить → reload → на месте.
+**Электронное резюме:** Epic [SCRUM-78](https://resume-management.atlassian.net/browse/SCRUM-78) — ввод и хранение данных, адаптивность и DE/EN. Публичная ссылка, документы, проекты и PDF планируются отдельно; Epic [SCRUM-79](https://resume-management.atlassian.net/browse/SCRUM-79) создан для этого направления. Образец структуры: `autobiography.html`, предоставленный пользователем; персональные данные из примера не импортировать автоматически.
 
-#### H-08 · Биография — DB, BE, FE, UT · ~1.5 дн. `[ ]` — `users.bio TEXT` (миграция 003), ≤4000 символов, Textarea со счётчиком, UT + E2E. — Jira: [SCRUM-37](https://resume-management.atlassian.net/browse/SCRUM-37) · Sprint 6 · 2 SP · High
+Критерии целевого результата: данные доступны только владельцу и сохраняются между сессиями; пункт меню **Lebenslauf** содержит разделы, включая образование и опыт, с добавлением и удалением записей и проверкой периодов; валидация, авторизация, адаптивность и сквозной сценарий покрыты тестами. Образование и опыт — подзадачи SCRUM-37. Отдельный сводный документ пока не нужен: предпросмотр по кнопке в popup — SCRUM-97 в Sprint 8 вместе с PDF. Полный объём и ёмкость Sprint 4 не подтверждены.
 
-#### H-09 · Skills — DB, BE, FE, UT, E2E · ~2.5 дн. `[ ]` — Jira: [SCRUM-38](https://resume-management.atlassian.net/browse/SCRUM-38) · Sprint 6 · 3 SP · High
+Подзадачи Jira (DB / Backend / Frontend): SCRUM-36 → SCRUM-80 / SCRUM-82 / SCRUM-81; SCRUM-37 → SCRUM-83 / SCRUM-84 / SCRUM-94; SCRUM-38 → SCRUM-91 / SCRUM-86 / SCRUM-85; SCRUM-39 → SCRUM-88 / SCRUM-93 / SCRUM-87; SCRUM-40 → SCRUM-90 / SCRUM-92 / SCRUM-89. Исторически подзадачи были не начаты и не назначены; актуальные статусы проверить в Jira, SCRUM-36 завершён через PR #65. Общую миграцию профиля согласовать между Story, не дублировать; необходимость изменения схемы для каждой подзадачи проверить. Реализация каждой Story — отдельная ветка и PR; подзадачи обозначают слои работы, а не разрешают объединять разные Story.
+
+#### H-07 · Фото профиля — DB, BE, FE, UT, E2E · ~3 дн. `[x]` — Jira: [SCRUM-36](https://resume-management.atlassian.net/browse/SCRUM-36) · Jira Sprint 4 · 5 SP · High
+- **Старт 2026-12-20:** Jira `In Arbeit`, назначена Dimitri Tarnoruzki; отдельная ветка `feature/SCRUM-36-profile-photo`. DB выполняется; BE, FE и QA следуют после согласования контракта. Тесты, CI, PR и rollout пока не подтверждены.
+- **Первичное QA 2026-12-21 — changes requested:** проверка квоты и сохранение фото были не атомарны; замечание возвращено BE. Будущая загрузка документов SCRUM-41 должна использовать тот же протокол блокировки пользователя.
+- **Обновление QA 2026-12-21:** блокировка и SQLite rollback исправлены; PHPUnit 184/184 и проверенные FE-тесты проходят. Конкурентный тест на MySQL не выполнен: локальный MySQL/Docker недоступны; требуются проверка в изолированном MySQL и зелёный CI на будущем PR. SCRUM-41 обязан использовать тот же lock.
+- **PR 2026-12-21:** [#65](https://github.com/dit-nal-galerie/resume-management/pull/65), head `7d31bf4`; CI на момент создания выполняется. Ручная проверка владельцем отложена до реализации остальных загрузок; merge без отдельного согласования не выполнять. SCRUM-98 может использовать эту ветку как основу.
+- **Merge 2026-12-21:** PR #65 слит по разрешению владельца, merge commit `16243bbe`; CI на head `03a694b`, SonarCloud и [CI на main](https://github.com/dit-nal-galerie/resume-management/actions/runs/50862042458) прошли. Конкурентный MySQL-тест выполнен отдельно в SCRUM-98.
+- **Завершено 2026-12-21:** CI на main `16243bbe` успешно завершён; Jira подтвердила статус `Fertig`. Отдельная проверка MySQL-конкурентности SCRUM-98 затем завершена в PR #66; реальную загрузку документов проверить после SCRUM-41.
+- [x] Миграция `011_user_photo`: `users.photo MEDIUMBLOB`; ранее планировавшиеся `photo_mime` и `photo_size` в схему не добавлены. Rollout на demo/prod не подтверждён.
+- [x] `POST /me/photo` (multipart), `GET /me/photo` (`Cache-Control: private, no-store`), `DELETE /me/photo`.
+- [x] FE: превью, accept jpeg/png/webp, индикатор загрузки; UT и E2E загрузки, доступа и ошибок. Фактический размер превью — 128 px, не первоначально запланированные 96 px.
+- [x] По клику на загруженное фото открывается увеличенная версия в адаптивном модальном окне, предусмотрены закрытие и UT/E2E.
+- [x] Серверный лимит файла — 5 MiB (5 242 880 байт), UI сообщает об ошибке; проверка превышения покрыта тестами. Отдельно подтвердить покрытие точной границы при следующей проверке.
+
+#### H-08 · Биография и ввод Lebenslauf — DB, BE, FE, UT · `[ ]` — `users.bio TEXT` (номер миграции определяется при выполнении), ≤4000 символов, Textarea со счётчиком, UT + E2E. — Jira: [SCRUM-37](https://resume-management.atlassian.net/browse/SCRUM-37) · Jira Sprint 4 · 5 SP · High
+- [ ] Пункт меню Lebenslauf с разделами, включая образование и опыт; в каждом разделе добавление и удаление записей, сохранение и загрузка данных владельца, DE/EN и адаптивность.
+- [ ] [SCRUM-95](https://resume-management.atlassian.net/browse/SCRUM-95) — образование: ввод, хранение, изменение и удаление записей с периодом, учебным заведением, специальностью и квалификацией; DB/BE/FE, валидация и тесты.
+- [ ] [SCRUM-96](https://resume-management.atlassian.net/browse/SCRUM-96) — опыт работы: ввод, хранение, изменение и удаление записей с периодом, работодателем, должностью и обязанностями; DB/BE/FE, валидация и тесты.
+- Оценка увеличена по запросу с 2 до 5 SP; ёмкость спринта остаётся неподтверждённой.
+
+#### H-09 · Skills — DB, BE, FE, UT, E2E · ~2.5 дн. `[ ]` — Jira: [SCRUM-38](https://resume-management.atlassian.net/browse/SCRUM-38) · Jira Sprint 4 · 3 SP · High
 - [ ] Миграция `005_user_skills` (`loginid, name, level, sort_order`).
 - [ ] CRUD `/me/skills`, тег-редактор (chips), UT: дубликаты case-insensitive, права; E2E: добавить 2 → reload.
 
-#### H-10 · Автогенерация ключевых слов — BE, FE, UT · ~2 дн. `[ ]` — Jira: [SCRUM-39](https://resume-management.atlassian.net/browse/SCRUM-39) · Sprint 6 · 3 SP · High
+#### H-10 · Автогенерация ключевых слов — BE, FE, UT · ~2 дн. `[ ]` — Jira: [SCRUM-39](https://resume-management.atlassian.net/browse/SCRUM-39) · Jira Sprint 4 · 3 SP · High
 - [ ] `ProfileKeywordService` (ADR-9): частотный словарь из bio+skills+позиций, стоп-слова de/en, ≤20, дедуп; `POST /me/generate-keywords` → `users.keywords VARCHAR(500)`; кнопка + редактируемый список.
 
-#### H-26 · Titel im Profil (Dr., Prof. …) — DB, BE, FE, UT, E2E · ~2 дн. `[ ]` — Jira: [SCRUM-40](https://resume-management.atlassian.net/browse/SCRUM-40) · Sprint 6 · 3 SP · High
+#### H-26 · Titel im Profil (Dr., Prof. …) — DB, BE, FE, UT, E2E · ~2 дн. `[ ]` — Jira: [SCRUM-40](https://resume-management.atlassian.net/browse/SCRUM-40) · Backlog, вне Sprint 4 · 3 SP · High
 - [ ] Миграция `004_titles`: lookup `titles(id, value, position ENUM('prefix','suffix'))` + `users.title INT NOT NULL DEFAULT 0` FK — **аналогично `anrede`**.
 - [ ] Seed: prefix — `Prof. Dr.`, `Prof.`, `Dr.`, `Dipl.-Ing.`, `Dipl.-Kfm.`, `Dipl.-Jur.`, `Mag.`; suffix — `LL.M.`, `MBA`, `M.Sc.`, `M.A.`; `0 = ''` (kein Titel). Расширяемо INSERT'ом без деплоя.
 - [ ] BE: `GET /titles` (аналог `/getAnrede`), поле `title` в `GET /me` и `createOrUpdateUser`; валидация — только существующий id (иначе 400).
@@ -314,16 +345,23 @@ Stand nach jedem Fix in dieser Tabelle aktualisieren.
 
 ### 2.4 Документы
 
-#### H-11 · Дипломы и отзывы — DB, BE, FE, UT, E2E · ~3.5 дн. `[ ]` — Jira: [SCRUM-41](https://resume-management.atlassian.net/browse/SCRUM-41) · Sprint 7 · 5 SP · High
+#### H-11 · Дипломы и отзывы — DB, BE, FE, UT, E2E · ~3.5 дн. `[ ]` — Jira: [SCRUM-41](https://resume-management.atlassian.net/browse/SCRUM-41) · Jira Sprint 4 · 5 SP · High
 - [ ] Миграция `006_documents` (`type ENUM('diploma','review','other'), title, original_name, mime, size, content MEDIUMBLOB`).
 - [ ] `GET/POST/DELETE /me/documents`, `GET /me/documents/{id}` (файл); FE: маршрут `/documents` + пункт меню, скачать, удалить (confirm), превью картинок.
 - [ ] UT: чужие → 404, MIME-обход → 400, квота; E2E: загрузить PDF → скачать (download event).
+- [ ] Проверять фактический размер каждого документа на сервере: максимум 5 MiB (5 242 880 байт) на файл; понятная ошибка в UI, тесты точной границы и превышения. Общая квота 50 MiB/пользователь проверяется отдельно.
 
-#### H-12 · Множественная загрузка — FE, BE, UT · ~1.5 дн. `[ ]` — `POST /me/documents/batch` с частичным успехом `{uploaded, failed[{name, reason}]}`, `<multiple>` + dropzone + прогресс, квота после каждого файла. — Jira: [SCRUM-42](https://resume-management.atlassian.net/browse/SCRUM-42) · Sprint 7 · 2 SP · High
+#### H-12 · Множественная загрузка — FE, BE, UT · ~1.5 дн. `[ ]` — `POST /me/documents/batch` с частичным успехом `{uploaded, failed[{name, reason}]}`, `<multiple>` + dropzone + прогресс, квота после каждого файла. — Jira: [SCRUM-42](https://resume-management.atlassian.net/browse/SCRUM-42) · Jira Sprint 4 · 2 SP · High
+- [ ] Каждый файл пакета отдельно проверяется на максимум 5 MiB (5 242 880 байт); слишком большой файл попадает в `failed`, остальные допустимые файлы обрабатываются. Граничные случаи покрыты тестами.
 
 #### H-13 · Многостраничный PDF — FE, UT · ~2 дн. `[ ]` — `react-pdf`, `PdfPreview` (страница N из M, zoom, lazy), UT с моком pdfjs. — Jira: [SCRUM-43](https://resume-management.atlassian.net/browse/SCRUM-43) · Sprint 7 · 3 SP · High
 
 ### 2.5 PDF-портфолио (клиентское, ADR-2)
+
+#### SCRUM-97 · Приватный предпросмотр резюме в popup — FE, BE, UT, E2E · `[ ]` — Jira: [SCRUM-97](https://resume-management.atlassian.net/browse/SCRUM-97) · Jira Sprint 8 · оценка не определена
+- [ ] По кнопке открыть popup с сохранёнными данными профиля и разделов Lebenslauf; пустые разделы обрабатываются корректно. Данные доступны только владельцу; отдельный сводный документ не требуется.
+- [ ] Адаптивность 320/375/768/1024+, DE/EN, клавиатура и прокрутка popup, состояния загрузки и ошибок, тесты отображения и разграничения доступа. Зависит от API и данных профиля и SCRUM-37.
+- В Jira Story находится в SCRUM-8, как задачи экспорта PDF SCRUM-44–46. Согласовать границы с существующей задачей предпросмотра SCRUM-45, чтобы не дублировать реализацию; публичная ссылка и PDF — отдельные задачи.
 
 #### H-14 · Генерация PDF профиля — FE, UT · ~3.5 дн. `[ ]` — `jspdf` + `html2canvas`, `shared/pdf/generateProfilePdf.ts` (профиль, skills, bio, keywords, сводка resumes → A4 multi-page), `profilePdf.css` print-safe. — Jira: [SCRUM-44](https://resume-management.atlassian.net/browse/SCRUM-44) · Sprint 8 · 5 SP · High
 
@@ -403,7 +441,7 @@ Stand nach jedem Fix in dieser Tabelle aktualisieren.
 - **Критерии**: пользователь видит статистику и может отозвать согласие в одном месте.
 
 #### L-01 · Публичный профиль — DB, BE, FE, UT, E2E · ~4 дн. `[ ]` — Jira: [SCRUM-54](https://resume-management.atlassian.net/browse/SCRUM-54) · Sprint 15 · 8 SP · Low
-- [ ] Миграция `011`: `public_slug UNIQUE NULL`, `is_public`, `linkedin_url`, `xing_url`.
+- [ ] Миграция (следующий свободный номер при выполнении): `public_slug UNIQUE NULL`, `is_public`, `linkedin_url`, `xing_url`.
 - [ ] `POST /me/publish` (генерация/ротация slug), `GET /public/profile/{slug}` — без auth, только одобренные поля (email по умолчанию не попадает в JSON).
 - [ ] Тумблер в Profile + ссылка `/p/{slug}`; FE-страница `/p/:slug` read-only; UT: 404 для несуществующего/выключенного.
 
@@ -444,24 +482,23 @@ Stand nach jedem Fix in dieser Tabelle aktualisieren.
   не-рутинных решениях, строгий orchestrator, 1–2 точных web-запроса.
 - [x] **PR #52 смержен** (2026-12-12, merge `a05a69e`); CI на `main` зелёный
   (`test`, `test-js`, `sonar` — pass).
-- [ ] Базовые правила дотащены до всех агентов (`.opencode/agents/*` при их коммите —
-  отдельная задача, не в этом PR).
+- [x] Базовые правила и конфигурация агентов включены в PR #55; оценка расхода за следующий полный рабочий день остаётся открытой.
 - **Критерии**: правила в `AGENTS.md` на `main` ✅; расход за следующий полный рабочий день
   снижен относительно baseline (цель −30…40%) без потери покрытия тестов — **ожидает замера**.
 - **Jira**: No dedicated issue is linked to P-01; SCRUM-69 is the separate Epic for KI/OpenCode settings. Keep P-01 In Progress until agent-rule rollout is merged and the full-day token measurement is recorded; assign any P-01 issue to the project owner when created.
 
-#### P-02 - KI-Optimisation: OpenCode/AI settings - Epic [SCRUM-69](https://resume-management.atlassian.net/browse/SCRUM-69) [~]
+#### P-02 - KI-Optimisation: OpenCode/AI settings - Epic [SCRUM-69](https://resume-management.atlassian.net/browse/SCRUM-69) [x]
 - [x] Epic created, assigned to the project owner, and moved to In Progress when settings work started.
-- [ ] OpenCode agent/default/model configuration in PR #55 reviewed, merged, and CI verified.
+- [x] OpenCode agent/default/model configuration in PR #55 reviewed, merged, and CI verified.
 - **Criteria**: settings changes stay in this Epic; each child task follows the Jira assignment/Done rules.
 
-#### P-03 - Jira backlog synchronization - [SCRUM-70](https://resume-management.atlassian.net/browse/SCRUM-70) [~]
+#### P-03 - Jira backlog synchronization - [SCRUM-70](https://resume-management.atlassian.net/browse/SCRUM-70) [x]
 - [x] Task created under SCRUM-5, assigned to the project owner, and moved to In Progress.
-- [ ] PR #53 merged; historical Jira counts and P-01 criteria remain accurate.
+- [x] PR #53 merged; historical Jira counts and P-01 criteria remain accurate.
 
-#### P-04 - Responsive frontend acceptance criteria - [SCRUM-71](https://resume-management.atlassian.net/browse/SCRUM-71) [~]
+#### P-04 - Responsive frontend acceptance criteria - [SCRUM-71](https://resume-management.atlassian.net/browse/SCRUM-71) [x]
 - [x] Task created under SCRUM-7, assigned to the project owner, and moved to In Progress.
-- [ ] PR #54 merged; responsive standards consistent in AGENTS.md and development skill.
+- [x] PR #54 merged; responsive standards consistent in AGENTS.md and development skill.
 
 ---
 
@@ -497,12 +534,13 @@ L-11 ─┬─ L-12 (H-19+H-21) · L-13 (H-17) · L-14 (H-10)
 | 1 | ✅ S-01, S-02, S-03 | GDPR-база: баннер, юр. страницы, Cookie-S-Einwilligung (S-04 → L-15) — **done 2026-12-05** |
 | 2 | ✅ S-05, S-06 | Производительность + единые ошибки — **done 2026-12-08** (PR #38, #39) |
 | 3 | ✅ S-07, H-25, S-08 | Защита загрузок, Sonar и журнал аудита закрыты в Jira; rollout `002_audit_log` не подтверждён |
-| Jira `Roadmap Sprint 3` (завершён 2026-12-18; перенос в следующий спринт ожидает планирования) | `[~]` SCRUM-75, SCRUM-76 | QA и CI/Quality Gate зелёные; merge ожидает согласования; затем проверить CI на `main` |
+| Jira `Roadmap Sprint 3` (закрыт 2026-12-20 после успешного CI на `main`) | `[x]` SCRUM-75; `[~]` SCRUM-76 перенесён в Sprint 4 | SCRUM-75: PR #64 смёржен; SCRUM-76 завершён позднее в Sprint 4 через PR #63 |
 | 4 | ✅ S-09, H-01, H-02, H-03 | PHP-only, Font Awesome, унификация кнопок, цветов и улучшение читаемости закрыты |
 | 5 | H-04, H-05, S-10 | Layout, адаптив и Storybook |
-| 6 | H-07, H-08, H-09, H-10, H-26 | Профиль: Titel, Foto, Bio, Skills, Keywords |
-| 7 | H-11, H-12, H-13 | Документы: загрузка, батч, PDF-просмотр |
-| 8 | H-14, H-15, H-16 | PDF-портфолио (клиент) |
+| Jira `Roadmap Sprint 4` (открыт 2026-12-20; плановый период 2026-12-20 — 2026-12-27) | `[x]` SCRUM-76, SCRUM-36, SCRUM-98; `[ ]` SCRUM-37–39 (Epic SCRUM-78), SCRUM-41–42 (документы) | SCRUM-76 завершён через PR #63, SCRUM-36 — через PR #65, SCRUM-98 — через PR #66. Ввод Lebenslauf в SCRUM-37 (5 SP), ёмкость ещё оценить. SCRUM-97 в Sprint 8; SCRUM-40 в backlog. |
+| 6 | Требует перепланирования | H-07, H-08, H-09 и H-10 сейчас в открытом Jira Sprint 4; H-26 в backlog без назначенного спринта. |
+| 7 | H-13; остальное требует перепланирования | H-11 и H-12 сейчас в Jira Sprint 4; PDF-просмотр — отдельно. |
+| 8 | H-14, H-15, H-16, SCRUM-97 | PDF-портфолио (клиент), приватный предпросмотр в popup; разграничить SCRUM-97 и H-15. |
 | 9 | H-17, H-18 | Поиск вакансий + workflow откликов |
 | 10 | H-19, H-20, H-21 | Шаблоны писем |
 | 11 | M-01, M-02 | Google + Microsoft вход |
