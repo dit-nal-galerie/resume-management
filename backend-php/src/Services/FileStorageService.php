@@ -50,7 +50,7 @@ class FileStorageService
     $ext = self::MIME_ALLOWLIST[$realMime];
     $nameExt = strtolower((string) pathinfo($originalName, PATHINFO_EXTENSION));
 
-    if ($nameExt !== $ext) {
+    if ($nameExt !== $ext && !($realMime === 'image/jpeg' && $nameExt === 'jpeg')) {
       throw new UploadException('backend.error.validation.extensionMismatch');
     }
 

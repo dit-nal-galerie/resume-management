@@ -91,6 +91,13 @@ class RoutesSmokeTest extends TestCase
     $this->assertRouteResolves('POST', '/me/consent/withdraw');
   }
 
+  public function testProfilePhotoRoutes(): void
+  {
+    $this->assertRouteResolves('POST', '/me/photo');
+    $this->assertRouteResolves('GET', '/me/photo');
+    $this->assertRouteResolves('DELETE', '/me/photo');
+  }
+
   public function testUnknownRouteDoesNotResolve(): void
   {
     $results = $this->app

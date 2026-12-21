@@ -1,5 +1,6 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import ProfilePhoto from '../ProfilePhoto';
 import i18n from '../../../utils/i18n/i18n';
 import {
@@ -38,6 +39,34 @@ it('uploads, previews and deletes a photo', async () => {
   expect(deleteProfilePhoto).toHaveBeenCalled();
   unmount();
   expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:photo');
+});
+
+it('opens an existing photo with the keyboard and closes the preview', async () => {
+  (getProfilePhoto as jest.Mock).mockResolvedValue(new Blob(['x'], { type: 'image/png' }));
+  const user = userEvent.setup();
+
+  render(<ProfilePhoto />);
+  const open = await screen.findByRole('button', { name: 'Profilfoto vergrößern' });
+
+  open.focus();
+  await user.keyboard('{Enter}');
+  const dialog = await screen.findByRole('dialog', { name: 'Profilfoto in Großansicht' });
+
+  expect(within(dialog).getByAltText('Aktuelles Profilfoto')).toHaveAttribute('src', 'blob:photo');
+  await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  await waitFor(() => expect(open).toHaveFocus());
+  await user.click(open);
+  await user.click(await screen.findByRole('button', { name: 'Schließen' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+});
+
+it('does not offer a preview when no photo exists', async () => {
+  render(<ProfilePhoto />);
+  await screen.findByText('Kein Profilfoto vorhanden.');
+  expect(screen.queryByRole('button', { name: 'Profilfoto vergrößern' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
 it('rejects invalid files without uploading', async () => {

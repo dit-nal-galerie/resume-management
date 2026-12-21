@@ -525,6 +525,37 @@ class UserControllerTest extends TestCase
     $this->assertSame('john', $body['loginname']);
   }
 
+  public function testProfileExcludesBinaryPhotoAndUsesTokenOwner(): void
+  {
+    $this->pdo->exec('ALTER TABLE users ADD COLUMN photo BLOB');
+    $stmt = $this->pdo->prepare('UPDATE users SET photo = :photo WHERE loginid = 1');
+    $stmt->bindValue(':photo', "\xff\xd8\xff\x00", PDO::PARAM_LOB);
+    $stmt->execute();
+    $this->pdo->exec(
+      "INSERT INTO authentification (id, loginname, password) VALUES (2, 'jane', 'hash')",
+    );
+    $this->pdo->exec(
+      "INSERT INTO users (userid, loginid, name, email) VALUES (2, 2, 'Jane', 'jane@example.com')",
+    );
+
+    foreach ([1 => 'John Doe', 2 => 'Jane'] as $loginid => $name) {
+      $request = $this->makeRequest(
+        'GET',
+        '/me',
+        [],
+        [],
+        $this->makeToken(['loginid' => $loginid]),
+      );
+      $response = $this->controller->getUserProfile($request, $this->makeResponse());
+      $this->assertSame(200, $response->getStatusCode());
+      $body = json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR);
+      $this->assertSame($name, $body['name']);
+      $this->assertSame($loginid, (int) $body['loginid']);
+      $this->assertSame($loginid === 1 ? 'john' : 'jane', $body['loginname']);
+      $this->assertArrayNotHasKey('photo', $body);
+    }
+  }
+
   public function testProfileUnknownUserReturns404(): void
   {
     $request = $this->makeRequest('GET', '/me', [], [], $this->makeToken(['loginid' => 999]));

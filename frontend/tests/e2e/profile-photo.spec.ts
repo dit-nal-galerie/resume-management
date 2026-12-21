@@ -32,6 +32,7 @@ for (const width of [320, 375, 768, 1024]) {
       return route.fulfill({ json: { success: true } });
     });
     await gotoPage(page, '/profile');
+    await expect(page.getByRole('button', { name: 'Profilfoto vergrößern' })).toHaveCount(0);
     await page.getByLabel('Profilfoto auswählen').setInputFiles({
       name: 'photo.png',
       mimeType: 'image/png',
@@ -41,8 +42,31 @@ for (const width of [320, 375, 768, 1024]) {
       ),
     });
     await expect(page.getByAltText('Aktuelles Profilfoto')).toBeVisible();
+    const preview = page.getByRole('button', { name: 'Profilfoto vergrößern' });
+
+    await preview.focus();
+    await preview.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Profilfoto in Großansicht' });
+
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByAltText('Aktuelles Profilfoto')).toBeVisible();
+    expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+    expect(await page.evaluate(() => document.scrollingElement!.scrollWidth <= innerWidth)).toBe(
+      true
+    );
+    expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+      true
+    );
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(preview).toBeFocused();
+    await preview.click();
+    await dialog.getByRole('button', { name: 'Schließen' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(preview).toBeFocused();
     await page.getByRole('button', { name: 'Profilfoto löschen' }).click();
     await expect(page.getByText('Kein Profilfoto vorhanden.')).toBeVisible();
+    await expect(preview).toHaveCount(0);
     expect(await page.evaluate(() => document.scrollingElement!.scrollWidth <= innerWidth)).toBe(
       true
     );

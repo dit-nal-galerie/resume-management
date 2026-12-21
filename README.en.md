@@ -61,6 +61,7 @@ A web-based system that helps users keep track of their job applications. Every 
 ### 👤 User Profile
 
 - View & edit user data (name, address, contact)
+- Open an existing profile photo in an enlarged view by click or keyboard, and close it with Escape or the close button.
 - Access data (login name, password, e-mail) changeable separately
 - Password change requires the old password
 

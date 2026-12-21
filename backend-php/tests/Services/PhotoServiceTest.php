@@ -39,6 +39,60 @@ class PhotoServiceTest extends TestCase
     self::assertSame($png, $this->service->get(1)['content']);
   }
 
+  public function testUploadWithoutDocumentsTableAndReplacementAtQuota(): void
+  {
+    $db = new PDO('sqlite::memory:');
+    $db->exec('CREATE TABLE users (loginid INTEGER PRIMARY KEY, photo BLOB NULL)');
+    $db->exec('INSERT INTO users (loginid) VALUES (1), (2)');
+    $service = new PhotoService($db, new FileStorageService());
+    $png = base64_decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=',
+    );
+
+    self::assertSame(
+      0,
+      (int) $db
+        ->query("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'documents'")
+        ->fetchColumn(),
+    );
+    $service->save(1, 'profile.png', 'image/png', $png);
+    self::assertSame($png, $service->get(1)['content']);
+    self::assertNull($service->get(2));
+
+    // Replacement counts the new photo, not the existing 50 MB photo, against quota.
+    $db->exec('UPDATE users SET photo = zeroblob(' . 50 * 1024 * 1024 . ') WHERE loginid = 1');
+    $service->save(1, 'replacement.png', 'image/png', $png);
+    self::assertSame($png, $service->get(1)['content']);
+    self::assertFalse($db->inTransaction());
+  }
+
+  public function testQuotaStillRejectsOversizedPreparedPhotoWithoutDocumentsTable(): void
+  {
+    $db = new PDO('sqlite::memory:');
+    $db->exec('CREATE TABLE users (loginid INTEGER PRIMARY KEY, photo BLOB NULL)');
+    $db->exec("INSERT INTO users (loginid, photo) VALUES (1, 'existing')");
+    $files = $this->createMock(FileStorageService::class);
+    // The real file validator caps files at 5 MB; inject a larger prepared size to exercise the quota guard.
+    $files->method('prepareImage')->willReturn([
+      'size' => 50 * 1024 * 1024 + 1,
+      'content' => 'replacement',
+    ]);
+    $service = new PhotoService($db, $files);
+
+    try {
+      $service->save(1, 'profile.png', 'image/png', 'replacement');
+      self::fail('Expected quota rejection');
+    } catch (\App\Services\UploadException $error) {
+      self::assertSame('backend.error.validation.quotaExceeded', $error->getMessage());
+    }
+
+    self::assertSame(
+      'existing',
+      $db->query('SELECT photo FROM users WHERE loginid = 1')->fetchColumn(),
+    );
+    self::assertFalse($db->inTransaction());
+  }
+
   public function testQuotaFailureRollsBackAndKeepsExistingPhoto(): void
   {
     $png = base64_decode(
@@ -57,6 +111,24 @@ class PhotoServiceTest extends TestCase
     }
 
     self::assertSame($png, $this->service->get(1)['content']);
+    self::assertFalse($this->db->inTransaction());
+  }
+
+  public function testOtherDocumentDatabaseErrorsAreNotIgnored(): void
+  {
+    $this->db->exec('DROP TABLE documents');
+    $this->db->exec('CREATE TABLE documents (loginid INTEGER)');
+    $png = base64_decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=',
+    );
+
+    try {
+      $this->service->save(1, 'profile.png', 'image/png', $png);
+      self::fail('Expected database error');
+    } catch (PDOException $error) {
+      self::assertStringContainsString('content', $error->getMessage());
+    }
+    self::assertNull($this->service->get(1));
     self::assertFalse($this->db->inTransaction());
   }
 

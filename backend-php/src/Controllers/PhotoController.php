@@ -13,9 +13,9 @@ class PhotoController
 {
   private PhotoService $photos;
 
-  public function __construct()
+  public function __construct(?PhotoService $photos = null)
   {
-    $this->photos = new PhotoService(DB::connect(), new FileStorageService());
+    $this->photos = $photos ?? new PhotoService(DB::connect(), new FileStorageService());
   }
 
   public function upload(Request $request, Response $response): Response
@@ -46,7 +46,13 @@ class PhotoController
       );
       return $this->json($response, ['success' => true]);
     } catch (UploadException $e) {
-      $status = $e->getMessage() === 'backend.error.validation.quotaExceeded' ? 413 : 400;
+      $status = in_array(
+        $e->getMessage(),
+        ['backend.error.validation.quotaExceeded', 'backend.error.validation.fileTooLarge'],
+        true,
+      )
+        ? 413
+        : 400;
       return $this->json($response, ['success' => false, 'error' => $e->getMessage()], $status);
     } catch (\OutOfBoundsException) {
       return $this->json(
