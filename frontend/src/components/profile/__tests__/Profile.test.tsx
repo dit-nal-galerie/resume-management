@@ -14,6 +14,7 @@ import { getAnrede, getUserProfile, updateUserData } from '../../../shared/api/q
 jest.mock('../../../shared/api/queries', () => ({
   __esModule: true,
   getUserProfile: jest.fn(),
+  getProfilePhoto: jest.fn().mockResolvedValue(null),
   updateUserData: jest.fn().mockResolvedValue({}),
   getAnrede: jest.fn(),
   getStates: jest.fn().mockResolvedValue([]),

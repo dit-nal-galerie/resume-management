@@ -29,6 +29,7 @@ export class ApiError extends Error {
 export interface ApiRequestOptions extends RequestInit {
   /** i18n-Key, wenn die Response selbst keinen Fehler-Key liefert. */
   fallbackKey?: string;
+  responseType?: 'json' | 'blob';
 }
 
 /** Absolute URL oder Pfad relativ zur API-Basis. */
@@ -75,7 +76,7 @@ function defaultKeyForStatus(status: number): string {
  *   Response keinen eigenen Fehler-Key enthält
  */
 export async function apiRequest<T>(path: string, init: ApiRequestOptions = {}): Promise<T> {
-  const { fallbackKey, ...requestInit } = init;
+  const { fallbackKey, responseType = 'json', ...requestInit } = init;
   // Attribute a response to the route that initiated it, not a later navigation.
   const requestRoute: UnauthorizedRoute = {
     route: window.location.pathname + window.location.search,
@@ -89,6 +90,10 @@ export async function apiRequest<T>(path: string, init: ApiRequestOptions = {}):
   } catch {
     // DNS/Offline/Timeout – es gab nie eine HTTP-Antwort.
     throw new ApiError(0, 'api.error.network');
+  }
+
+  if (response.ok && responseType === 'blob') {
+    return (await response.blob()) as T;
   }
 
   const text = await response.text();

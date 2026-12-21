@@ -1,4 +1,19 @@
 {
+  "profilePhoto": {
+    "title": "Profilfoto",
+    "alt": "Aktuelles Profilfoto",
+    "openPreview": "Profilfoto vergrößern",
+    "previewTitle": "Profilfoto in Großansicht",
+    "empty": "Kein Profilfoto vorhanden.",
+    "choose": "Profilfoto auswählen",
+    "help": "JPEG, PNG oder WebP, maximal 5 MB. Die Auswahl lädt das Foto sofort hoch.",
+    "delete": "Profilfoto löschen",
+    "invalidType": "Bitte ein JPEG-, PNG- oder WebP-Bild auswählen.",
+    "invalidSize": "Das Bild muss größer als 0 und höchstens 5 MB groß sein.",
+    "loadError": "Das Profilfoto konnte nicht geladen werden.",
+    "uploadError": "Das Profilfoto konnte nicht hochgeladen werden.",
+    "deleteError": "Das Profilfoto konnte nicht gelöscht werden."
+  },
   "common": {
     "loading": "Wird bearbeitet",
     "error": "Ein Fehler ist aufgetreten Bitte versuchen Sie es erneut",

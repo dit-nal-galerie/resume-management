@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 import ProfileForm from './ProfileForm';
+import ProfilePhoto from './ProfilePhoto';
 import { getUserProfile, updateUserData } from '../../shared/api/queries';
 import { useAnrede } from '../../features/dictionaries/hooks';
 import LoginForm from '../login/LoginForm';
@@ -174,6 +175,7 @@ const Profile = () => {
           </div>
         )}
 
+        {!isNew && <ProfilePhoto />}
         <SectionCard>
           <form onSubmit={handleSubmit} className="space-y-6">
             <LoginForm

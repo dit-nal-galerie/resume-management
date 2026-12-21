@@ -1,4 +1,19 @@
 {
+  "profilePhoto": {
+    "title": "Profile photo",
+    "alt": "Current profile photo",
+    "openPreview": "Enlarge profile photo",
+    "previewTitle": "Enlarged profile photo",
+    "empty": "No profile photo.",
+    "choose": "Choose profile photo",
+    "help": "JPEG, PNG or WebP, up to 5 MB. Selecting a file uploads it immediately.",
+    "delete": "Delete profile photo",
+    "invalidType": "Please choose a JPEG, PNG or WebP image.",
+    "invalidSize": "The image must be larger than 0 and no larger than 5 MB.",
+    "loadError": "The profile photo could not be loaded.",
+    "uploadError": "The profile photo could not be uploaded.",
+    "deleteError": "The profile photo could not be deleted."
+  },
   "common": {
     "error": "An error occurred. Please try again.",
     "serverError": "Server error. Please try again later.",

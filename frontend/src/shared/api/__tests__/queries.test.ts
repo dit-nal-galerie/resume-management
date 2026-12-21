@@ -52,6 +52,38 @@ describe('API-Grundlagen', () => {
   });
 });
 
+describe('profile photo API', () => {
+  it('reads a binary photo and treats a 404 as no photo', async () => {
+    const blob = new Blob(['image'], { type: 'image/png' });
+
+    fetchMock.mockResolvedValueOnce({ ok: true, blob: async () => blob });
+    await expect(api.getProfilePhoto()).resolves.toBe(blob);
+    expect(fetchMock).toHaveBeenCalledWith(`${API}/me/photo`, { credentials: 'include' });
+    fetchMock.mockResolvedValueOnce(raw('{"error":"missing"}', false, 404));
+    await expect(api.getProfilePhoto()).resolves.toBeNull();
+    fetchMock.mockResolvedValueOnce(raw('{"error":"forbidden"}', false, 403));
+    await expect(api.getProfilePhoto()).rejects.toThrow('forbidden');
+  });
+
+  it('uploads multipart file and deletes using authenticated transport', async () => {
+    const file = new File(['image'], 'photo.png', { type: 'image/png' });
+
+    fetchMock.mockResolvedValue(json({ success: true }));
+    await api.uploadProfilePhoto(file);
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+
+    expect(init.method).toBe('POST');
+    expect(init.credentials).toBe('include');
+    expect((init.body as FormData).get('file')).toBe(file);
+    expect(init.headers).toBeUndefined();
+    await api.deleteProfilePhoto();
+    expect(fetchMock).toHaveBeenLastCalledWith(`${API}/me/photo`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+  });
+});
+
 describe('login / logout', () => {
   it('login holt nach dem Cookie das volle Profil', async () => {
     const user = { loginname: 'demo', name: 'Demo', email: 'd@example.org', anrede: 1 };

@@ -3,6 +3,7 @@
 -- MySQL-Pendant: db/schema.sql, Migrationen: db/migrations/001_user_consent.sql,
 --                db/migrations/002_audit_log.sql,
 --                db/migrations/010_performance_indexes.sql
+--                db/migrations/011_user_photo.sql
 
 CREATE TABLE IF NOT EXISTS user_consent (
     loginid INTEGER PRIMARY KEY NOT NULL, -- = authentification.id (loginid aus JWT)
@@ -26,6 +27,13 @@ CREATE TABLE IF NOT EXISTS authentification (
 
 CREATE INDEX IF NOT EXISTS idx_authentification_loginname
     ON authentification (loginname);
+
+-- S-36 (011_user_photo.sql): Profilfoto als optionaler BLOB.
+CREATE TABLE IF NOT EXISTS users (
+    userid INTEGER PRIMARY KEY AUTOINCREMENT,
+    loginid INTEGER NOT NULL,
+    photo BLOB DEFAULT NULL
+);
 
 -- S-08 (002_audit_log.sql): Audit-Log – SQLite-Pendant (JSON → TEXT,
 -- TIMESTAMP → TEXT DEFAULT CURRENT_TIMESTAMP). Fremdschlüssel auf

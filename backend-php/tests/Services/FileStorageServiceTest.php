@@ -63,6 +63,34 @@ class FileStorageServiceTest extends TestCase
     $this->assertSame(strlen($content), $result['size']);
   }
 
+  public function testJpegExtensionsAreAcceptedAndUseCanonicalName(): void
+  {
+    $content = $this->jpegBytes();
+    foreach (['foto.jpg', 'foto.jpeg', 'foto.JPEG'] as $name) {
+      $result = $this->service->prepareImage($name, 'image/jpeg', $content);
+
+      $this->assertSame('image/jpeg', $result['mime']);
+      $this->assertMatchesRegularExpression('/^[0-9a-f]{32}\.jpg$/', $result['name']);
+      $this->assertSame($content, $result['content']);
+    }
+  }
+
+  public function testPngContentWithJpegExtensionIsRejected(): void
+  {
+    $this->expectException(UploadException::class);
+    $this->expectExceptionMessage('backend.error.validation.extensionMismatch');
+
+    $this->service->prepareImage('foto.jpeg', 'image/jpeg', $this->pngBytes());
+  }
+
+  public function testJpegContentWithPngExtensionIsRejected(): void
+  {
+    $this->expectException(UploadException::class);
+    $this->expectExceptionMessage('backend.error.validation.extensionMismatch');
+
+    $this->service->prepareImage('foto.png', 'image/png', $this->jpegBytes());
+  }
+
   public function testPhpCodeDeclaredAsJpegIsRejected(): void
   {
     $phpCode = "<?php echo 'pwned';";
@@ -92,7 +120,9 @@ class FileStorageServiceTest extends TestCase
 
   public function testOversizedFileIsRejected(): void
   {
-    $content = $this->pngBytes() . str_repeat('A', FileStorageService::MAX_FILE_SIZE);
+    $content =
+      $this->pngBytes() .
+      str_repeat('A', FileStorageService::MAX_FILE_SIZE + 1 - strlen($this->pngBytes()));
 
     $this->expectException(UploadException::class);
     $this->expectExceptionMessage('backend.error.validation.fileTooLarge');

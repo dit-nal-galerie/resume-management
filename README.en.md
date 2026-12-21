@@ -61,6 +61,7 @@ A web-based system that helps users keep track of their job applications. Every 
 ### 👤 User Profile
 
 - View & edit user data (name, address, contact)
+- Open an existing profile photo in an enlarged view by click or keyboard, and close it with Escape or the close button.
 - Access data (login name, password, e-mail) changeable separately
 - Password change requires the old password
 
@@ -169,6 +170,8 @@ const Component = () => {
   - `db/migrations/010_performance_indexes.sql` (S-05, index `authentification.loginname`
     plus check/back-fill of the FK indexes `resumes(ref)`, `history(resumeid)`, `companies(ref)`):
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/010_performance_indexes.sql`
+  - `db/migrations/011_user_photo.sql` (SCRUM-36, nullable MEDIUMBLOB column `users.photo` for profile photos; 5 MB upload limit):
+    `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/011_user_photo.sql`
 - **Production:** `api.itprofi-4u.de` runs separately and will be connected later
 
 **Local development:**

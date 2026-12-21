@@ -26,6 +26,7 @@ import { Resume, Contact } from '../../../../interfaces';
 jest.mock('../../shared/api/queries', () => ({
   __esModule: true,
   getUserProfile: jest.fn(),
+  getProfilePhoto: jest.fn().mockResolvedValue(null),
   updateUserData: jest.fn().mockResolvedValue({}),
   updateAccessData: jest.fn(),
   getAnrede: jest.fn().mockResolvedValue([]),

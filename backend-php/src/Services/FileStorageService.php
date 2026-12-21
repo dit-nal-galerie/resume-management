@@ -50,7 +50,7 @@ class FileStorageService
     $ext = self::MIME_ALLOWLIST[$realMime];
     $nameExt = strtolower((string) pathinfo($originalName, PATHINFO_EXTENSION));
 
-    if ($nameExt !== $ext) {
+    if ($nameExt !== $ext && !($realMime === 'image/jpeg' && $nameExt === 'jpeg')) {
       throw new UploadException('backend.error.validation.extensionMismatch');
     }
 
@@ -60,6 +60,17 @@ class FileStorageService
       'size' => strlen($content),
       'content' => $content,
     ];
+  }
+
+  /** @throws UploadException */
+  public function prepareImage(string $originalName, string $declaredMime, string $content): array
+  {
+    $file = $this->prepare($originalName, $declaredMime, $content);
+    if ($file['mime'] === 'application/pdf') {
+      throw new UploadException('backend.error.validation.invalidFileType');
+    }
+
+    return $file;
   }
 
   /** Echten MIME aus den Bytes bestimmen (finfo, Inhalt entscheidet). */

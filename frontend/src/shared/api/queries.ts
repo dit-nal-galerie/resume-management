@@ -52,6 +52,26 @@ export async function getUserProfile(): Promise<User> {
   });
 }
 
+export async function getProfilePhoto(): Promise<Blob | null> {
+  try {
+    return await apiRequest<Blob>('/me/photo', { responseType: 'blob' });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+export async function uploadProfilePhoto(file: File): Promise<void> {
+  const body = new FormData();
+
+  body.append('file', file);
+  await apiRequest('/me/photo', { method: 'POST', body });
+}
+
+export async function deleteProfilePhoto(): Promise<void> {
+  await apiRequest('/me/photo', { method: 'DELETE' });
+}
+
 export async function updateUserData(user: User): Promise<User> {
   return apiRequest<User>('/createOrUpdateUser', {
     method: 'POST',
