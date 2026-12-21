@@ -88,13 +88,14 @@ final class UserStorageLockMySqlTest extends TestCase
     $first = $this->connect();
     $first->beginTransaction();
     $this->lockUser($first, $this->userOne);
+    $holderConnectionId = (int)$first->query('SELECT CONNECTION_ID()')->fetchColumn();
 
     $resultFile = $this->tempFile();
     $readyFile = $this->tempFile();
     $childPid = $this->spawnPhotoSave($this->userOne, $readyFile, $resultFile);
     try {
       $this->waitForReadyWorker($readyFile, $resultFile, $childPid);
-      $this->waitForLockWait((int)file_get_contents($readyFile), $resultFile, $childPid);
+      $this->waitForLockWait((int)file_get_contents($readyFile), $holderConnectionId, $resultFile, $childPid);
       $this->insertDocument($this->userOne, 100);
       $first->commit();
       $this->waitForChild($childPid);
@@ -269,16 +270,24 @@ PHP;
     $this->fail('Concurrent worker did not publish its MySQL connection ID.');
   }
 
-  private function waitForLockWait(int $connectionId, string $resultPath, int $pid): void
+  private function waitForLockWait(int $workerConnectionId, int $holderConnectionId, string $resultPath, int $pid): void
   {
+    $observerConnectionId = (int)$this->pdo->query('SELECT CONNECTION_ID()')->fetchColumn();
     $deadline = microtime(true) + 10;
     do {
-      $stmt = $this->pdo->prepare(
-        'SELECT COUNT(*) FROM information_schema.innodb_trx WHERE trx_mysql_thread_id = ? AND trx_state = ?',
-      );
-      $stmt->execute([$connectionId, 'LOCK WAIT']);
-      if ((int)$stmt->fetchColumn() > 0) {
-        return;
+      try {
+        if ($this->hasUsersRecordWait($workerConnectionId, $holderConnectionId)) {
+          return;
+        }
+      } catch (PDOException $error) {
+        $sqlState = (string)$error->getCode();
+        $nativeCode = isset($error->errorInfo[1]) ? (string)$error->errorInfo[1] : 'unavailable';
+        $this->fail(
+          'Cannot prove the intended users-row wait: MySQL Performance Schema '
+          . 'data_lock_waits/data_locks/threads is unsupported or not visible '
+          . '(SQLSTATE ' . substr($sqlState, 0, 5) . ', native code ' . substr($nativeCode, 0, 12) . '). '
+          . $this->lockWaitDiagnostics($workerConnectionId, $holderConnectionId, $observerConnectionId),
+        );
       }
       if (is_file($resultPath)) {
         $this->fail('Concurrent PhotoService operation completed before entering lock wait: ' . (string)file_get_contents($resultPath));
@@ -290,7 +299,78 @@ PHP;
       }
       usleep(1000);
     } while (microtime(true) < $deadline);
-    $this->fail('Second MySQL transaction never entered InnoDB lock wait.');
+    $this->fail(
+      'Second PhotoService connection did not expose a users-row wait. '
+      . $this->lockWaitDiagnostics($workerConnectionId, $holderConnectionId, $observerConnectionId),
+    );
+  }
+
+  /**
+   * Confirm a Performance Schema lock edge for these exact sessions and the
+   * users table. Only this evidence can release the test's synchronization
+   * barrier; process-list and INNODB_TRX state are diagnostics only.
+   */
+  private function hasUsersRecordWait(int $workerConnectionId, int $holderConnectionId): bool
+  {
+    $sql = <<<'SQL'
+      SELECT COUNT(*)
+      FROM performance_schema.data_lock_waits w
+      JOIN performance_schema.data_locks requested
+        ON requested.ENGINE = w.ENGINE
+       AND requested.ENGINE_LOCK_ID = w.REQUESTING_ENGINE_LOCK_ID
+      JOIN performance_schema.data_locks blocking
+        ON blocking.ENGINE = w.ENGINE
+       AND blocking.ENGINE_LOCK_ID = w.BLOCKING_ENGINE_LOCK_ID
+      JOIN performance_schema.threads requester
+        ON requester.THREAD_ID = w.REQUESTING_THREAD_ID
+      JOIN performance_schema.threads blocker
+        ON blocker.THREAD_ID = w.BLOCKING_THREAD_ID
+      WHERE requester.PROCESSLIST_ID = ?
+        AND blocker.PROCESSLIST_ID = ?
+        AND requested.OBJECT_SCHEMA = DATABASE()
+        AND requested.OBJECT_NAME = 'users'
+        AND requested.LOCK_TYPE = 'RECORD'
+        AND requested.LOCK_MODE LIKE 'X%'
+        AND requested.LOCK_DATA IS NOT NULL
+        AND requested.LOCK_DATA = blocking.LOCK_DATA
+        AND blocking.OBJECT_SCHEMA = DATABASE()
+        AND blocking.OBJECT_NAME = 'users'
+        AND blocking.LOCK_TYPE = 'RECORD'
+        AND blocking.LOCK_MODE LIKE 'X%'
+    SQL;
+    $stmt = $this->pdo->prepare($sql);
+    $stmt->execute([$workerConnectionId, $holderConnectionId]);
+    return (int)$stmt->fetchColumn() > 0;
+  }
+
+  private function lockWaitDiagnostics(int $workerConnectionId, int $holderConnectionId, int $observerConnectionId): string
+  {
+    try {
+      $trx = $this->pdo->prepare(
+        'SELECT trx_mysql_thread_id, trx_state FROM information_schema.innodb_trx WHERE trx_mysql_thread_id IN (?, ?) LIMIT 4',
+      );
+      $trx->execute([$workerConnectionId, $holderConnectionId]);
+      $transactions = $trx->fetchAll(PDO::FETCH_ASSOC);
+      $process = $this->pdo->prepare(
+        'SELECT ID, COMMAND, TIME, STATE FROM information_schema.processlist WHERE ID IN (?, ?) LIMIT 2',
+      );
+      $process->execute([$workerConnectionId, $holderConnectionId]);
+      $processes = $process->fetchAll(PDO::FETCH_ASSOC);
+      foreach ($processes as &$row) {
+        $row['STATE'] = substr((string)($row['STATE'] ?? ''), 0, 120);
+      }
+      unset($row);
+      return 'worker_connection=' . $workerConnectionId
+        . '; holder_connection=' . $holderConnectionId
+        . '; observer_connection=' . $observerConnectionId
+        . '; transactions=' . json_encode($transactions)
+        . '; processlist=' . json_encode($processes);
+    } catch (Throwable $error) {
+      return 'worker_connection=' . $workerConnectionId
+        . '; holder_connection=' . $holderConnectionId
+        . '; observer_connection=' . $observerConnectionId
+        . '; diagnostics_unavailable=' . substr($error->getMessage(), 0, 160);
+    }
   }
 
   private function waitForChild(int $pid): void
