@@ -76,6 +76,25 @@ jobs:
           DB_PASSWORD: root
         run: vendor/bin/phpunit --configuration phpunit.xml.dist --coverage-clover=coverage/clover.xml
 
+      - name: Initialize isolated lock-test database
+        run: |
+          # schema.sql selects bewerbungs itself; redirect only its database directives.
+          sed -e 's/^CREATE DATABASE IF NOT EXISTS bewerbungs /CREATE DATABASE IF NOT EXISTS resume_test /' \
+              -e 's/^USE bewerbungs;/USE resume_test;/' db/schema.sql \
+            | mysql -h127.0.0.1 -uroot -proot
+          mysql -h127.0.0.1 -uroot -proot -e "SHOW GRANTS FOR CURRENT_USER()"
+
+      - name: Run MySQL lock integration tests
+        working-directory: backend-php
+        env:
+          MYSQL_LOCK_TEST: '1'
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: resume_test
+          DB_USERNAME: root
+          DB_PASSWORD: root
+        run: vendor/bin/phpunit --fail-on-skipped tests/Integration/UserStorageLockMySqlTest.php
+
       - name: Upload PHP coverage
         uses: actions/upload-artifact@v4
         with:
