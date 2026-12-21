@@ -62,6 +62,17 @@ class FileStorageService
     ];
   }
 
+  /** @throws UploadException */
+  public function prepareImage(string $originalName, string $declaredMime, string $content): array
+  {
+    $file = $this->prepare($originalName, $declaredMime, $content);
+    if ($file['mime'] === 'application/pdf') {
+      throw new UploadException('backend.error.validation.invalidFileType');
+    }
+
+    return $file;
+  }
+
   /** Echten MIME aus den Bytes bestimmen (finfo, Inhalt entscheidet). */
   private function detectMime(string $content): string
   {

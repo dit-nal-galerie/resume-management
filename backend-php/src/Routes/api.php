@@ -11,6 +11,7 @@ use App\Controllers\CompanyController;
 use App\Controllers\ContactController;
 use App\Controllers\HistoryController;
 use App\Controllers\ConsentController;
+use App\Controllers\PhotoController;
 use App\Config\ConfigLoader;
 use App\Config\DB;
 
@@ -34,6 +35,9 @@ return function (App $app) {
   $app->get('/meanrede', [UserController::class, 'getUserAnredeAndName']);
   $app->get('/getAnrede', [UserController::class, 'getAnrede']);
   $app->post('/changeAccessData', [UserController::class, 'changeAccessData']);
+  $app->post('/me/photo', [PhotoController::class, 'upload']);
+  $app->get('/me/photo', [PhotoController::class, 'get']);
+  $app->delete('/me/photo', [PhotoController::class, 'delete']);
 
   //
   // 2. Resume

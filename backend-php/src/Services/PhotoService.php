@@ -1,0 +1,62 @@
+<?php
+namespace App\Services;
+
+use PDO;
+
+/** Database operations for the authenticated user's profile photo. */
+class PhotoService
+{
+  public function __construct(private PDO $db, private FileStorageService $files) {}
+
+  public function save(int $loginid, string $name, string $mime, string $content): void
+  {
+    $photo = $this->files->prepareImage($name, $mime, $content);
+    (new UserStorageLock())->run($this->db, $loginid, function () use ($loginid, $photo): void {
+      $stmt = $this->db->prepare('SELECT LENGTH(photo) FROM users WHERE loginid = :loginid');
+      $stmt->execute(['loginid' => $loginid]);
+      if ($stmt->fetchColumn() === false) {
+        throw new \OutOfBoundsException('User not found');
+      }
+
+      // Replacement is accounted for as the post-write photo size.
+      $quota = new UploadQuotaService([
+        fn(int $id): int => (int) $this->db
+          ->query(
+            'SELECT COALESCE(SUM(LENGTH(content)), 0) FROM documents WHERE loginid = ' . (int) $id,
+          )
+          ->fetchColumn(),
+      ]);
+      if ($quota->getUsedBytes($loginid) + $photo['size'] > UploadQuotaService::QUOTA_BYTES) {
+        throw new UploadException('backend.error.validation.quotaExceeded');
+      }
+
+      $update = $this->db->prepare('UPDATE users SET photo = :photo WHERE loginid = :loginid');
+      $update->bindValue(':photo', $photo['content'], PDO::PARAM_LOB);
+      $update->bindValue(':loginid', $loginid, PDO::PARAM_INT);
+      $update->execute();
+    });
+  }
+
+  public function get(int $loginid): ?array
+  {
+    $stmt = $this->db->prepare('SELECT photo FROM users WHERE loginid = :loginid');
+    $stmt->execute(['loginid' => $loginid]);
+    $photo = $stmt->fetchColumn();
+    return $photo === false || $photo === null
+      ? null
+      : ['content' => $photo, 'mime' => $this->mime($photo)];
+  }
+
+  public function delete(int $loginid): bool
+  {
+    $stmt = $this->db->prepare('UPDATE users SET photo = NULL WHERE loginid = :loginid');
+    $stmt->execute(['loginid' => $loginid]);
+    return $stmt->rowCount() > 0;
+  }
+
+  private function mime(string $content): string
+  {
+    $finfo = new \finfo(FILEINFO_MIME_TYPE);
+    return (string) $finfo->buffer($content);
+  }
+}

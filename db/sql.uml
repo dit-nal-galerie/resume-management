@@ -18,6 +18,7 @@ class Users {
     +postalCode : VARCHAR(20)
     +phone : VARCHAR(20)
     +mobile : VARCHAR(20)
+    +photo : MEDIUMBLOB [NULL, max. 5 MB upload]
 }
 
 class Anrede {

@@ -92,7 +92,9 @@ class FileStorageServiceTest extends TestCase
 
   public function testOversizedFileIsRejected(): void
   {
-    $content = $this->pngBytes() . str_repeat('A', FileStorageService::MAX_FILE_SIZE);
+    $content =
+      $this->pngBytes() .
+      str_repeat('A', FileStorageService::MAX_FILE_SIZE + 1 - strlen($this->pngBytes()));
 
     $this->expectException(UploadException::class);
     $this->expectExceptionMessage('backend.error.validation.fileTooLarge');

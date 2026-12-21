@@ -47,6 +47,7 @@ CREATE TABLE users (
     postalCode VARCHAR(20) NOT NULL,
     phone VARCHAR(20),
     mobile VARCHAR(20),
+    photo MEDIUMBLOB NULL,
     FOREIGN KEY (loginid) REFERENCES authentification(id) ON DELETE CASCADE,
     FOREIGN KEY (anrede) REFERENCES anrede(id) ON DELETE CASCADE
 ); 

@@ -170,6 +170,8 @@ const Component = () => {
   - `db/migrations/010_performance_indexes.sql` (S-05, Index `authentification.loginname`
     sowie Prüfung/Nachziehen der FK-Indizes `resumes(ref)`, `history(resumeid)`, `companies(ref)`):
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/010_performance_indexes.sql`
+  - `db/migrations/011_user_photo.sql` (SCRUM-36, nullable MEDIUMBLOB-Spalte `users.photo` für Profilfotos; Upload-Limit 5 MB):
+    `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/011_user_photo.sql`
 - **Produktion:** `api.itprofi-4u.de` läuft separat und wird später angebunden
 
 **Lokale Entwicklung:**
