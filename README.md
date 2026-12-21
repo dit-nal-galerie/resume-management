@@ -62,6 +62,7 @@ Ein webbasiertes System, das Benutzern hilft, den Überblick über ihre Bewerbun
 ### 👤 Benutzerprofil
 
 - Anzeigen & Bearbeiten von Benutzerdaten (Name, Adresse, Kontakt)
+- Ein vorhandenes Profilfoto lässt sich per Klick oder Tastatur in einer vergrößerten Ansicht öffnen und mit Escape oder der Schließen-Schaltfläche schließen.
 - Zugangsdaten (Loginname, Passwort, E-Mail) separat änderbar
 - Bei Passwortänderung: altes Passwort erforderlich
 

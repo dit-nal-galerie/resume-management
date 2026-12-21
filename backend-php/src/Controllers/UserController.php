@@ -267,6 +267,8 @@ VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalC
       return $response->withStatus(404)->withHeader('Content-Type', 'application/json');
     }
 
+    // Photo bytes are served separately by /me/photo and are not JSON-safe.
+    unset($row['photo']);
     $response->getBody()->write(json_encode($row));
     return $response->withHeader('Content-Type', 'application/json');
   }

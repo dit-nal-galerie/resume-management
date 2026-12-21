@@ -76,6 +76,22 @@ final class PhotoControllerTest extends TestCase
     self::assertNull($this->db->query('SELECT photo FROM users WHERE loginid = 1')->fetchColumn());
   }
 
+  public function testUploadSucceedsWithoutOptionalDocumentsTable(): void
+  {
+    $this->db->exec('DROP TABLE documents');
+    $response = $this->controller->upload(
+      $this->uploadRequest($this->png(), $this->makeToken()),
+      $this->makeResponse(),
+    );
+
+    self::assertSame(200, $response->getStatusCode());
+    self::assertSame(
+      $this->png(),
+      $this->db->query('SELECT photo FROM users WHERE loginid = 1')->fetchColumn(),
+    );
+    self::assertFalse($this->db->inTransaction());
+  }
+
   public function testEveryRouteRejectsUnauthenticatedRequest(): void
   {
     self::assertSame(

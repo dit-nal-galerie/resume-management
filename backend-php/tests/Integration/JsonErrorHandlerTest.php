@@ -3,11 +3,13 @@
 declare(strict_types=1);
 
 use App\Config\AppFactory;
+use App\Middleware\JsonErrorHandler;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Slim\Exception\HttpException;
 use Slim\Psr7\Factory\ServerRequestFactory;
+use Slim\Psr7\Factory\ResponseFactory;
 
 /**
  * S-06: JsonErrorHandler – alle nicht abgefangenen Ausnahmen werden zu
@@ -76,6 +78,41 @@ class JsonErrorHandlerTest extends TestCase
     $this->assertStringNotContainsString('Trace', $body);
     $this->assertStringNotContainsString('#0 ', $body);
     $this->assertStringNotContainsString('.php', $body);
+  }
+
+  public function testLogOmitsExceptionMessageAndTraceArguments(): void
+  {
+    $logFile = tempnam(sys_get_temp_dir(), 'error-handler-test-');
+    $this->assertNotFalse($logFile);
+    $previousLog = ini_get('error_log');
+    $previousIgnoreArgs = ini_get('zend.exception_ignore_args');
+    ini_set('error_log', $logFile);
+    ini_set('zend.exception_ignore_args', '0');
+
+    try {
+      try {
+        (static function (string $sensitiveArgument): void {
+          throw new RuntimeException('sensitive-exception-message');
+        })('sensitive-trace-argument');
+      } catch (RuntimeException $exception) {
+        $this->assertSame('sensitive-trace-argument', $exception->getTrace()[0]['args'][0]);
+        $handler = new JsonErrorHandler(new ResponseFactory());
+        $response = $handler($this->request('GET', '/'), $exception, true, true, true);
+      }
+
+      $log = file_get_contents($logFile);
+      $this->assertIsString($log);
+      $this->assertStringContainsString('500 RuntimeException', $log);
+      $this->assertStringNotContainsString('JsonErrorHandlerTest.php', $log);
+      $this->assertStringNotContainsString('#0', $log);
+      $this->assertStringNotContainsString('sensitive-exception-message', $log);
+      $this->assertStringNotContainsString('sensitive-trace-argument', $log);
+      $this->assertJsonError($response, 500, 'backend.error.internal');
+    } finally {
+      ini_set('error_log', (string) $previousLog);
+      ini_set('zend.exception_ignore_args', (string) $previousIgnoreArgs);
+      unlink($logFile);
+    }
   }
 
   public function testErrorResponsesCarryCorsHeaders(): void

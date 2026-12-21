@@ -2,6 +2,8 @@
   "profilePhoto": {
     "title": "Profilfoto",
     "alt": "Aktuelles Profilfoto",
+    "openPreview": "Profilfoto vergrößern",
+    "previewTitle": "Profilfoto in Großansicht",
     "empty": "Kein Profilfoto vorhanden.",
     "choose": "Profilfoto auswählen",
     "help": "JPEG, PNG oder WebP, maximal 5 MB. Die Auswahl lädt das Foto sofort hoch.",

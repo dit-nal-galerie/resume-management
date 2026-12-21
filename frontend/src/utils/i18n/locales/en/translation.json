@@ -2,6 +2,8 @@
   "profilePhoto": {
     "title": "Profile photo",
     "alt": "Current profile photo",
+    "openPreview": "Enlarge profile photo",
+    "previewTitle": "Enlarged profile photo",
     "empty": "No profile photo.",
     "choose": "Choose profile photo",
     "help": "JPEG, PNG or WebP, up to 5 MB. Selecting a file uploads it immediately.",

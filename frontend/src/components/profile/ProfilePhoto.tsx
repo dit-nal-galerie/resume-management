@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import Modal from '../ui/Modal';
 import { useProfilePhoto } from './useProfilePhoto';
 
 export default function ProfilePhoto() {
   const { t } = useTranslation();
   const { url, busy, error, upload, remove } = useProfilePhoto();
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   return (
     <section className="mb-6 min-w-0 rounded-lg border p-4" aria-labelledby="photo-title">
@@ -12,11 +14,32 @@ export default function ProfilePhoto() {
         {t('profilePhoto.title')}
       </h2>
       {url ? (
-        <img
-          src={url}
-          alt={t('profilePhoto.alt')}
-          className="mb-3 h-32 w-32 max-w-full rounded object-cover"
-        />
+        <>
+          <button
+            type="button"
+            className="mb-3 block rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+            aria-label={t('profilePhoto.openPreview')}
+            onClick={() => setPreviewOpen(true)}
+          >
+            <img
+              src={url}
+              alt={t('profilePhoto.alt')}
+              className="h-32 w-32 max-w-full rounded object-cover"
+            />
+          </button>
+          <Modal
+            isOpen={previewOpen}
+            onClose={() => setPreviewOpen(false)}
+            title={t('profilePhoto.previewTitle')}
+            size="lg"
+          >
+            <img
+              src={url}
+              alt={t('profilePhoto.alt')}
+              className="mx-auto max-h-[60vh] max-w-full object-contain"
+            />
+          </Modal>
+        </>
       ) : (
         <p className="mb-3">{t('profilePhoto.empty')}</p>
       )}

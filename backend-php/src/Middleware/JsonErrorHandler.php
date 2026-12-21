@@ -18,7 +18,7 @@ use Throwable;
  *
  * Antwortform immer: {"success":false,"error":"<i18n-Key>"} mit passendem Status
  * und Content-Type application/json. Der Body enthält bewusst weder Stacktrace
- * noch Personendaten (PSI) – Details gehen ausschließlich via error_log ins Log.
+ * noch Personendaten (PSI); das Log enthält nur sichere Diagnosedaten.
  * Die Keys übersetzt das Frontend (de/en, siehe translation.json).
  */
 final class JsonErrorHandler implements ErrorHandlerInterface
@@ -27,7 +27,7 @@ final class JsonErrorHandler implements ErrorHandlerInterface
 
   /**
    * Signatur vorgegeben von Slim\Interfaces\ErrorHandlerInterface.
-   * $displayErrorDetails/$logErrorDetails steuern nur die Logtiefe, nie den Body.
+   * Fehlermeldungen und Trace-Argumente werden unabhängig von den Detailflags nie geloggt.
    */
   public function __invoke(
     ServerRequestInterface $request,
@@ -39,18 +39,7 @@ final class JsonErrorHandler implements ErrorHandlerInterface
     [$status, $key] = $this->classify($exception);
 
     if ($logErrors) {
-      $log = sprintf(
-        '[error-handler] %d %s: %s (%s:%d)',
-        $status,
-        $exception::class,
-        $exception->getMessage(),
-        $exception->getFile(),
-        $exception->getLine(),
-      );
-      // Vollständiger Trace nur bei Serverfehlern – 404/405 sind Routine.
-      if ($logErrorDetails && $status >= 500) {
-        $log .= "\n" . $exception->getTraceAsString();
-      }
+      $log = sprintf('[error-handler] %d %s', $status, $exception::class);
       error_log($log);
     }
 

@@ -19,13 +19,7 @@ class PhotoService
       }
 
       // Replacement is accounted for as the post-write photo size.
-      $quota = new UploadQuotaService([
-        fn(int $id): int => (int) $this->db
-          ->query(
-            'SELECT COALESCE(SUM(LENGTH(content)), 0) FROM documents WHERE loginid = ' . (int) $id,
-          )
-          ->fetchColumn(),
-      ]);
+      $quota = new UploadQuotaService([fn(int $id): int => $this->documentBytes($id)]);
       if ($quota->getUsedBytes($loginid) + $photo['size'] > UploadQuotaService::QUOTA_BYTES) {
         throw new UploadException('backend.error.validation.quotaExceeded');
       }
@@ -35,6 +29,32 @@ class PhotoService
       $update->bindValue(':loginid', $loginid, PDO::PARAM_INT);
       $update->execute();
     });
+  }
+
+  private function documentBytes(int $loginid): int
+  {
+    try {
+      $stmt = $this->db->prepare(
+        'SELECT COALESCE(SUM(LENGTH(content)), 0) FROM documents WHERE loginid = :loginid',
+      );
+      $stmt->execute(['loginid' => $loginid]);
+      return (int) $stmt->fetchColumn();
+    } catch (\PDOException $error) {
+      $driver = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME);
+      $info = $error->errorInfo ?? [];
+      // Only the optional documents table being absent is expected before that feature is installed.
+      if (
+        ($driver === 'sqlite' &&
+          ($info[1] ?? null) === 1 &&
+          ($info[2] ?? '') === 'no such table: documents') ||
+        ($driver === 'mysql' &&
+          ($info[1] ?? null) === 1146 &&
+          preg_match("/^Table '[^']+\\.documents' doesn't exist$/", $info[2] ?? '') === 1)
+      ) {
+        return 0;
+      }
+      throw $error;
+    }
   }
 
   public function get(int $loginid): ?array
