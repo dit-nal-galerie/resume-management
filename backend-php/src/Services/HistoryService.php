@@ -7,121 +7,60 @@ use Psr\Http\Message\ResponseInterface as Response;
 
 class HistoryService
 {
-  private PDO $db;
+  public function __construct(private PDO $db) {}
 
-  public function __construct(PDO $db)
-  {
-    $this->db = $db;
-  }
-
-  /**
-   * Fügt einen neuen History-Eintrag hinzu.
-   * JSON-Body: { resume_id: number, description: number }
-   * (description wird hier als stateId gespeichert)
-   */
   public function addHistory(Request $request, Response $response): Response
   {
     $data = (array) $request->getParsedBody();
-    $resumeId = $data['resume_id'] ?? null;
-    $description = $data['description'] ?? null;
-
-    if (!$resumeId || !$description) {
-      $response->getBody()->write(
-        json_encode([
-          'success' => false,
-          'error' => 'backend.error.validation.missingFields',
-        ]),
-      );
-      return $response->withStatus(400)->withHeader('Content-Type', 'application/json');
-    }
-
-    $sql = 'INSERT INTO history (resumeid, stateid, date) VALUES (:resumeid, :stateid, :date)';
-    $stmt = $this->db->prepare($sql);
-
-    try {
-      $stmt->execute([
-        'resumeid' => $resumeId,
-        'stateid' => $description,
-        'date' => date('Y-m-d'),
-      ]);
-      $response->getBody()->write(
-        json_encode([
-          'success' => true,
-          'message' => 'backend.success.history.added',
-        ]),
-      );
-      return $response->withStatus(201)->withHeader('Content-Type', 'application/json');
-    } catch (\PDOException $e) {
-      $response->getBody()->write(
-        json_encode([
-          'success' => false,
-          'error' => 'backend.error.server.historyAddError',
-        ]),
-      );
-      return $response->withStatus(500)->withHeader('Content-Type', 'application/json');
-    }
+    $request = $request->withParsedBody([
+      'resumeId' => $data['resume_id'] ?? null,
+      'stateId' => $data['description'] ?? null,
+      'date' => $data['date'] ?? date('Y-m-d'),
+      'expectedStateId' => $data['expectedStateId'] ?? null,
+    ]);
+    $service = new ResumeService($this->db);
+    $result = $service->changeResumeStatus($request, $response);
+    return $result->getStatusCode() === 200 ? $result->withStatus(201) : $result;
   }
 
-  /**
-   * Gibt die History-Einträge zu einem Resume zurück.
-   * Query-String: ?resumeId=…
-   * Auth gegen Ref überprüft.
-   */
-  public function getHistoryByResume(Request $request, Response $response): Response
-  {
+  public function getHistoryByResume(
+    Request $request,
+    Response $response,
+    array $args = [],
+  ): Response {
+    $loginid = AuthService::getUserIdFromToken($request);
+    if ($loginid === null) {
+      return $this->error($response, 401, 'backend.error.auth.unauthorized');
+    }
     $params = $request->getQueryParams();
-    $resumeId = isset($params['resumeId']) ? (int) $params['resumeId'] : 0;
-    $userId = AuthService::getUserIdFromToken($request);
-
-    if ($resumeId <= 0 || $userId === null) {
-      $response
-        ->getBody()
-        ->write(json_encode(['error' => 'backend.error.validation.missingFields']));
-      return $response->withStatus(400)->withHeader('Content-Type', 'application/json');
+    $body = (array) $request->getParsedBody();
+    $id = $args['resumeId'] ?? ($params['resumeId'] ?? ($body['resumeId'] ?? null));
+    if (!is_scalar($id) || !preg_match('/^[1-9][0-9]*$/D', (string) $id)) {
+      return $this->error($response, 400, 'backend.error.validation.missingFields');
     }
-
-    // 1) Permission-Check: nicht mehr "ref", sondern resume.userid
-    $validateSql = "
-        SELECT resumeid
-          FROM resumes
-         WHERE resumeid = :resumeid
-           AND ref   = :userid
-    ";
-    $stmt = $this->db->prepare($validateSql);
-    $stmt->execute([
-      'resumeid' => $resumeId,
-      'userid' => $userId,
-    ]);
-    // Portable: rowCount() ist bei SELECT auf SQLite unzuverlässig -> fetch()
-    $owned = $stmt->fetch(PDO::FETCH_ASSOC);
-    if (!$owned) {
-      $response->getBody()->write(json_encode(['error' => 'backend.error.auth.noPermission']));
-      return $response->withStatus(403)->withHeader('Content-Type', 'application/json');
+    $userid = WorkflowOwner::resolve($this->db, (int) $loginid);
+    if ($userid === false) {
+      return $this->error($response, 409, 'backend.error.conflict.ambiguousProfile');
     }
-
-    // 2) History-Daten holen
-    $histSql = "
-        SELECT h.date AS date, s.text AS status
-          FROM history h
-          JOIN states  s ON h.stateid = s.stateid
-         WHERE h.resumeid = :resumeid
-      ORDER BY h.date ASC
-    ";
-    $hStmt = $this->db->prepare($histSql);
-    $hStmt->execute(['resumeid' => $resumeId]);
-    $rows = $hStmt->fetchAll(PDO::FETCH_ASSOC);
-
-    // 3) Format dd.mm.yyyy
-    $entries = [];
-    foreach ($rows as $row) {
-      $entries[] = [
-        'date' => $row['date'],
-        'status' => $row['status'],
-      ];
+    if ($userid === null) {
+      return $this->error($response, 401, 'backend.error.auth.unauthorized');
     }
-
-    // 4) Nur das Array zurückgeben
-    $response->getBody()->write(json_encode($entries));
+    $owned = $this->db->prepare('SELECT resumeId FROM resumes WHERE resumeId = :id AND ref = :ref');
+    $owned->execute(['id' => $id, 'ref' => $userid]);
+    if ($owned->fetchColumn() === false) {
+      return $this->error($response, 404, 'backend.error.notFound.applicationNotFound');
+    }
+    $stmt = $this->db->prepare(
+      'SELECT h.date AS date, s.text AS status FROM history h JOIN states s ON h.stateid = s.stateid WHERE h.resumeid = :id ORDER BY h.date ASC, h.historyid ASC',
+    );
+    $stmt->execute(['id' => $id]);
+    $response->getBody()->write(json_encode($stmt->fetchAll(PDO::FETCH_ASSOC)));
     return $response->withHeader('Content-Type', 'application/json');
+  }
+
+  private function error(Response $response, int $status, string $key): Response
+  {
+    $response->getBody()->write(json_encode(['success' => false, 'error' => $key]));
+    return $response->withStatus($status)->withHeader('Content-Type', 'application/json');
   }
 }
