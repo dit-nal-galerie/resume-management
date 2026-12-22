@@ -14,6 +14,11 @@
 
 Ein webbasiertes System, das Benutzern hilft, den Überblick über ihre Bewerbungen zu behalten. Jeder Benutzer kann Bewerbungen (Resümees) erstellen, verwalten und den Status bis zur finalen Rückmeldung (z. B. angenommen oder abgelehnt) verfolgen.
 
+Die Bewerbungslisten `/getResumesWithUsers` und `/resumes` verwenden ausschließlich die
+Login-ID aus dem gültigen JWT zur Eigentümerzuordnung und enthalten Bewerbungen aller
+zugehörigen Profile. Verknüpfte Firmen und Kontakte anderer Benutzer werden in der
+Liste nicht ausgegeben.
+
 ## 🚀 Tech-Stack
 
 - **Frontend:** React (mit TypeScript)
