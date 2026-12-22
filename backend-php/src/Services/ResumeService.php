@@ -324,7 +324,7 @@ class ResumeService
   }
 
   /** Ein einzelnes Resume */
-  public function getResumeById(int $resumeId): ?array
+  public function getResumeById(int $resumeId, int $loginid): ?array
   {
     $sql = <<<'SQL'
     SELECT
@@ -374,6 +374,7 @@ class ResumeService
         cp.mobile                 AS contactParentCompanyMobile
 
     FROM resumes r
+    INNER JOIN users owner ON owner.userid = r.ref AND owner.loginid = :loginid
     LEFT JOIN (
         SELECT h1.resumeId, h1.stateId
         FROM history h1
@@ -384,16 +385,16 @@ class ResumeService
         ) h2 ON h1.resumeId = h2.resumeId AND h1.historyid = h2.maxHistoryId
     ) hs ON r.resumeId = hs.resumeId
     LEFT JOIN states    s  ON hs.stateId = s.stateid
-    LEFT JOIN companies c1 ON r.companyId             = c1.companyId
-    LEFT JOIN companies c2 ON r.parentCompanyId       = c2.companyId
-    LEFT JOIN contacts  cc ON r.contactCompanyId      = cc.contactid
-    LEFT JOIN contacts  cp ON r.contactParentCompanyId= cp.contactid
+    LEFT JOIN companies c1 ON r.companyId = c1.companyId AND c1.ref = owner.loginid
+    LEFT JOIN companies c2 ON r.parentCompanyId = c2.companyId AND c2.ref = owner.loginid
+    LEFT JOIN contacts cc ON r.contactCompanyId = cc.contactid AND cc.ref = owner.loginid
+    LEFT JOIN contacts cp ON r.contactParentCompanyId = cp.contactid AND cp.ref = owner.loginid
     WHERE r.resumeId = :resumeId
     LIMIT 1
     SQL;
 
     $st = $this->db->prepare($sql);
-    $st->execute(['resumeId' => $resumeId]);
+    $st->execute(['resumeId' => $resumeId, 'loginid' => $loginid]);
     $row = $st->fetch(PDO::FETCH_ASSOC);
     if (!$row) {
       return null;

@@ -20,6 +20,8 @@ import { useResumeById } from '../../features/resumes/hooks';
 import { useStates } from '../../features/dictionaries/hooks';
 import { Company, Resume, Contact } from '../../../../interfaces';
 import { PageLoader } from '../ui/Loader';
+import ApiErrorAlert from '../ui/ApiErrorAlert';
+import { ApiError } from '../../shared/api/apiRequest';
 
 type RouteParams = { resumeId?: string };
 type StatusItem = { stateid: number; text: string };
@@ -104,9 +106,6 @@ export default function ResumeEditContainer({ initial }: { initial: Resume | nul
     if (parsedId > 0) {
       if (fetchedResume) {
         setResumeData(fetchedResume);
-      } else if (!isLoadingResume && resumeError) {
-        console.error('Resume laden fehlgeschlagen:', resumeError.message);
-        setErrorMessage(t(resumeError.message));
       }
     } else {
       // Neu anlegen
@@ -125,7 +124,7 @@ export default function ResumeEditContainer({ initial }: { initial: Resume | nul
         contactRecrutingCompany: null,
       });
     }
-  }, [parsedId, fetchedResume, isLoadingResume, resumeError, t]);
+  }, [parsedId, fetchedResume]);
 
   // ===== Company Handlers =====
 
@@ -338,6 +337,16 @@ export default function ResumeEditContainer({ initial }: { initial: Resume | nul
   }, [modalSectionContact, resumeData]);
 
   // Guards
+  if (parsedId > 0 && resumeError) {
+    const messageKey =
+      resumeError instanceof ApiError && resumeError.status === 401
+        ? 'login.sessionExpired'
+        : resumeError instanceof ApiError
+          ? resumeError.messageKey
+          : 'api.error.server';
+
+    return <ApiErrorAlert messageKey={messageKey} />;
+  }
   if (parsedId > 0 && isLoadingResume) return <PageLoader />;
   if (!resumeData) return <PageLoader />;
 
