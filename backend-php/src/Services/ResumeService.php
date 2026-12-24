@@ -611,59 +611,96 @@ class ResumeService
    */
   public function changeResumeStatus(Request $request, Response $response): Response
   {
-    $data = (array) $request->getParsedBody();
-    $resumeId = isset($data['resumeId']) ? (int) $data['resumeId'] : null;
-    $stateId = isset($data['stateId']) ? (int) $data['stateId'] : null;
-    $date = $data['date'] ?? null;
-
     $loginid = AuthService::getUserIdFromToken($request);
-    if (!$resumeId || $stateId === null || !$date || $loginid === null) {
-      $response->getBody()->write('backend.error.validation.missingData');
-      return $response->withStatus(400)->withHeader('Content-Type', 'text/plain');
+    if ($loginid === null) {
+      return $this->statusError($response, 401, 'backend.error.auth.unauthorized');
     }
-
-    $ids = $this->resolveUserIds((int) $loginid);
-    if (!$ids) {
-      $response->getBody()->write('backend.error.auth.unauthorized');
-      return $response->withStatus(401)->withHeader('Content-Type', 'text/plain');
+    $data = (array) $request->getParsedBody();
+    $resumeId = $data['resumeId'] ?? null;
+    $stateId = $data['stateId'] ?? null;
+    $date = $data['date'] ?? null;
+    $expected = $data['expectedStateId'] ?? null;
+    $parsedDate = is_string($date) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $date) : false;
+    if (
+      !is_scalar($resumeId) ||
+      !preg_match('/^[1-9][0-9]*$/D', (string) $resumeId) ||
+      !is_scalar($stateId) ||
+      !preg_match('/^(0|[1-9][0-9]*)$/D', (string) $stateId) ||
+      !is_scalar($expected) ||
+      !preg_match('/^(0|[1-9][0-9]*)$/D', (string) $expected) ||
+      !$parsedDate ||
+      $parsedDate->format('Y-m-d') !== $date
+    ) {
+      return $this->statusError($response, 400, 'backend.error.validation.missingData');
     }
-    $userid = $ids['userid'];
-
-    $st = $this->db->prepare('SELECT ref, stateid FROM resumes WHERE resumeId = :id');
-    $st->execute(['id' => $resumeId]);
-    $resume = $st->fetch(PDO::FETCH_ASSOC);
-    if (!$resume) {
-      $response->getBody()->write('backend.error.notFound.applicationNotFound');
-      return $response->withStatus(404)->withHeader('Content-Type', 'text/plain');
+    $userid = WorkflowOwner::resolve($this->db, (int) $loginid);
+    if ($userid === false) {
+      return $this->statusError($response, 409, 'backend.error.conflict.ambiguousProfile');
     }
-    if ((int) $resume['ref'] !== $userid) {
-      $response->getBody()->write('backend.error.auth.noPermission');
-      return $response->withStatus(403)->withHeader('Content-Type', 'text/plain');
+    if ($userid === null) {
+      return $this->statusError($response, 401, 'backend.error.auth.unauthorized');
     }
-    // SQLite liefert den Spaltennamen wie deklariert ('stateId'), MySQL wie
-    // im SELECT geschrieben ('stateid') → Zugriff fallunabhängig auf beide.
-    $currentStatus = (int) ($resume['stateid'] ?? ($resume['stateId'] ?? 0));
-    if ($currentStatus === (int) $stateId) {
-      $response->getBody()->write('backend.error.conflict.statusAlreadySet');
-      return $response->withStatus(400)->withHeader('Content-Type', 'text/plain');
+    try {
+      $this->db->beginTransaction();
+      $lock = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+      $st = $this->db->prepare(
+        'SELECT stateid AS current_state FROM resumes WHERE resumeId = :id AND ref = :ref' . $lock,
+      );
+      $st->execute(['id' => $resumeId, 'ref' => $userid]);
+      $resume = $st->fetch(PDO::FETCH_ASSOC);
+      if (!$resume) {
+        $this->db->rollBack();
+        return $this->statusError($response, 404, 'backend.error.notFound.applicationNotFound');
+      }
+      $state = $this->db->prepare('SELECT stateid FROM states WHERE stateid = :id');
+      $state->execute(['id' => $stateId]);
+      if ($state->fetchColumn() === false) {
+        $this->db->rollBack();
+        return $this->statusError($response, 400, 'backend.error.validation.missingData');
+      }
+      $currentStatus = (int) $resume['current_state'];
+      $latest = $this->db->prepare(
+        'SELECT stateid FROM history WHERE resumeid = :id ORDER BY historyid DESC LIMIT 1' . $lock,
+      );
+      $latest->execute(['id' => $resumeId]);
+      $latestState = $latest->fetchColumn();
+      if (
+        (int) $expected !== $currentStatus ||
+        ($latestState === false ? 0 : (int) $latestState) !== $currentStatus
+      ) {
+        $this->db->rollBack();
+        return $this->statusError($response, 409, 'backend.error.conflict.statusChanged');
+      }
+      if ($currentStatus === (int) $stateId) {
+        $this->db->rollBack();
+        return $this->statusError($response, 400, 'backend.error.conflict.statusAlreadySet');
+      }
+      $upd = $this->db->prepare(
+        'UPDATE resumes SET stateid = :sid WHERE resumeId = :id AND ref = :ref',
+      );
+      $upd->execute(['sid' => $stateId, 'id' => $resumeId, 'ref' => $userid]);
+      $this->insertHistory((int) $resumeId, (int) $stateId, $date);
+      $this->db->commit();
+    } catch (\Throwable $e) {
+      if ($this->db->inTransaction()) {
+        $this->db->rollBack();
+      }
+      return $this->statusError($response, 500, 'backend.error.server.historyAddError');
     }
-
-    $upd = $this->db->prepare('UPDATE resumes SET stateid = :sid WHERE resumeId = :id');
-    $upd->execute(['sid' => $stateId, 'id' => $resumeId]);
-
-    $ins = $this->db->prepare(
-      'INSERT INTO history (resumeid, stateid, date) VALUES (:rid,:sid,:dt)',
-    );
-    $ins->execute(['rid' => $resumeId, 'sid' => $stateId, 'dt' => $date]);
-
-    // S-08: Statuswechsel protokollieren (nur allowlist-Keys, kein PII).
     $this->audit->logRequest($request, (int) $loginid, 'status_change', [
-      'resumeId' => $resumeId,
+      'resumeId' => (int) $resumeId,
       'from' => $currentStatus,
       'to' => (int) $stateId,
     ]);
+    $response
+      ->getBody()
+      ->write(json_encode(['success' => true, 'message' => 'backend.success.status.changed']));
+    return $response->withHeader('Content-Type', 'application/json');
+  }
 
-    $response->getBody()->write('backend.success.status.changed');
-    return $response->withHeader('Content-Type', 'text/plain');
+  private function statusError(Response $response, int $status, string $key): Response
+  {
+    $response->getBody()->write(json_encode(['success' => false, 'error' => $key]));
+    return $response->withStatus($status)->withHeader('Content-Type', 'application/json');
   }
 }

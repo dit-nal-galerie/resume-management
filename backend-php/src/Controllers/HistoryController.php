@@ -21,8 +21,11 @@ class HistoryController
     return $this->service->addHistory($request, $response);
   }
 
-  public function getHistoryByResume(Request $request, Response $response): Response
-  {
-    return $this->service->getHistoryByResume($request, $response);
+  public function getHistoryByResume(
+    Request $request,
+    Response $response,
+    array $args = [],
+  ): Response {
+    return $this->service->getHistoryByResume($request, $response, $args);
   }
 }

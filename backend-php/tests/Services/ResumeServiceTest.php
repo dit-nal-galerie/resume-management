@@ -82,6 +82,9 @@ class ResumeServiceTest extends TestCase
       )',
     );
     $this->pdo->exec('CREATE TABLE states (stateid INTEGER PRIMARY KEY, text TEXT)');
+    $this->pdo->exec(
+      "INSERT INTO states (stateid, text) VALUES (1, 'one'), (2, 'two'), (3, 'three'), (4, 'four')",
+    );
 
     // S-08: audit_log für den Audit-Test von changeResumeStatus.
     $this->pdo->exec(
@@ -233,7 +236,7 @@ class ResumeServiceTest extends TestCase
   ): void {
     $this->pdo->exec("
       INSERT INTO users (userid, loginid, name) VALUES (2, 20, 'First'), (3, 20, 'Second');
-      INSERT INTO states (stateid, text) VALUES (1, 'Applied'), (2, 'Interview'), (3, 'Offer');
+      INSERT OR REPLACE INTO states (stateid, text) VALUES (1, 'Applied'), (2, 'Interview'), (3, 'Offer');
       INSERT INTO companies (companyId, name, city, street, houseNumber, postalCode, isrecruter, ref) VALUES
         (10, 'Company', 'Berlin', 'Main', '10a', '10115', 0, 20),
         (11, 'Recruiter', 'Bonn', 'Side', '22', '53111', 1, 20);
@@ -441,8 +444,11 @@ class ResumeServiceTest extends TestCase
 
     $response = $this->service->changeResumeStatus($request, $this->makeResponse());
 
-    $this->assertSame(400, $response->getStatusCode());
-    $this->assertSame('backend.error.validation.missingData', (string) $response->getBody());
+    $this->assertSame(401, $response->getStatusCode());
+    $this->assertSame(
+      ['success' => false, 'error' => 'backend.error.auth.unauthorized'],
+      $this->jsonBody($response),
+    );
   }
 
   public function testChangeResumeStatusRequiresStateAndDate(): void
@@ -452,7 +458,10 @@ class ResumeServiceTest extends TestCase
     $response = $this->service->changeResumeStatus($request, $this->makeResponse());
 
     $this->assertSame(400, $response->getStatusCode());
-    $this->assertSame('backend.error.validation.missingData', (string) $response->getBody());
+    $this->assertSame(
+      ['success' => false, 'error' => 'backend.error.validation.missingData'],
+      $this->jsonBody($response),
+    );
   }
 
   public function testChangeResumeStatusReturns401ForUnknownUser(): void
@@ -466,6 +475,7 @@ class ResumeServiceTest extends TestCase
         'resumeId' => 1,
         'stateId' => 2,
         'date' => '2026-02-03',
+        'expectedStateId' => 0,
       ],
       [],
       $token,
@@ -474,7 +484,10 @@ class ResumeServiceTest extends TestCase
     $response = $this->service->changeResumeStatus($request, $this->makeResponse());
 
     $this->assertSame(401, $response->getStatusCode());
-    $this->assertSame('backend.error.auth.unauthorized', (string) $response->getBody());
+    $this->assertSame(
+      ['success' => false, 'error' => 'backend.error.auth.unauthorized'],
+      $this->jsonBody($response),
+    );
   }
 
   public function testChangeResumeStatusReturns404WhenResumeMissing(): void
@@ -483,15 +496,19 @@ class ResumeServiceTest extends TestCase
       'resumeId' => 999,
       'stateId' => 2,
       'date' => '2026-02-03',
+      'expectedStateId' => 0,
     ]);
 
     $response = $this->service->changeResumeStatus($request, $this->makeResponse());
 
     $this->assertSame(404, $response->getStatusCode());
-    $this->assertSame('backend.error.notFound.applicationNotFound', (string) $response->getBody());
+    $this->assertSame(
+      ['success' => false, 'error' => 'backend.error.notFound.applicationNotFound'],
+      $this->jsonBody($response),
+    );
   }
 
-  public function testChangeResumeStatusReturns403ForForeignResume(): void
+  public function testChangeResumeStatusReturns404ForForeignResume(): void
   {
     // ref = 2 gehört zu einem anderen Nutzer (Test-User hat userid 1)
     $this->insertResume(10, 2, 1);
@@ -500,48 +517,61 @@ class ResumeServiceTest extends TestCase
       'resumeId' => 10,
       'stateId' => 2,
       'date' => '2026-02-03',
+      'expectedStateId' => 1,
     ]);
 
     $response = $this->service->changeResumeStatus($request, $this->makeResponse());
 
-    $this->assertSame(403, $response->getStatusCode());
-    $this->assertSame('backend.error.auth.noPermission', (string) $response->getBody());
+    $this->assertSame(404, $response->getStatusCode());
+    $this->assertSame(
+      ['success' => false, 'error' => 'backend.error.notFound.applicationNotFound'],
+      $this->jsonBody($response),
+    );
   }
 
   public function testChangeResumeStatusReturns400WhenStateAlreadySet(): void
   {
     $this->insertResume(11, 1, 2);
+    $this->pdo->exec("INSERT INTO history (resumeid, stateid, date) VALUES (11, 2, '2026-01-01')");
 
     $request = $this->makeAuthRequest('POST', '/changeResumeStatus', [
       'resumeId' => 11,
       'stateId' => 2,
       'date' => '2026-02-03',
+      'expectedStateId' => 2,
     ]);
 
     $response = $this->service->changeResumeStatus($request, $this->makeResponse());
 
     $this->assertSame(400, $response->getStatusCode());
-    $this->assertSame('backend.error.conflict.statusAlreadySet', (string) $response->getBody());
+    $this->assertSame(
+      ['success' => false, 'error' => 'backend.error.conflict.statusAlreadySet'],
+      $this->jsonBody($response),
+    );
 
     // Kein History-Eintrag bei unverändertem Status
     $history = (int) $this->pdo->query('SELECT COUNT(*) FROM history')->fetchColumn();
-    $this->assertSame(0, $history);
+    $this->assertSame(1, $history);
   }
 
   public function testChangeResumeStatusUpdatesResumeAndWritesHistory(): void
   {
-    $this->insertResume(12, 1, 1);
+    $this->insertResume(12, 1, 0);
 
     $request = $this->makeAuthRequest('POST', '/changeResumeStatus', [
       'resumeId' => 12,
       'stateId' => 3,
       'date' => '2026-03-04',
+      'expectedStateId' => 0,
     ]);
 
     $response = $this->service->changeResumeStatus($request, $this->makeResponse());
 
     $this->assertSame(200, $response->getStatusCode());
-    $this->assertSame('backend.success.status.changed', (string) $response->getBody());
+    $this->assertSame(
+      ['success' => true, 'message' => 'backend.success.status.changed'],
+      $this->jsonBody($response),
+    );
 
     $stateId = $this->pdo->query('SELECT stateId FROM resumes WHERE resumeId = 12')->fetchColumn();
     $this->assertSame(3, (int) $stateId);
@@ -555,12 +585,13 @@ class ResumeServiceTest extends TestCase
 
   public function testChangeResumeStatusWritesAuditLogRow(): void
   {
-    $this->insertResume(13, 1, 1);
+    $this->insertResume(13, 1, 0);
 
     $request = $this->makeAuthRequest('POST', '/changeResumeStatus', [
       'resumeId' => 13,
       'stateId' => 4,
       'date' => '2026-03-05',
+      'expectedStateId' => 0,
     ]);
     $response = $this->service->changeResumeStatus($request, $this->makeResponse());
 
@@ -573,7 +604,7 @@ class ResumeServiceTest extends TestCase
 
     $meta = json_decode((string) $rows[0]['meta'], true);
     $this->assertSame(13, $meta['resumeId']);
-    $this->assertSame(1, $meta['from']);
+    $this->assertSame(0, $meta['from']);
     $this->assertSame(4, $meta['to']);
 
     // Kein PII (kein Name/E-Mail des Bewerbers) im Meta.

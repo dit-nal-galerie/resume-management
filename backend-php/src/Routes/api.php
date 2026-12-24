@@ -71,7 +71,9 @@ return function (App $app) {
   $app->post('/addHistory', [HistoryController::class, 'addHistory']);
   $app->post('/history', [HistoryController::class, 'addHistory']); // Alias
   $app->get('/getHistoryByResumeId', [HistoryController::class, 'getHistoryByResume']);
+  $app->post('/getHistoryByResumeId', [HistoryController::class, 'getHistoryByResume']);
   $app->get('/history/{resumeId}', [HistoryController::class, 'getHistoryByResume']); // Alias
+  $app->get('/resume/{resumeId}/history', [HistoryController::class, 'getHistoryByResume']);
 
   //
   // 6. Password Reset
