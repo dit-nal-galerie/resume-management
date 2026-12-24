@@ -4,30 +4,56 @@ import { apiPath, DEV_ORIGIN, gotoPage } from './support';
 const user = { loginname: 'demo', name: 'Demo', email: 'demo@example.com' };
 const unauthorized = { status: 401, json: { error: 'backend.error.auth.unauthorized' } };
 
-test('expired session redirects each protected entry to login without a loop', async ({ page }) => {
-  await page.route(apiPath('/me'), (route) => route.fulfill(unauthorized));
-  // Even an inconsistent successful login probe must not redirect back.
-  await page.route(apiPath('/meanrede'), (route) =>
-    route.fulfill({ json: { name: 'Demo', anredeText: '' } })
-  );
-  await page.route(apiPath('/me/consent'), (route) => route.fulfill(unauthorized));
-
-  for (const viewport of [
-    { width: 320, height: 667 },
-    { width: 375, height: 667 },
-    { width: 768, height: 1024 },
-    { width: 1024, height: 768 },
+for (const viewport of [
+  { width: 320, height: 667 },
+  { width: 375, height: 667 },
+  { width: 768, height: 1024 },
+  { width: 1024, height: 768 },
+]) {
+  for (const path of [
+    '/profile',
+    '/PROFILE',
+    '/resumes',
+    '/resumes/',
+    '/resume/123',
+    '/changeaccess',
   ]) {
-    await page.setViewportSize(viewport);
-    for (const path of [
-      '/profile',
-      '/PROFILE',
-      '/resumes',
-      '/resumes/',
-      '/resume/123',
-      '/changeaccess',
-    ]) {
-      await gotoPage(page, path);
+    test(`expired session: ${path} redirects once at ${viewport.width}px`, async ({ page }) => {
+      let profileRequests = 0;
+
+      await page.route(apiPath('/me'), (route) => {
+        profileRequests += 1;
+
+        return route.fulfill(unauthorized);
+      });
+      // Even an inconsistent successful login probe must not redirect back.
+      await page.route(apiPath('/meanrede'), (route) =>
+        route.fulfill({ json: { name: 'Demo', anredeText: '' } })
+      );
+      // Only the profile check should cause this redirect, not a competing 401.
+      await page.route(apiPath('/me/consent'), (route) =>
+        route.fulfill({ json: { success: true, consent: null } })
+      );
+      await page.setViewportSize(viewport);
+      const navigations: string[] = [];
+
+      page.on('framenavigated', (frame) => {
+        if (frame !== page.mainFrame()) return;
+        const pathname = new URL(frame.url()).pathname;
+
+        // StrictMode can issue the same replacement twice; only transitions matter.
+        if (navigations[navigations.length - 1] !== pathname) navigations.push(pathname);
+      });
+      // The SPA can replace the URL before the document's load event.
+      // Assertions below still require the application and login screen to render.
+      const profileResponse = page.waitForResponse(
+        (response) => apiPath('/me')(new URL(response.url())) && response.status() === 401
+      );
+      const response = await gotoPage(page, path, 'commit');
+
+      expect(response?.ok()).toBe(true);
+      expect((await profileResponse).status()).toBe(401);
+      expect(profileRequests).toBeGreaterThan(0);
       await expect(page).toHaveURL(/\/login$/);
       await expect(page.getByLabel(/benutzername|loginname/i)).toBeVisible();
       await expect(page.getByRole('alert')).toContainText('Ihre Sitzung ist abgelaufen');
@@ -36,9 +62,10 @@ test('expired session redirects each protected entry to login without a loop', a
       expect(await page.evaluate(() => document.scrollingElement!.scrollWidth <= innerWidth)).toBe(
         true
       );
-    }
+      expect(navigations).toEqual([path, '/login']);
+    });
   }
-});
+}
 
 test('a rejected protected action redirects, and a fresh login works', async ({ page }) => {
   let expired = false;
