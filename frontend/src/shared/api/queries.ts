@@ -192,8 +192,13 @@ export async function getResumeById(params: { resumeId: number; refId: number })
   }
 }
 
-export async function updateOrCreateResume(payload: Resume): Promise<Resume> {
-  return apiRequest<Resume>('/updateOrCreateResume', {
+export type ResumeUpsertPayload = Resume & { expectedStateId?: number };
+export type ResumeUpsertResponse = ApiResponse & { resumeId: number; stateId: number };
+
+export async function updateOrCreateResume(
+  payload: ResumeUpsertPayload
+): Promise<ResumeUpsertResponse> {
+  return apiRequest<ResumeUpsertResponse>('/updateOrCreateResume', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -233,9 +238,10 @@ export async function getHistoryByResumeId(params: {
 export async function changeResumeStatus(payload: {
   resumeId: number;
   stateId: number;
+  expectedStateId: number;
   date: string;
-}): Promise<ApiResponse> {
-  return apiRequest<ApiResponse>('/changeResumeStatus', {
+}): Promise<ApiResponse & { stateId: number }> {
+  return apiRequest<ApiResponse & { stateId: number }>('/changeResumeStatus', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),

@@ -41,6 +41,9 @@ test.describe('Resume anlegen & editieren', () => {
     await page.route(apiPath('/meanrede'), (r) =>
       r.fulfill({ json: { name: 'Demo', anredeText: '' } })
     );
+    await page.route(apiPath('/me/consent'), (r) =>
+      r.fulfill({ json: { success: true, consent: null } })
+    );
     await page.route(apiPath('/getStates'), (r) =>
       r.fulfill({
         status: 200,
@@ -121,6 +124,613 @@ test.describe('Resume anlegen & editieren', () => {
     await page.getByRole('button', { name: /^Speichern$/i }).click();
     await expect(page).toHaveURL(/\/resumes/);
   });
+
+  test('Profilkonflikt blockiert Speichern und verweist auf Support', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.route(apiPath('/updateOrCreateResume'), (route) =>
+      route.fulfill({
+        status: 409,
+        json: { success: false, error: 'backend.error.conflict.ambiguousProfile' },
+      })
+    );
+    await gotoPage(page, '/resume/0');
+    await page.getByLabel(/^Position$/i).fill('Frontend');
+    await page.getByRole('button', { name: /^Speichern$/i }).click();
+    await expect(page.getByText(/Diese Aktion ist.*gesperrt.*Support/)).toBeVisible();
+    await expect(page).toHaveURL(/\/resume\/0/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true
+    );
+  });
+
+  test('Historie: Wiederholen wartet auf laufende Statusänderung', async ({ page }) => {
+    const resume = {
+      resumeId: 123,
+      position: 'Frontend',
+      stateId: 1,
+      stateText: 'Eingetragen',
+      created: '',
+    };
+    let historyReads = 0;
+    let allowHistory = false;
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    await page.route(apiPath('/getResumesWithUsers'), (route) => route.fulfill({ json: [resume] }));
+    await page.route(apiPath('/resume/123/history'), (route) => {
+      historyReads += 1;
+
+      return allowHistory
+        ? route.fulfill({ json: [{ status: 'Gesendet', date: '2026-01-02' }] })
+        : route.fulfill({ status: 500, json: { error: 'api.error.server' } });
+    });
+    await page.route(apiPath('/getHistoryByResumeId'), (route) => route.fulfill({ status: 404 }));
+    await page.route(apiPath('/changeResumeStatus'), async (route) => {
+      await pending;
+      await route.fulfill({
+        status: 400,
+        json: { error: 'backend.error.validation.invalidState' },
+      });
+    });
+    await gotoPage(page, '/resumes');
+    await page.getByRole('button', { name: 'Historie', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Frontend' });
+    const retry = dialog.getByRole('button', { name: /erneut versuchen/i });
+
+    await expect(retry).toBeEnabled();
+    const readsBeforeMutation = historyReads;
+
+    await dialog.getByRole('combobox').selectOption('2');
+    await dialog.getByRole('button', { name: 'Bewerbung bearbeiten' }).click();
+    await expect(retry).toBeDisabled();
+    expect(historyReads).toBe(readsBeforeMutation);
+    const alertEvent = page.waitForEvent('dialog');
+
+    release();
+    const alert = await alertEvent;
+
+    await alert.accept();
+    await expect(retry).toBeEnabled();
+    allowHistory = true;
+    await retry.click();
+    await expect(dialog.getByRole('cell', { name: 'Gesendet' })).toBeVisible();
+    expect(historyReads).toBe(readsBeforeMutation + 1);
+  });
+
+  for (const mode of ['edit', 'status', 'history'] as const) {
+    test(`${mode}: doppelte Aktionen senden nur eine Anfrage`, async ({ page }) => {
+      const resume = {
+        resumeId: 123,
+        ref: 0,
+        position: 'Frontend',
+        stateId: 1,
+        stateText: 'Eingetragen',
+        link: '',
+        comment: '',
+        created: '',
+        company: null,
+        recrutingCompany: null,
+        contactCompany: null,
+        contactRecrutingCompany: null,
+      };
+      let requests = 0;
+      let release!: () => void;
+      const delay = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+
+      await page.route(apiPath('/getResumesWithUsers'), (route) =>
+        route.fulfill({ json: [resume] })
+      );
+      await page.route(apiPath('/resume/123'), (route) => route.fulfill({ json: resume }));
+      await page.route(apiPath('/resume/123/history'), (route) => route.fulfill({ json: [] }));
+      await page.route(
+        apiPath(mode === 'edit' ? '/updateOrCreateResume' : '/changeResumeStatus'),
+        async (route) => {
+          requests += 1;
+          await delay;
+          await route.fulfill({
+            status: 400,
+            json: { success: false, error: 'backend.error.validation.invalidState' },
+          });
+        }
+      );
+      await gotoPage(page, mode === 'edit' ? '/resume/123' : '/resumes');
+      if (mode !== 'edit') {
+        await page
+          .getByRole('button', {
+            name: mode === 'status' ? 'Status ändern' : 'Historie',
+            exact: true,
+          })
+          .click();
+      }
+      const surface =
+        mode === 'edit' ? page.locator('main') : page.getByRole('dialog', { name: 'Frontend' });
+
+      await surface.locator('#status').selectOption('2');
+      const save = surface.getByRole('button', {
+        name:
+          mode === 'edit'
+            ? 'Speichern'
+            : mode === 'status'
+              ? 'Status ändern'
+              : 'Bewerbung bearbeiten',
+        exact: true,
+      });
+
+      await save.evaluate((button: HTMLButtonElement) => {
+        button.click();
+        button.click();
+      });
+      const pending = surface.getByRole('button', { name: 'Speichern…' });
+
+      await expect(pending).toBeDisabled();
+      await expect(pending).toHaveAttribute('aria-busy', 'true');
+      await expect(surface.locator('#status')).toBeDisabled();
+      if (mode === 'edit') {
+        await expect(surface.getByLabel(/^Position$/i)).toBeDisabled();
+        await expect(surface.getByLabel(/^Kommentar$/i)).toBeDisabled();
+      } else {
+        await expect(surface.getByRole('textbox')).toBeDisabled();
+      }
+      await expect.poll(() => requests).toBe(1);
+      if (mode === 'edit') {
+        release();
+        await expect(surface.getByRole('alert')).toBeVisible();
+      } else {
+        const alertEvent = page.waitForEvent('dialog');
+
+        release();
+        const alert = await alertEvent;
+
+        await alert.accept();
+      }
+      expect(requests).toBe(1);
+    });
+  }
+
+  for (const mode of ['status', 'history'] as const) {
+    test(`${mode}: после конфликта нужен явный reload или свежий список`, async ({ page }) => {
+      const resume = {
+        resumeId: 123,
+        position: 'Frontend',
+        stateId: 1,
+        stateText: 'Eingetragen',
+        created: '',
+      };
+      const requests: Array<{ expectedStateId: number; stateId: number }> = [];
+      let actualState = 2;
+      let conflictTriggered = false;
+
+      await page.route(apiPath('/getResumesWithUsers'), (route) => {
+        return route.fulfill({
+          json: [{ ...resume, stateId: conflictTriggered ? actualState : 1 }],
+        });
+      });
+      await page.route(apiPath('/resume/123/history'), (route) => route.fulfill({ json: [] }));
+      await page.route(apiPath('/changeResumeStatus'), (route) => {
+        const payload = route.request().postDataJSON() as {
+          expectedStateId: number;
+          stateId: number;
+        };
+
+        requests.push(payload);
+        if (payload.expectedStateId !== actualState) {
+          conflictTriggered = true;
+
+          return route.fulfill({
+            status: 409,
+            json: { success: false, error: 'backend.error.conflict.statusChanged' },
+          });
+        }
+        actualState = payload.stateId;
+
+        return route.fulfill({ json: { success: true, stateId: actualState } });
+      });
+      await gotoPage(page, '/resumes');
+      await page
+        .getByRole('button', {
+          name: mode === 'status' ? 'Status ändern' : 'Historie',
+          exact: true,
+        })
+        .click();
+      const dialog = page.getByRole('dialog', { name: 'Frontend' });
+
+      await dialog.getByRole('combobox').selectOption('2');
+      const submit = dialog.getByRole('button', {
+        name: mode === 'status' ? 'Status ändern' : 'Bewerbung bearbeiten',
+        exact: true,
+      });
+
+      await submit.click();
+      await expect(dialog.getByRole('alert')).toContainText(/Status.*geändert.*aktualisieren/);
+      await expect(submit).toBeDisabled();
+      await expect(dialog.getByRole('combobox')).toHaveValue('2');
+      const confirmEvent = page.waitForEvent('dialog');
+      const reload = dialog.getByRole('button', { name: 'Aktuelle Bewerbung neu laden' }).click();
+      const confirm = await confirmEvent;
+
+      expect(confirm.message()).toMatch(/nicht gespeicherten Eingaben verloren/);
+      await confirm.dismiss();
+      await reload;
+      expect(requests).toHaveLength(1);
+      await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+      await page
+        .getByRole('button', {
+          name: mode === 'status' ? 'Status ändern' : 'Historie',
+          exact: true,
+        })
+        .click();
+      await expect(dialog.getByRole('combobox')).toHaveValue('2');
+      await dialog.getByRole('combobox').selectOption('1');
+      await dialog
+        .getByRole('button', {
+          name: mode === 'status' ? 'Status ändern' : 'Bewerbung bearbeiten',
+          exact: true,
+        })
+        .click();
+      await expect.poll(() => requests.length).toBe(2);
+      expect(requests[0]).toMatchObject({ expectedStateId: 1, stateId: 2 });
+      expect(requests[1]).toMatchObject({ expectedStateId: 2, stateId: 1 });
+      expect(actualState).toBe(1);
+    });
+  }
+
+  for (const mode of ['edit', 'status', 'history'] as const) {
+    test(`${mode}: inkonsistenter Verlauf verweist auf Support und erhält Eingaben`, async ({
+      page,
+    }) => {
+      const resume = {
+        resumeId: 123,
+        ref: 0,
+        position: 'Frontend',
+        stateId: 1,
+        stateText: 'Eingetragen',
+        link: '',
+        comment: '',
+        created: '',
+        company: null,
+        recrutingCompany: null,
+        contactCompany: null,
+        contactRecrutingCompany: null,
+      };
+      let requests = 0;
+
+      await page.setViewportSize(
+        mode === 'history' ? { width: 768, height: 1024 } : { width: 375, height: 667 }
+      );
+      await page.route(apiPath('/getResumesWithUsers'), (route) =>
+        route.fulfill({ json: [resume] })
+      );
+      await page.route(apiPath('/resume/123'), (route) => route.fulfill({ json: resume }));
+      await page.route(apiPath('/resume/123/history'), (route) => route.fulfill({ json: [] }));
+      await page.route(
+        apiPath(mode === 'edit' ? '/updateOrCreateResume' : '/changeResumeStatus'),
+        (route) => {
+          requests += 1;
+
+          return route.fulfill({
+            status: 409,
+            json: { success: false, error: 'backend.error.conflict.statusOutOfSync' },
+          });
+        }
+      );
+      await gotoPage(page, mode === 'edit' ? '/resume/123' : '/resumes');
+      if (mode === 'edit') {
+        await page.getByLabel(/^Position$/i).fill('Senior Frontend');
+        await page.locator('#status').selectOption('2');
+        await page.getByRole('button', { name: /^Speichern$/i }).click();
+        await expect(page.getByRole('alert')).toContainText(
+          /Status.*Verlauf.*nicht überein.*Support/i
+        );
+        await expect(page.getByLabel(/^Position$/i)).toHaveValue('Senior Frontend');
+        await expect(page.locator('#status')).toHaveValue('2');
+      } else {
+        await page
+          .getByRole('button', {
+            name: mode === 'status' ? 'Status ändern' : 'Historie',
+            exact: true,
+          })
+          .click();
+        const dialog = page.getByRole('dialog', { name: 'Frontend' });
+
+        await dialog.getByRole('combobox').selectOption('2');
+        const alertEvent = page.waitForEvent('dialog');
+        const submit = dialog
+          .getByRole('button', {
+            name: mode === 'status' ? 'Status ändern' : 'Bewerbung bearbeiten',
+            exact: true,
+          })
+          .click();
+        const alert = await alertEvent;
+
+        expect(alert.message()).toMatch(/Status.*Verlauf.*nicht überein.*Support/i);
+        await alert.accept();
+        await submit;
+        await expect(dialog).toBeVisible();
+        await expect(dialog.getByRole('combobox')).toHaveValue('2');
+      }
+      expect(requests).toBe(1);
+      expect(await page.evaluate(() => document.scrollingElement!.scrollWidth <= innerWidth)).toBe(
+        true
+      );
+    });
+  }
+
+  for (const mode of ['unchanged', 'changed'] as const) {
+    test(`Bearbeitung: ${mode} Status mit Baseline`, async ({ page }) => {
+      const resume = {
+        resumeId: 123,
+        ref: 0,
+        position: 'Frontend',
+        stateId: 1,
+        stateText: 'Eingetragen',
+        link: '',
+        comment: '',
+        created: '',
+        company: null,
+        recrutingCompany: null,
+        contactCompany: null,
+        contactRecrutingCompany: null,
+      };
+      const payloads: Array<Record<string, unknown>> = [];
+
+      await page.setViewportSize(
+        mode === 'unchanged' ? { width: 375, height: 667 } : { width: 768, height: 1024 }
+      );
+      await page.route(apiPath('/resume/123'), (route) => route.fulfill({ json: resume }));
+      await page.route(apiPath('/updateOrCreateResume'), (route) => {
+        payloads.push(route.request().postDataJSON() as Record<string, unknown>);
+
+        return mode === 'changed'
+          ? route.fulfill({
+              status: 409,
+              json: { success: false, error: 'backend.error.conflict.statusChanged' },
+            })
+          : route.fulfill({ json: { success: true, resumeId: 123 } });
+      });
+      await gotoPage(page, '/resume/123');
+      await expect(page.getByLabel(/^Position$/i)).toHaveValue('Frontend');
+      await page.getByLabel(/^Position$/i).fill('Senior Frontend');
+      if (mode === 'changed') {
+        await page.locator('#status').selectOption('2');
+      }
+      await page.getByRole('button', { name: /^Speichern$/i }).click();
+      if (mode === 'changed') {
+        await expect(page.getByRole('alert')).toContainText(/aktualisieren.*Bewerbung.*prüfen/);
+        await expect(page).toHaveURL(/\/resume\/123$/);
+        await expect(page.getByLabel(/^Position$/i)).toHaveValue('Senior Frontend');
+        await expect(page.getByRole('button', { name: /^Speichern$/i })).toBeDisabled();
+        const confirmEvent = page.waitForEvent('dialog');
+        const reload = page.getByRole('button', { name: 'Aktuelle Bewerbung neu laden' }).click();
+        const confirm = await confirmEvent;
+
+        expect(confirm.message()).toMatch(/nicht gespeicherten Eingaben verloren/);
+        await confirm.dismiss();
+        await reload;
+        await expect(page.getByLabel(/^Position$/i)).toHaveValue('Senior Frontend');
+        const reloadConfirm = page.waitForEvent('dialog');
+        const reloadRequest = page
+          .getByRole('button', { name: 'Aktuelle Bewerbung neu laden' })
+          .click();
+        const accepted = await reloadConfirm;
+
+        await accepted.accept();
+        await reloadRequest;
+        await expect(page.getByLabel(/^Position$/i)).toHaveValue('Frontend');
+      } else {
+        await expect(page).toHaveURL(/\/resumes$/);
+      }
+      expect(payloads).toHaveLength(1);
+      expect(payloads[0]).toMatchObject({
+        resumeId: 123,
+        position: 'Senior Frontend',
+        stateId: mode === 'changed' ? 2 : 1,
+        expectedStateId: 1,
+      });
+      expect(await page.evaluate(() => document.scrollingElement!.scrollWidth <= innerWidth)).toBe(
+        true
+      );
+    });
+  }
+
+  for (const mode of ['status', 'history'] as const) {
+    test(`${mode}: Statuswechsel lädt die zuvor geöffnete Bewerbung beim erneuten Öffnen frisch`, async ({
+      page,
+    }) => {
+      let currentState = 1;
+      let detailReads = 0;
+      let historyReads = 0;
+      const resume = () => ({
+        resumeId: 123,
+        ref: 0,
+        position: 'Frontend',
+        stateId: currentState,
+        stateText: currentState === 1 ? 'Eingetragen' : 'Gesendet',
+        link: '',
+        comment: '',
+        created: '',
+        company: null,
+        recrutingCompany: null,
+        contactCompany: null,
+        contactRecrutingCompany: null,
+      });
+
+      await page.route(apiPath('/getResumesWithUsers'), (route) =>
+        route.fulfill({ json: [resume()] })
+      );
+      await page.route(apiPath('/resume/123'), (route) => {
+        detailReads += 1;
+
+        return route.fulfill({ json: resume() });
+      });
+      await page.route(apiPath('/resume/123/history'), (route) => {
+        historyReads += 1;
+
+        return route.fulfill({
+          json: currentState === 1 ? [] : [{ status: 'Gesendet', date: '2026-01-02' }],
+        });
+      });
+      await page.route(apiPath('/changeResumeStatus'), (route) => {
+        currentState = 2;
+
+        return route.fulfill({
+          json: { success: true, message: 'backend.success.status.changed', stateId: 2 },
+        });
+      });
+      await gotoPage(page, '/resumes');
+      await page.getByRole('button', { name: 'Anschauen/Ändern' }).click();
+      await expect(page.locator('#status')).toHaveValue('1');
+      await page.getByRole('button', { name: 'Zurück zur Liste' }).click();
+      await page
+        .getByRole('button', {
+          name: mode === 'status' ? 'Status ändern' : 'Historie',
+          exact: true,
+        })
+        .click();
+      const dialog = page.getByRole('dialog', { name: 'Frontend' });
+
+      await dialog.getByRole('combobox').selectOption('2');
+      await dialog
+        .getByRole('button', { name: mode === 'status' ? 'Status ändern' : 'Bewerbung bearbeiten' })
+        .click();
+      if (mode === 'history') {
+        await expect(dialog.getByRole('status')).toContainText('Gesendet');
+        await expect(dialog.getByRole('cell', { name: 'Gesendet' })).toBeVisible();
+        expect(historyReads).toBeGreaterThanOrEqual(2);
+        await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+      }
+      await expect(dialog).toBeHidden();
+      await expect(page.getByText('Status: Gesendet')).toBeVisible();
+      await page.getByRole('button', { name: 'Anschauen/Ändern' }).click();
+      await expect(page.locator('#status')).toHaveValue('2');
+      expect(detailReads).toBeGreaterThanOrEqual(2);
+    });
+  }
+
+  test('Statuswechsel im Formular lädt die Bewerbung nach dem Speichern frisch', async ({
+    page,
+  }) => {
+    let currentState = 1;
+    let detailReads = 0;
+    const resume = () => ({
+      resumeId: 123,
+      ref: 0,
+      position: 'Frontend',
+      stateId: currentState,
+      stateText: currentState === 1 ? 'Eingetragen' : 'Gesendet',
+      link: '',
+      comment: '',
+      created: '',
+      company: null,
+      recrutingCompany: null,
+      contactCompany: null,
+      contactRecrutingCompany: null,
+    });
+
+    await page.route(apiPath('/getResumesWithUsers'), (route) =>
+      route.fulfill({ json: [resume()] })
+    );
+    await page.route(apiPath('/resume/123'), (route) => {
+      detailReads += 1;
+
+      return route.fulfill({ json: resume() });
+    });
+    await page.route(apiPath('/updateOrCreateResume'), (route) => {
+      const payload = route.request().postDataJSON() as {
+        stateId: number;
+        expectedStateId: number;
+      };
+
+      expect(payload).toMatchObject({ stateId: 2, expectedStateId: 1 });
+      currentState = payload.stateId;
+
+      return route.fulfill({ json: { success: true, resumeId: 123 } });
+    });
+    await gotoPage(page, '/resumes');
+    await page.getByRole('button', { name: 'Anschauen/Ändern' }).click();
+    await page.locator('#status').selectOption('2');
+    await page.getByRole('button', { name: /^Speichern$/i }).click();
+    await expect(page).toHaveURL(/\/resumes$/);
+    await expect(page.getByText('Status: Gesendet')).toBeVisible();
+    await page.getByRole('button', { name: 'Anschauen/Ändern' }).click();
+    await expect(page.locator('#status')).toHaveValue('2');
+    expect(detailReads).toBeGreaterThanOrEqual(2);
+  });
+
+  for (const mode of ['status', 'history'] as const) {
+    test(`${mode}: Konflikt bleibt sichtbar, JSON-Erfolg schließt den Dialog`, async ({ page }) => {
+      await page.setViewportSize(
+        mode === 'status' ? { width: 375, height: 667 } : { width: 768, height: 1024 }
+      );
+      const resume = {
+        resumeId: 123,
+        position: 'Frontend',
+        stateId: 1,
+        stateText: 'Eingetragen',
+        created: '',
+      };
+      let calls = 0;
+
+      await page.route(apiPath('/getResumesWithUsers'), (route) =>
+        route.fulfill({ json: [resume] })
+      );
+      await page.route(apiPath('/resume/123/history'), (route) => route.fulfill({ json: [] }));
+      await page.route(apiPath('/changeResumeStatus'), (route) => {
+        calls += 1;
+
+        return calls === 1
+          ? route.fulfill({
+              status: 409,
+              json: { success: false, error: 'backend.error.conflict.statusChanged' },
+            })
+          : route.fulfill({
+              json: { success: true, message: 'backend.success.status.changed', stateId: 2 },
+            });
+      });
+      await gotoPage(page, '/resumes');
+      await page
+        .getByRole('button', {
+          name: mode === 'status' ? 'Status ändern' : 'Historie',
+          exact: true,
+        })
+        .click();
+      const dialog = page.getByRole('dialog', { name: 'Frontend' });
+
+      await dialog.getByRole('combobox').selectOption('2');
+      const save = dialog.getByRole('button', {
+        name: mode === 'status' ? 'Status ändern' : 'Bewerbung bearbeiten',
+        exact: true,
+      });
+
+      await save.click();
+      await expect(dialog.getByRole('alert')).toContainText(
+        /Status.*geändert.*aktualisieren.*Bewerbung.*prüfen/
+      );
+      await expect(dialog).toBeVisible();
+      expect(await page.evaluate(() => document.scrollingElement!.scrollWidth <= innerWidth)).toBe(
+        true
+      );
+      expect(calls).toBe(1);
+      await gotoPage(page, '/resumes');
+      await page
+        .getByRole('button', {
+          name: mode === 'status' ? 'Status ändern' : 'Historie',
+          exact: true,
+        })
+        .click();
+      await dialog.getByRole('combobox').selectOption('2');
+      await save.click();
+      if (mode === 'history') {
+        await expect(dialog.getByRole('status')).toContainText('Gesendet');
+      } else {
+        await expect(dialog).toBeHidden();
+      }
+      expect(calls).toBe(2);
+    });
+  }
 
   test('Bewerbung ansehen, Historie öffnen und zurückkehren per Tastatur', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });

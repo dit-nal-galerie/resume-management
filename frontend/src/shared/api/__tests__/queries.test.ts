@@ -323,12 +323,13 @@ describe('Resumes', () => {
     await expect(api.getResumesWithUsers()).rejects.toThrow('api.error.resume_fetch_failed');
   });
 
-  it('updateOrCreateResume speichert und liefert das Resume', async () => {
+  it('updateOrCreateResume speichert und liefert den aktuellen Status', async () => {
     const resume = { resumeId: 1, position: 'Dev' };
+    const response = { success: true, resumeId: 1, stateId: 2 };
 
-    fetchMock.mockResolvedValueOnce(json(resume));
+    fetchMock.mockResolvedValueOnce(json(response));
 
-    await expect(api.updateOrCreateResume(resume as never)).resolves.toEqual(resume);
+    await expect(api.updateOrCreateResume(resume as never)).resolves.toEqual(response);
   });
 
   it('updateOrCreateResume wirft bei HTTP-Fehler', async () => {
@@ -337,6 +338,16 @@ describe('Resumes', () => {
     await expect(api.updateOrCreateResume({} as never)).rejects.toThrow(
       'api.error.resume_save_failed'
     );
+  });
+
+  it('updateOrCreateResume erhält den Profilkonflikt bei HTTP 409', async () => {
+    const error = 'backend.error.conflict.ambiguousProfile';
+
+    fetchMock.mockResolvedValueOnce(json({ success: false, error }, { ok: false, status: 409 }));
+    await expect(api.updateOrCreateResume({} as never)).rejects.toMatchObject({
+      status: 409,
+      messageKey: error,
+    });
   });
 });
 
@@ -441,18 +452,37 @@ describe('getHistoryByResumeId (Fallback-Kette)', () => {
 
 describe('Status, Kontakte, Firmen', () => {
   it('changeResumeStatus liefert die ApiResponse', async () => {
-    fetchMock.mockResolvedValueOnce(json({ success: true }));
+    const response = { success: true, message: 'backend.success.status.changed', stateId: 2 };
+
+    fetchMock.mockResolvedValueOnce(json(response));
 
     await expect(
-      api.changeResumeStatus({ resumeId: 1, stateId: 2, date: '2026-12-07' })
-    ).resolves.toEqual({ success: true });
+      api.changeResumeStatus({ resumeId: 1, stateId: 2, expectedStateId: 1, date: '2026-12-07' })
+    ).resolves.toEqual(response);
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API}/changeResumeStatus`,
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ resumeId: 1, stateId: 2, expectedStateId: 1, date: '2026-12-07' }),
+      })
+    );
   });
+
+  it.each(['backend.error.conflict.ambiguousProfile', 'backend.error.conflict.statusChanged'])(
+    'changeResumeStatus erhält den 409-Fehlerschlüssel %s',
+    async (error) => {
+      fetchMock.mockResolvedValueOnce(json({ success: false, error }, { ok: false, status: 409 }));
+      await expect(
+        api.changeResumeStatus({ resumeId: 1, stateId: 2, expectedStateId: 1, date: '2026-12-07' })
+      ).rejects.toMatchObject({ status: 409, messageKey: error });
+    }
+  );
 
   it('changeResumeStatus wirft bei HTTP-Fehler', async () => {
     fetchMock.mockResolvedValueOnce(raw('', false, 400));
 
     await expect(
-      api.changeResumeStatus({ resumeId: 1, stateId: 2, date: '2026-12-07' })
+      api.changeResumeStatus({ resumeId: 1, stateId: 2, expectedStateId: 1, date: '2026-12-07' })
     ).rejects.toThrow('api.error.status_change_failed');
   });
 

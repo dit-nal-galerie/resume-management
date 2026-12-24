@@ -185,7 +185,7 @@ class ResumeServiceTest extends TestCase
   }
 
   /** @dataProvider listPaths */
-  public function testListIncludesEveryProfileOfLoginWithoutLeakingForeignData(string $path): void
+  public function testListRejectsAmbiguousProfilesWithoutLeakingData(string $path): void
   {
     $this->pdo->exec("
       INSERT INTO users (userid, loginid, name) VALUES
@@ -203,39 +203,19 @@ class ResumeServiceTest extends TestCase
     $response = $this->app->handle(
       $this->makeRequest('GET', $path, [], [], $this->makeToken(['loginid' => 20])),
     );
-    $this->assertSame(200, $response->getStatusCode());
-    $rows = array_column($this->jsonBody($response), null, 'resumeId');
-    $this->assertCount(2, $rows);
-    $this->assertSame(2, $rows[10]['ref']);
-    $this->assertSame(3, $rows[11]['ref']);
-    $this->assertArrayNotHasKey(12, $rows);
-    $this->assertSame('Shared company', $rows[10]['company']['name']);
-    $this->assertNull($rows[10]['recrutingCompany']);
-    $this->assertSame('Shared contact', $rows[10]['contactCompany']['name']);
-    $this->assertNull($rows[10]['contactRecrutingCompany']);
-    $this->assertNull($rows[11]['company']);
-    $this->assertSame('Shared company', $rows[11]['recrutingCompany']['name']);
-    $this->assertNull($rows[11]['contactCompany']);
-    $this->assertSame('Shared contact', $rows[11]['contactRecrutingCompany']['name']);
-
-    $response = $this->app->handle(
-      $this->makeRequest('GET', $path, [], [], $this->makeToken(['loginid' => 30])),
+    $this->assertSame(409, $response->getStatusCode());
+    $this->assertSame(
+      ['success' => false, 'error' => 'backend.error.conflict.ambiguousProfile'],
+      $this->jsonBody($response),
     );
-    $this->assertSame(200, $response->getStatusCode());
-    $this->assertSame([12], array_column($this->jsonBody($response), 'resumeId'));
-    $response = $this->app->handle(
-      $this->makeRequest('GET', $path, [], [], $this->makeToken(['loginid' => 40])),
-    );
-    $this->assertSame(200, $response->getStatusCode());
-    $this->assertSame([], $this->jsonBody($response));
   }
 
   /** @dataProvider listPaths */
-  public function testListPreservesCompleteResponseAndLatestHistoryAcrossProfiles(
+  public function testListPreservesCompleteResponseAndLatestHistoryForSingleProfile(
     string $path,
   ): void {
     $this->pdo->exec("
-      INSERT INTO users (userid, loginid, name) VALUES (2, 20, 'First'), (3, 20, 'Second');
+      INSERT INTO users (userid, loginid, name) VALUES (2, 20, 'First');
       INSERT OR REPLACE INTO states (stateid, text) VALUES (1, 'Applied'), (2, 'Interview'), (3, 'Offer');
       INSERT INTO companies (companyId, name, city, street, houseNumber, postalCode, isrecruter, ref) VALUES
         (10, 'Company', 'Berlin', 'Main', '10a', '10115', 0, 20),
@@ -245,8 +225,8 @@ class ResumeServiceTest extends TestCase
         (31, 2, 'Prof', 'Sam', 'B', 'Jones', 'sam@example.test', '789', '012', 11, 20);
       INSERT INTO resumes (resumeId, ref, position, stateId, link, comment, created, companyId, parentCompanyId, contactCompanyId, contactParentCompanyId) VALUES
         (100, 2, 'Developer', 3, 'https://example.test/one', 'First comment', '2026-01-01', 10, 11, 30, 31),
-        (101, 3, 'Designer', 1, 'https://example.test/two', 'Second comment', '2026-02-01', 11, 10, 31, 30),
-        (102, 3, 'No history', 3, NULL, NULL, '2026-03-01', NULL, NULL, NULL, NULL);
+        (101, 2, 'Designer', 1, 'https://example.test/two', 'Second comment', '2026-02-01', 11, 10, 31, 30),
+        (102, 2, 'No history', 3, NULL, NULL, '2026-03-01', NULL, NULL, NULL, NULL);
       INSERT INTO history (historyid, resumeid, stateid, date) VALUES
         (1, 100, 1, '2026-12-01'), (2, 101, 2, '2026-12-02'),
         (3, 100, 2, '2026-01-01'), (4, 101, 3, '2026-01-02');
@@ -310,7 +290,7 @@ class ResumeServiceTest extends TestCase
       ],
       101 => [
         'resumeId' => 101,
-        'ref' => 3,
+        'ref' => 2,
         'position' => 'Designer',
         'stateId' => 3,
         'stateText' => 'Offer',
@@ -324,7 +304,7 @@ class ResumeServiceTest extends TestCase
       ],
       102 => [
         'resumeId' => 102,
-        'ref' => 3,
+        'ref' => 2,
         'position' => 'No history',
         'stateId' => 0,
         'stateText' => null,
@@ -399,7 +379,8 @@ class ResumeServiceTest extends TestCase
     $request = $this->makeAuthRequest('POST', '/updateOrCreateResume', [
       'resumeId' => 7,
       'position' => 'New Position',
-      'stateId' => 20,
+      'stateId' => 2,
+      'expectedStateId' => 0,
     ]);
     $response = $this->service->updateOrCreateResume($request, $this->makeResponse());
 
@@ -412,7 +393,7 @@ class ResumeServiceTest extends TestCase
       ->query('SELECT position, stateId FROM resumes WHERE resumeId = 7')
       ->fetch(PDO::FETCH_ASSOC);
     $this->assertSame('New Position', $resume['position']);
-    $this->assertSame(20, (int) $resume['stateId']);
+    $this->assertSame(2, (int) $resume['stateId']);
   }
 
   /* ----------------------------------------------------------------------
@@ -569,7 +550,7 @@ class ResumeServiceTest extends TestCase
 
     $this->assertSame(200, $response->getStatusCode());
     $this->assertSame(
-      ['success' => true, 'message' => 'backend.success.status.changed'],
+      ['success' => true, 'message' => 'backend.success.status.changed', 'stateId' => 3],
       $this->jsonBody($response),
     );
 

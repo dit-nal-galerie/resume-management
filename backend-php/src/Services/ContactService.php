@@ -2,7 +2,6 @@
 namespace App\Services;
 
 use PDO;
-use PDOException;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Message\ResponseInterface as Response;
 
@@ -13,15 +12,12 @@ class ContactService
     $this->db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
   }
 
-  // Optional: falls du wie im ResumeService userid/loginid brauchst
-  private function resolveUserIds(int $id): ?array
+  private function resolveLoginId(int $loginid): ?int
   {
-    $st = $this->db->prepare(
-      'SELECT userid, loginid FROM users WHERE userid=:id OR loginid=:id LIMIT 1',
-    );
-    $st->execute(['id' => $id]);
-    $row = $st->fetch(PDO::FETCH_ASSOC);
-    return $row ? ['userid' => (int) $row['userid'], 'loginid' => (int) $row['loginid']] : null;
+    $st = $this->db->prepare('SELECT loginid FROM users WHERE loginid=:loginid LIMIT 1');
+    $st->execute(['loginid' => $loginid]);
+    $value = $st->fetchColumn();
+    return $value === false ? null : (int) $value;
   }
 
   /**
@@ -38,14 +34,13 @@ class ContactService
         ->write(json_encode(['success' => false, 'error' => 'backend.error.auth.unauthorized']));
       return $response->withStatus(401)->withHeader('Content-Type', 'application/json');
     }
-    $ids = $this->resolveUserIds((int) $loginid);
-    if (!$ids) {
+    $loginid = $this->resolveLoginId((int) $loginid);
+    if ($loginid === null) {
       $response
         ->getBody()
         ->write(json_encode(['success' => false, 'error' => 'backend.error.auth.unauthorized']));
       return $response->withStatus(401)->withHeader('Content-Type', 'application/json');
     }
-    $loginid = $ids['loginid']; // contacts.ref = loginid
 
     $params = $request->getQueryParams();
     $companyId = isset($params['companyId']) ? (int) $params['companyId'] : null;
@@ -96,14 +91,13 @@ class ContactService
         ->write(json_encode(['success' => false, 'error' => 'backend.error.auth.unauthorized']));
       return $response->withStatus(401)->withHeader('Content-Type', 'application/json');
     }
-    $ids = $this->resolveUserIds((int) $loginid);
-    if (!$ids) {
+    $ref = $this->resolveLoginId((int) $loginid);
+    if ($ref === null) {
       $response
         ->getBody()
         ->write(json_encode(['success' => false, 'error' => 'backend.error.auth.unauthorized']));
       return $response->withStatus(401)->withHeader('Content-Type', 'application/json');
     }
-    $ref = $ids['loginid']; // contacts.ref = loginid
 
     $data = (array) $request->getParsedBody();
     $contactid = isset($data['contactid']) ? (int) $data['contactid'] : 0;
@@ -119,6 +113,19 @@ class ContactService
           json_encode(['success' => false, 'error' => 'backend.error.validation.missingFields']),
         );
       return $response->withStatus(400)->withHeader('Content-Type', 'application/json');
+    }
+
+    $companyCheck = $this->db->prepare(
+      'SELECT 1 FROM companies WHERE companyId=:company AND ref=:owner',
+    );
+    $companyCheck->execute(['company' => $company, 'owner' => $ref]);
+    if (!$companyCheck->fetchColumn()) {
+      $response
+        ->getBody()
+        ->write(
+          json_encode(['success' => false, 'error' => 'backend.error.notFound.companyNotFound']),
+        );
+      return $response->withStatus(404)->withHeader('Content-Type', 'application/json');
     }
 
     $fields = [
@@ -140,10 +147,28 @@ class ContactService
             SET vorname=:vorname, name=:name, email=:email, anrede=:anrede,
                 title=:title, zusatzname=:zusatzname, phone=:phone, mobile=:mobile,
                 company=:company, ref=:ref
-          WHERE contactid=:contactid',
+          WHERE contactid=:contactid AND ref=:owner',
       );
       $fields['contactid'] = $contactid;
+      $fields['owner'] = $ref;
       $st->execute($fields);
+
+      // MySQL reports zero affected rows for an unchanged, but valid, update.
+      if ($st->rowCount() === 0) {
+        $check = $this->db->prepare(
+          'SELECT 1 FROM contacts WHERE contactid=:contactid AND ref=:owner',
+        );
+        $check->execute(['contactid' => $contactid, 'owner' => $ref]);
+        if (!$check->fetchColumn()) {
+          $response->getBody()->write(
+            json_encode([
+              'success' => false,
+              'error' => 'backend.error.notFound.contactNotFound',
+            ]),
+          );
+          return $response->withStatus(404)->withHeader('Content-Type', 'application/json');
+        }
+      }
 
       $response->getBody()->write(
         json_encode([

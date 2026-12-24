@@ -86,6 +86,22 @@ describe('apiRequest – Fehlermodell', () => {
     expect(err.messageKey).toBe('backend.error.validation.missingFields');
   });
 
+  it.each([
+    [409, 'backend.error.conflict.ambiguousProfile'],
+    [409, 'backend.error.conflict.statusChanged'],
+    [409, 'backend.error.conflict.statusOutOfSync'],
+    [500, 'backend.error.database'],
+    [400, 'backend.error.conflict.statusAlreadySet'],
+  ])('preserves HTTP %i and error key %s', async (status, key) => {
+    fetchMock().mockResolvedValue(
+      responseLike(status, JSON.stringify({ success: false, error: key }))
+    );
+
+    await expect(
+      apiRequest('/changeResumeStatus', { fallbackKey: 'api.error.status_change_failed' })
+    ).rejects.toMatchObject({ status, messageKey: key, message: key });
+  });
+
   it('Ohne Body-Key greift fallbackKey', async () => {
     fetchMock().mockResolvedValue(responseLike(500, 'boom'));
 

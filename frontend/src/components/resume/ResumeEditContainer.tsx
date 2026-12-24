@@ -11,17 +11,13 @@ import { CompanyFormModal, CompanySelectModal } from '../company';
 import { ModalSectionCompany, ModalSectionContact, ModalType } from './ResumeEditModals.types';
 import { HistoryModal } from './modals/HistoryModal';
 
-import {
-  getCompanies,
-  getContacts,
-  updateOrCreateResume,
-} from '../../shared/api/queries';
-import { useResumeById } from '../../features/resumes/hooks';
+import { getCompanies, getContacts } from '../../shared/api/queries';
+import { useResumeById, useUpsertResume } from '../../features/resumes/hooks';
 import { useStates } from '../../features/dictionaries/hooks';
 import { Company, Resume, Contact } from '../../../../interfaces';
 import { PageLoader } from '../ui/Loader';
 import ApiErrorAlert from '../ui/ApiErrorAlert';
-import { ApiError } from '../../shared/api/apiRequest';
+import { useSubmitGuard } from './useSubmitGuard';
 
 type RouteParams = { resumeId?: string };
 type StatusItem = { stateid: number; text: string };
@@ -40,6 +36,8 @@ export default function ResumeEditContainer({ initial }: { initial: Resume | nul
 
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { mutateAsync: updateOrCreateResume } = useUpsertResume();
+  const { pending, begin, finish } = useSubmitGuard();
   const { resumeId } = useParams<RouteParams>();
 
   // Routen-ID robust parsen
@@ -52,8 +50,13 @@ export default function ResumeEditContainer({ initial }: { initial: Resume | nul
 
   // Hauptdaten
   const [resumeData, setResumeData] = React.useState<Resume | null>(initial);
+  const [statusBaseline, setStatusBaseline] = React.useState<{
+    resumeId: number;
+    stateId: number;
+  } | null>(initial ? { resumeId: initial.resumeId, stateId: initial.stateId } : null);
   const [statusList, setStatusList] = React.useState<StatusItem[]>([]);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [staleStatus, setStaleStatus] = React.useState(false);
   // const [storedUser, setStoredUser] = React.useState<User | null>(null);
 
   // Modals
@@ -98,16 +101,26 @@ export default function ResumeEditContainer({ initial }: { initial: Resume | nul
   const {
     data: fetchedResume,
     isLoading: isLoadingResume,
+    isFetching: isFetchingResume,
     error: resumeError,
+    refetch: refetchResume,
   } = useResumeById(parsedId, 0, parsedId > 0);
 
   // Form-State setzen
   React.useEffect(() => {
     if (parsedId > 0) {
-      if (fetchedResume) {
+      if (
+        fetchedResume &&
+        !isFetchingResume &&
+        !resumeError &&
+        fetchedResume.resumeId === parsedId &&
+        statusBaseline?.resumeId !== parsedId
+      ) {
         setResumeData(fetchedResume);
+        setStatusBaseline({ resumeId: fetchedResume.resumeId, stateId: fetchedResume.stateId });
       }
     } else {
+      setStatusBaseline(null);
       // Neu anlegen
       setResumeData({
         resumeId: 0,
@@ -124,7 +137,14 @@ export default function ResumeEditContainer({ initial }: { initial: Resume | nul
         contactRecrutingCompany: null,
       });
     }
-  }, [parsedId, fetchedResume]);
+  }, [parsedId, fetchedResume, isFetchingResume, resumeError, statusBaseline?.resumeId]);
+
+  React.useEffect(() => {
+    if (parsedId > 0 && !fetchedResume && !isLoadingResume && resumeError) {
+      console.error('Resume laden fehlgeschlagen:', resumeError.message);
+      setErrorMessage(t(resumeError.message));
+    }
+  }, [parsedId, fetchedResume, isLoadingResume, resumeError, t]);
 
   // ===== Company Handlers =====
 
@@ -262,13 +282,24 @@ export default function ResumeEditContainer({ initial }: { initial: Resume | nul
   const handleSave = () => {
     (async () => {
       if (!resumeData) return;
+      if (staleStatus) return;
       if (!resumeData.position) {
         setErrorMessage(t('resumeEdit.requiredFields'));
 
         return;
       }
+      if (resumeData.resumeId > 0 && statusBaseline?.resumeId !== resumeData.resumeId) {
+        setErrorMessage(t('resumeEdit.saveError'));
+
+        return;
+      }
+      if (!begin()) return;
       try {
-        await updateOrCreateResume(resumeData);
+        await updateOrCreateResume(
+          resumeData.resumeId > 0 && statusBaseline
+            ? { ...resumeData, expectedStateId: statusBaseline.stateId }
+            : resumeData
+        );
         alert(
           resumeData.resumeId === 0
             ? t('resumeEdit.saveSuccessNew')
@@ -277,7 +308,24 @@ export default function ResumeEditContainer({ initial }: { initial: Resume | nul
         void navigate('/resumes');
       } catch (e) {
         console.error('updateOrCreateResume failed', e);
-        setErrorMessage(t('resumeEdit.saveError'));
+        if (e instanceof Error && e.message === 'backend.error.conflict.statusChanged') {
+          setStaleStatus(true);
+          setErrorMessage(null);
+
+          return;
+        }
+        if (
+          e instanceof Error &&
+          (e.message === 'backend.error.conflict.ambiguousProfile' ||
+            e.message === 'backend.error.conflict.statusChanged' ||
+            e.message === 'backend.error.conflict.statusOutOfSync')
+        ) {
+          setErrorMessage(t(e.message));
+        } else {
+          setErrorMessage(t('resumeEdit.saveError'));
+        }
+      } finally {
+        finish();
       }
     })().catch(console.error);
   };
@@ -337,17 +385,15 @@ export default function ResumeEditContainer({ initial }: { initial: Resume | nul
   }, [modalSectionContact, resumeData]);
 
   // Guards
-  if (parsedId > 0 && resumeError) {
-    const messageKey =
-      resumeError instanceof ApiError && resumeError.status === 401
-        ? 'login.sessionExpired'
-        : resumeError instanceof ApiError
-          ? resumeError.messageKey
-          : 'api.error.server';
-
-    return <ApiErrorAlert messageKey={messageKey} />;
+  if (
+    parsedId > 0 &&
+    (isLoadingResume || (isFetchingResume && statusBaseline?.resumeId !== parsedId))
+  )
+    return <PageLoader />;
+  if (parsedId > 0 && resumeError && statusBaseline?.resumeId !== parsedId) {
+    return <ApiErrorAlert messageKey={resumeError.message} onRetry={() => void refetchResume()} />;
   }
-  if (parsedId > 0 && isLoadingResume) return <PageLoader />;
+  if (parsedId > 0 && statusBaseline?.resumeId !== parsedId) return <PageLoader />;
   if (!resumeData) return <PageLoader />;
 
   return (
@@ -356,6 +402,8 @@ export default function ResumeEditContainer({ initial }: { initial: Resume | nul
         resume={resumeData}
         statusList={statusList}
         errorMessage={errorMessage}
+        staleStatus={staleStatus}
+        pending={pending}
         setResume={setResumeData}
         onOpenEditCompany={handleOpenEditCompany}
         onOpenSelectCompany={handleOpenSelectCompany}

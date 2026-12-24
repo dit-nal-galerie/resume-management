@@ -20,7 +20,15 @@ class ResumeService
    * Helpers
    * -------------------------------------------------------------------- */
 
-  /** Liefert ['userid'=>..., 'loginid'=>...] für gegebene userid ODER loginid */
+  /** A new resume needs exactly one profile; JWT identities are always login IDs. */
+  private function profileIds(int $loginid): array
+  {
+    $st = $this->db->prepare('SELECT userid FROM users WHERE loginid=:loginid');
+    $st->execute(['loginid' => $loginid]);
+    return array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
+  }
+
+  /** Legacy list resolver; the list read is handled separately in SCRUM-102. */
   private function resolveUserIds(int $id): ?array
   {
     $st = $this->db->prepare(
@@ -29,6 +37,16 @@ class ResumeService
     $st->execute(['id' => $id]);
     $row = $st->fetch(PDO::FETCH_ASSOC);
     return $row ? ['userid' => (int) $row['userid'], 'loginid' => (int) $row['loginid']] : null;
+  }
+
+  private function requireOwnedRecord(string $table, string $key, int $id, int $loginid): void
+  {
+    // Both identifiers are internal constants, never supplied by a request.
+    $st = $this->db->prepare("SELECT 1 FROM $table WHERE $key=:id AND ref=:loginid");
+    $st->execute(['id' => $id, 'loginid' => $loginid]);
+    if (!$st->fetchColumn()) {
+      throw new \DomainException('backend.error.auth.noPermission');
+    }
   }
 
   /** INSERT/UPDATE companies (companies.ref = loginid). Rückgabe companyId|null */
@@ -48,13 +66,22 @@ class ResumeService
     $isrecruter = isset($company['isRecruter']) ? (int) (bool) $company['isRecruter'] : 0;
 
     if ($companyId > 0) {
+      $this->requireOwnedRecord('companies', 'companyId', $companyId, $loginid);
       $sql = "UPDATE companies
                     SET name=:name, city=:city, street=:street, houseNumber=:houseNumber,
                         postalCode=:postalCode, isrecruter=:isrecruter
-                    WHERE companyId=:companyId";
+                    WHERE companyId=:companyId AND ref=:ref";
       $st = $this->db->prepare($sql);
       $st->execute(
-        compact('name', 'city', 'street', 'houseNumber', 'postalCode', 'isrecruter', 'companyId'),
+        compact(
+          'name',
+          'city',
+          'street',
+          'houseNumber',
+          'postalCode',
+          'isrecruter',
+          'companyId',
+        ) + ['ref' => $loginid],
       );
       return $companyId;
     }
@@ -104,11 +131,12 @@ class ResumeService
     $mobile = $contact['mobile'] ?? null;
 
     if ($contactid > 0) {
+      $this->requireOwnedRecord('contacts', 'contactid', $contactid, $loginid);
       $sql = "UPDATE contacts
                     SET anrede=:anrede, title=:title, vorname=:vorname, zusatzname=:zusatzname,
                         name=:name, email=:email, phone=:phone, mobile=:mobile,
                         company=:company, ref=:ref
-                    WHERE contactid=:contactid";
+                    WHERE contactid=:contactid AND ref=:owner";
       $st = $this->db->prepare($sql);
       $st->execute([
         'anrede' => $anrede,
@@ -122,6 +150,7 @@ class ResumeService
         'company' => $companyId,
         'ref' => $loginid,
         'contactid' => $contactid,
+        'owner' => $loginid,
       ]);
       return $contactid;
     }
@@ -156,6 +185,102 @@ class ResumeService
     $st->execute(['rid' => $resumeId, 'sid' => $stateId, 'dt' => $date]);
   }
 
+  private function statusError(Response $response, int $status, string $key): Response
+  {
+    $response->getBody()->write(json_encode(['success' => false, 'error' => $key]));
+    return $response->withStatus($status)->withHeader('Content-Type', 'application/json');
+  }
+
+  private function databaseError(Response $response): Response
+  {
+    // Never log driver messages, SQL, bound values or request data.
+    error_log('ResumeService: database operation failed');
+    return $this->statusError($response, 500, 'backend.error.database');
+  }
+
+  private function rollbackSafely(): void
+  {
+    try {
+      if ($this->db->inTransaction()) {
+        $this->db->rollBack();
+      }
+    } catch (\Throwable $e) {
+      error_log('ResumeService: transaction rollback failed');
+    }
+  }
+
+  private function validNestedRecords(array $data): bool
+  {
+    foreach (['company', 'recrutingCompany', 'contactCompany', 'contactRecrutingCompany'] as $key) {
+      if (!array_key_exists($key, $data) || $data[$key] === null) {
+        continue;
+      }
+      if (!is_array($data[$key])) {
+        return false;
+      }
+      foreach ($data[$key] as $value) {
+        if ($value !== null && !is_scalar($value)) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  private function isStatusId(mixed $value): bool
+  {
+    return (is_int($value) && $value >= 0) ||
+      (is_string($value) &&
+        ctype_digit($value) &&
+        filter_var($value, FILTER_VALIDATE_INT) !== false);
+  }
+
+  private function stateExists(int $stateId): bool
+  {
+    $st = $this->db->prepare('SELECT 1 FROM states WHERE stateid=:stateid');
+    $st->bindValue(':stateid', $stateId, PDO::PARAM_INT);
+    $st->execute();
+    return (bool) $st->fetchColumn();
+  }
+
+  /**
+   * Reads derive status from the latest history ID, or zero if there is none.
+   * Lock the application before checking both representations in a write transaction.
+   */
+  private function lockConsistentStatus(int $resumeId, int $loginid): int
+  {
+    $lock = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+    $st = $this->db->prepare(
+      'SELECT r.stateId FROM resumes r JOIN users u ON u.userid=r.ref WHERE r.resumeId=:id AND u.loginid=:loginid' .
+        $lock,
+    );
+    $st->execute(['id' => $resumeId, 'loginid' => $loginid]);
+    $row = $st->fetch(PDO::FETCH_NUM);
+    if ($row === false) {
+      throw new \DomainException('backend.error.auth.noPermission');
+    }
+
+    $history = $this->db->prepare(
+      'SELECT stateid FROM history WHERE resumeid=:id ORDER BY historyid DESC LIMIT 1' . $lock,
+    );
+    $history->execute(['id' => $resumeId]);
+    $latest = $history->fetch(PDO::FETCH_NUM);
+    $current = (int) ($row[0] ?? 0);
+    if ($current !== (int) ($latest[0] ?? 0)) {
+      throw new \UnexpectedValueException('backend.error.conflict.statusOutOfSync');
+    }
+    return $current;
+  }
+
+  private function statusConflict(Response $response, \UnexpectedValueException $e): Response
+  {
+    $key =
+      $e->getMessage() === 'backend.error.conflict.statusOutOfSync'
+        ? 'backend.error.conflict.statusOutOfSync'
+        : 'backend.error.conflict.statusChanged';
+    return $this->statusError($response, 409, $key);
+  }
+
   /* ----------------------------------------------------------------------
    * Queries
    * -------------------------------------------------------------------- */
@@ -170,20 +295,22 @@ class ResumeService
         ->write(json_encode(['success' => false, 'error' => 'backend.error.auth.unauthorized']));
       return $response->withStatus(401)->withHeader('Content-Type', 'application/json');
     }
-    $st = $this->db->prepare('SELECT 1 FROM users WHERE loginid = :loginid LIMIT 1');
-    $st->execute(['loginid' => $loginid]);
-    if ($st->fetchColumn() === false) {
+    $profileIds = $this->profileIds((int) $loginid);
+    if (!$profileIds) {
       $response
         ->getBody()
         ->write(json_encode(['success' => false, 'error' => 'backend.error.auth.unauthorized']));
       return $response->withStatus(401)->withHeader('Content-Type', 'application/json');
+    }
+    if (count($profileIds) !== 1) {
+      return $this->statusError($response, 409, 'backend.error.conflict.ambiguousProfile');
     }
     $sql = <<<'SQL'
     SELECT
         r.resumeId,
         r.ref,
         r.position,
-        hs.stateId,
+        COALESCE(hs.stateId, 0) AS stateId,
         s.text      AS stateText,
         r.link,
         r.comment,
@@ -228,7 +355,7 @@ class ResumeService
         cp.mobile                 AS contactParentCompanyMobile
 
     FROM resumes r
-    INNER JOIN users owner ON owner.userid = r.ref
+    INNER JOIN users owner ON owner.userid = r.ref AND owner.loginid = :loginid
     LEFT JOIN (
         SELECT h1.resumeId, h1.stateId
         FROM history h1
@@ -238,16 +365,16 @@ class ResumeService
             GROUP BY resumeId
         ) h2 ON h1.resumeId = h2.resumeId AND h1.historyid = h2.maxHistoryId
     ) hs ON r.resumeId = hs.resumeId
-    LEFT JOIN states    s  ON hs.stateId = s.stateid
-    LEFT JOIN companies c1 ON r.companyId              = c1.companyId AND c1.ref = owner.loginid
-    LEFT JOIN companies c2 ON r.parentCompanyId        = c2.companyId AND c2.ref = owner.loginid
-    LEFT JOIN contacts  cc ON r.contactCompanyId       = cc.contactid AND cc.ref = owner.loginid
-    LEFT JOIN contacts  cp ON r.contactParentCompanyId = cp.contactid AND cp.ref = owner.loginid
+    LEFT JOIN states    s  ON COALESCE(hs.stateId, 0) = s.stateid
+    LEFT JOIN companies c1 ON r.companyId             = c1.companyId AND c1.ref = :loginid
+    LEFT JOIN companies c2 ON r.parentCompanyId       = c2.companyId AND c2.ref = :loginid
+    LEFT JOIN contacts  cc ON r.contactCompanyId      = cc.contactid AND cc.ref = :loginid
+    LEFT JOIN contacts  cp ON r.contactParentCompanyId= cp.contactid AND cp.ref = :loginid
     WHERE owner.loginid = :loginid
     SQL;
 
     $st = $this->db->prepare($sql);
-    $st->execute(['loginid' => $loginid]);
+    $st->execute(['loginid' => (int) $loginid]);
     $rows = $st->fetchAll(PDO::FETCH_ASSOC);
 
     $map = [];
@@ -326,12 +453,17 @@ class ResumeService
   /** Ein einzelnes Resume */
   public function getResumeById(int $resumeId, int $loginid): ?array
   {
+    $profileIds = $this->profileIds($loginid);
+    if (count($profileIds) !== 1) {
+      return null;
+    }
+
     $sql = <<<'SQL'
     SELECT
         r.resumeId,
         r.ref,
         r.position,
-        hs.stateId,
+        COALESCE(hs.stateId, 0) AS stateId,
         s.text      AS stateText,
         r.link,
         r.comment,
@@ -374,7 +506,6 @@ class ResumeService
         cp.mobile                 AS contactParentCompanyMobile
 
     FROM resumes r
-    INNER JOIN users owner ON owner.userid = r.ref AND owner.loginid = :loginid
     LEFT JOIN (
         SELECT h1.resumeId, h1.stateId
         FROM history h1
@@ -384,17 +515,17 @@ class ResumeService
             GROUP BY resumeId
         ) h2 ON h1.resumeId = h2.resumeId AND h1.historyid = h2.maxHistoryId
     ) hs ON r.resumeId = hs.resumeId
-    LEFT JOIN states    s  ON hs.stateId = s.stateid
-    LEFT JOIN companies c1 ON r.companyId = c1.companyId AND c1.ref = owner.loginid
-    LEFT JOIN companies c2 ON r.parentCompanyId = c2.companyId AND c2.ref = owner.loginid
-    LEFT JOIN contacts cc ON r.contactCompanyId = cc.contactid AND cc.ref = owner.loginid
-    LEFT JOIN contacts cp ON r.contactParentCompanyId = cp.contactid AND cp.ref = owner.loginid
-    WHERE r.resumeId = :resumeId
+    LEFT JOIN states    s  ON COALESCE(hs.stateId, 0) = s.stateid
+    LEFT JOIN companies c1 ON r.companyId = c1.companyId AND c1.ref = :loginid
+    LEFT JOIN companies c2 ON r.parentCompanyId = c2.companyId AND c2.ref = :loginid
+    LEFT JOIN contacts  cc ON r.contactCompanyId = cc.contactid AND cc.ref = :loginid
+    LEFT JOIN contacts  cp ON r.contactParentCompanyId = cp.contactid AND cp.ref = :loginid
+    WHERE r.resumeId = :resumeId AND r.ref = :userid
     LIMIT 1
     SQL;
 
     $st = $this->db->prepare($sql);
-    $st->execute(['resumeId' => $resumeId, 'loginid' => $loginid]);
+    $st->execute(['resumeId' => $resumeId, 'userid' => $profileIds[0], 'loginid' => $loginid]);
     $row = $st->fetch(PDO::FETCH_ASSOC);
     if (!$row) {
       return null;
@@ -484,6 +615,16 @@ class ResumeService
    */
   public function updateOrCreateResume(Request $request, Response $response): Response
   {
+    try {
+      return $this->saveResume($request, $response);
+    } catch (\Throwable $e) {
+      $this->rollbackSafely();
+      return $this->databaseError($response);
+    }
+  }
+
+  private function saveResume(Request $request, Response $response): Response
+  {
     $loginid = AuthService::getUserIdFromToken($request);
     if ($loginid === null) {
       $response->getBody()->write(
@@ -494,8 +635,8 @@ class ResumeService
       );
       return $response->withStatus(401)->withHeader('Content-Type', 'application/json');
     }
-    $ids = $this->resolveUserIds((int) $loginid);
-    if (!$ids) {
+    $profiles = $this->profileIds((int) $loginid);
+    if (!$profiles) {
       $response->getBody()->write(
         json_encode([
           'success' => false,
@@ -504,10 +645,26 @@ class ResumeService
       );
       return $response->withStatus(401)->withHeader('Content-Type', 'application/json');
     }
-    $userid = $ids['userid']; // resumes.ref
-    $loginid = $ids['loginid']; // companies.ref / contacts.ref
-
+    if (count($profiles) !== 1) {
+      $response
+        ->getBody()
+        ->write(
+          json_encode(['success' => false, 'error' => 'backend.error.conflict.ambiguousProfile']),
+        );
+      return $response->withStatus(409)->withHeader('Content-Type', 'application/json');
+    }
     $data = (array) $request->getParsedBody();
+    if (!$this->validNestedRecords($data)) {
+      return $this->statusError($response, 400, 'backend.error.validation.missingData');
+    }
+    if (array_key_exists('stateId', $data)) {
+      if (!$this->isStatusId($data['stateId'])) {
+        return $this->statusError($response, 400, 'backend.error.validation.missingData');
+      }
+      if (!$this->stateExists((int) $data['stateId'])) {
+        return $this->statusError($response, 400, 'backend.error.validation.invalidState');
+      }
+    }
 
     $company = $data['company'] ?? null;
     $recrutingCompany = $data['recrutingCompany'] ?? null;
@@ -520,9 +677,47 @@ class ResumeService
     $comment = $data['comment'] ?? null;
 
     $resumeId = isset($data['resumeId']) ? (int) $data['resumeId'] : 0;
+    $isNew = $resumeId <= 0;
+    $hasBaseline = !$isNew && array_key_exists('expectedStateId', $data);
+    $expectedState = null;
+    if ($hasBaseline) {
+      $rawExpected = $data['expectedStateId'];
+      if (
+        !$this->isStatusId($rawExpected) ||
+        (array_key_exists('stateId', $data) && !$this->isStatusId($data['stateId']))
+      ) {
+        return $this->statusError($response, 400, 'backend.error.validation.missingData');
+      }
+      $expectedState = (int) $rawExpected;
+    }
+    $changeStatus = $hasBaseline && isset($data['stateId']) && $stateId !== $expectedState;
+    // Legacy full-form saves without a baseline may only preserve their
+    // submitted status; guard it against concurrent/stale status changes.
+    $guardStatus = $changeStatus
+      ? $expectedState
+      : (!$hasBaseline && isset($data['stateId'])
+        ? $stateId
+        : null);
+    if ($resumeId > 0) {
+      $owned = $this->db->prepare(
+        'SELECT r.ref FROM resumes r JOIN users u ON u.userid=r.ref WHERE r.resumeId=:id AND u.loginid=:loginid',
+      );
+      $owned->execute(['id' => $resumeId, 'loginid' => $loginid]);
+      $userid = $owned->fetchColumn();
+      if ($userid === false) {
+        return $this->statusError($response, 404, 'backend.error.notFound.applicationNotFound');
+      }
+      $userid = (int) $userid;
+    } else {
+      $userid = $profiles[0];
+    }
 
     $this->db->beginTransaction();
     try {
+      $currentStatus = $stateId;
+      if (!$isNew) {
+        $currentStatus = $this->lockConsistentStatus($resumeId, (int) $loginid);
+      }
       // Firmen + Kontakte aktualisieren / anlegen
       $companyId = $this->upsertCompany($company, $loginid);
       $recrutingCompanyId = $this->upsertCompany($recrutingCompany, $loginid);
@@ -538,18 +733,24 @@ class ResumeService
         // Update
         $sql = "UPDATE resumes
                        SET position=:position,
-                           stateId=:stateId,
                            link=:link,
                            comment=:comment,
                            companyId=:companyId,
                            parentCompanyId=:recrutingCompanyId,
                            contactCompanyId=:contactCompanyId,
-                           contactParentCompanyId=:contactRecrutingId
-                     WHERE resumeId=:resumeId AND ref=:userid";
+                           contactParentCompanyId=:contactRecrutingId";
+        if ($changeStatus) {
+          $sql .= ', stateId=:newState';
+        }
+        $sql .= "
+                     WHERE resumeId=:resumeId AND ref=:userid
+                        AND ref IN (SELECT userid FROM users WHERE loginid=:owner)";
+        if ($guardStatus !== null) {
+          $sql .= ' AND COALESCE(stateId, 0)=:expectedState';
+        }
         $st = $this->db->prepare($sql);
-        $st->execute([
+        $params = [
           'position' => $position,
-          'stateId' => $stateId,
           'link' => $link,
           'comment' => $comment,
           'companyId' => $companyId,
@@ -558,7 +759,32 @@ class ResumeService
           'contactRecrutingId' => $contactRecrutingId,
           'resumeId' => $resumeId,
           'userid' => $userid,
-        ]);
+          'owner' => $loginid,
+        ];
+        foreach ($params as $key => $value) {
+          $st->bindValue(':' . $key, $value);
+        }
+        if ($guardStatus !== null) {
+          $st->bindValue(':expectedState', $guardStatus, PDO::PARAM_INT);
+        }
+        if ($changeStatus) {
+          $st->bindValue(':newState', $stateId, PDO::PARAM_INT);
+        }
+        $st->execute();
+        if ($st->rowCount() === 0) {
+          $check = $this->db->prepare(
+            'SELECT r.stateId FROM resumes r JOIN users u ON u.userid=r.ref WHERE r.resumeId=:id AND u.loginid=:loginid' .
+              ($this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : ''),
+          );
+          $check->execute(['id' => $resumeId, 'loginid' => $loginid]);
+          $current = $check->fetch(PDO::FETCH_NUM);
+          if ($current === false) {
+            throw new \DomainException('backend.error.auth.noPermission');
+          }
+          if ($changeStatus || ($guardStatus !== null && (int) $current[0] !== $guardStatus)) {
+            throw new \UnexpectedValueException('backend.error.conflict.statusChanged');
+          }
+        }
       } else {
         // Insert
         $sql = "INSERT INTO resumes (ref, position, stateId, link, comment, companyId, parentCompanyId, contactCompanyId, contactParentCompanyId, created)
@@ -580,28 +806,34 @@ class ResumeService
       }
 
       // History nur speichern, wenn stateId gesetzt
-      if ($stateId > 0) {
+      if (($isNew && $stateId > 0) || $changeStatus) {
         $this->insertHistory($resumeId, $stateId, date('Y-m-d H:i:s'));
       }
 
+      $resultStatus = $isNew || $changeStatus ? $stateId : $currentStatus;
       $this->db->commit();
+      if ($changeStatus) {
+        $this->audit->logRequest($request, (int) $loginid, 'status_change', [
+          'resumeId' => $resumeId,
+          'from' => $expectedState,
+          'to' => $stateId,
+        ]);
+      }
 
       $response->getBody()->write(
         json_encode([
           'success' => true,
           'resumeId' => $resumeId,
+          'stateId' => $resultStatus,
         ]),
       );
       return $response->withHeader('Content-Type', 'application/json');
-    } catch (PDOException $e) {
+    } catch (\DomainException $e) {
       $this->db->rollBack();
-      $response->getBody()->write(
-        json_encode([
-          'success' => false,
-          'error' => $e->getMessage(),
-        ]),
-      );
-      return $response->withStatus(500)->withHeader('Content-Type', 'application/json');
+      return $this->statusError($response, 404, 'backend.error.notFound.applicationNotFound');
+    } catch (\UnexpectedValueException $e) {
+      $this->db->rollBack();
+      return $this->statusConflict($response, $e);
     }
   }
 
@@ -611,96 +843,145 @@ class ResumeService
    */
   public function changeResumeStatus(Request $request, Response $response): Response
   {
+    try {
+      return $this->applyResumeStatus($request, $response);
+    } catch (PDOException $e) {
+      if ($this->db->inTransaction()) {
+        $this->db->rollBack();
+      }
+      return $this->databaseError($response);
+    }
+  }
+
+  private function applyResumeStatus(Request $request, Response $response): Response
+  {
+    $data = (array) $request->getParsedBody();
+    $resumeId = isset($data['resumeId']) ? (int) $data['resumeId'] : null;
+    $rawState = $data['stateId'] ?? null;
+    $rawExpected = $data['expectedStateId'] ?? null;
+    $date = $data['date'] ?? null;
+    $parsedDate = is_string($date) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $date) : false;
+    $dateErrors = \DateTimeImmutable::getLastErrors();
+    $validDate =
+      $parsedDate !== false &&
+      $parsedDate->format('Y-m-d') === $date &&
+      ($dateErrors === false ||
+        ($dateErrors['warning_count'] === 0 && $dateErrors['error_count'] === 0));
+
     $loginid = AuthService::getUserIdFromToken($request);
     if ($loginid === null) {
       return $this->statusError($response, 401, 'backend.error.auth.unauthorized');
     }
-    $data = (array) $request->getParsedBody();
-    $resumeId = $data['resumeId'] ?? null;
-    $stateId = $data['stateId'] ?? null;
-    $date = $data['date'] ?? null;
-    $expected = $data['expectedStateId'] ?? null;
-    $parsedDate = is_string($date) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $date) : false;
     if (
-      !is_scalar($resumeId) ||
-      !preg_match('/^[1-9][0-9]*$/D', (string) $resumeId) ||
-      !is_scalar($stateId) ||
-      !preg_match('/^(0|[1-9][0-9]*)$/D', (string) $stateId) ||
-      !is_scalar($expected) ||
-      !preg_match('/^(0|[1-9][0-9]*)$/D', (string) $expected) ||
-      !$parsedDate ||
-      $parsedDate->format('Y-m-d') !== $date
+      !$resumeId ||
+      !$this->isStatusId($rawState) ||
+      !$this->isStatusId($rawExpected) ||
+      !$validDate
     ) {
       return $this->statusError($response, 400, 'backend.error.validation.missingData');
     }
-    $userid = WorkflowOwner::resolve($this->db, (int) $loginid);
-    if ($userid === false) {
-      return $this->statusError($response, 409, 'backend.error.conflict.ambiguousProfile');
+    $stateId = (int) $rawState;
+    $expectedState = (int) $rawExpected;
+    if (!$this->stateExists($stateId)) {
+      return $this->statusError($response, 400, 'backend.error.validation.invalidState');
     }
-    if ($userid === null) {
+
+    $profiles = $this->profileIds((int) $loginid);
+    if (!$profiles) {
       return $this->statusError($response, 401, 'backend.error.auth.unauthorized');
     }
+    if (count($profiles) !== 1) {
+      $response
+        ->getBody()
+        ->write(
+          json_encode(['success' => false, 'error' => 'backend.error.conflict.ambiguousProfile']),
+        );
+      return $response->withStatus(409)->withHeader('Content-Type', 'application/json');
+    }
+    $st = $this->db->prepare(
+      'SELECT r.ref, r.stateid, u.loginid FROM resumes r LEFT JOIN users u ON u.userid=r.ref WHERE r.resumeId = :id',
+    );
+    $st->execute(['id' => $resumeId]);
+    $resume = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$resume) {
+      return $this->statusError($response, 404, 'backend.error.notFound.applicationNotFound');
+    }
+    if ((int) $resume['loginid'] !== (int) $loginid) {
+      return $this->statusError($response, 404, 'backend.error.notFound.applicationNotFound');
+    }
+    // SQLite liefert den Spaltennamen wie deklariert ('stateId'), MySQL wie
+    // im SELECT geschrieben ('stateid') → Zugriff fallunabhängig auf beide.
+    $currentStatus = (int) ($resume['stateid'] ?? ($resume['stateId'] ?? 0));
     try {
       $this->db->beginTransaction();
-      $lock = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
-      $st = $this->db->prepare(
-        'SELECT stateid AS current_state FROM resumes WHERE resumeId = :id AND ref = :ref' . $lock,
-      );
-      $st->execute(['id' => $resumeId, 'ref' => $userid]);
-      $resume = $st->fetch(PDO::FETCH_ASSOC);
-      if (!$resume) {
-        $this->db->rollBack();
-        return $this->statusError($response, 404, 'backend.error.notFound.applicationNotFound');
+      $lockedStatus = $this->lockConsistentStatus($resumeId, (int) $loginid);
+      if ($lockedStatus !== $expectedState || $lockedStatus !== $currentStatus) {
+        throw new \UnexpectedValueException('backend.error.conflict.statusChanged');
       }
-      $state = $this->db->prepare('SELECT stateid FROM states WHERE stateid = :id');
-      $state->execute(['id' => $stateId]);
-      if ($state->fetchColumn() === false) {
-        $this->db->rollBack();
-        return $this->statusError($response, 400, 'backend.error.validation.missingData');
-      }
-      $currentStatus = (int) $resume['current_state'];
-      $latest = $this->db->prepare(
-        'SELECT stateid FROM history WHERE resumeid = :id ORDER BY historyid DESC LIMIT 1' . $lock,
-      );
-      $latest->execute(['id' => $resumeId]);
-      $latestState = $latest->fetchColumn();
-      if (
-        (int) $expected !== $currentStatus ||
-        ($latestState === false ? 0 : (int) $latestState) !== $currentStatus
-      ) {
-        $this->db->rollBack();
-        return $this->statusError($response, 409, 'backend.error.conflict.statusChanged');
-      }
-      if ($currentStatus === (int) $stateId) {
+      if ($lockedStatus === (int) $stateId) {
         $this->db->rollBack();
         return $this->statusError($response, 400, 'backend.error.conflict.statusAlreadySet');
       }
+      // Compare-and-swap prevents concurrent writers from recording stale transitions.
+      // COALESCE preserves the legacy interpretation of a NULL status as zero.
       $upd = $this->db->prepare(
-        'UPDATE resumes SET stateid = :sid WHERE resumeId = :id AND ref = :ref',
+        'UPDATE resumes SET stateid = :sid WHERE resumeId = :id AND ref IN (SELECT userid FROM users WHERE loginid = :loginid) AND COALESCE(stateid, 0) = :previous',
       );
-      $upd->execute(['sid' => $stateId, 'id' => $resumeId, 'ref' => $userid]);
-      $this->insertHistory((int) $resumeId, (int) $stateId, $date);
+      $upd->bindValue(':sid', $stateId, PDO::PARAM_INT);
+      $upd->bindValue(':id', $resumeId, PDO::PARAM_INT);
+      $upd->bindValue(':loginid', $loginid, PDO::PARAM_INT);
+      $upd->bindValue(':previous', $currentStatus, PDO::PARAM_INT);
+      $upd->execute();
+      if ($upd->rowCount() !== 1) {
+        $this->db->rollBack();
+        $response
+          ->getBody()
+          ->write(
+            json_encode(['success' => false, 'error' => 'backend.error.conflict.statusChanged']),
+          );
+        return $response->withStatus(409)->withHeader('Content-Type', 'application/json');
+      }
+
+      $ins = $this->db->prepare(
+        'INSERT INTO history (resumeid, stateid, date) VALUES (:rid,:sid,:dt)',
+      );
+      $ins->execute(['rid' => $resumeId, 'sid' => $stateId, 'dt' => $date]);
       $this->db->commit();
+    } catch (\DomainException $e) {
+      if ($this->db->inTransaction()) {
+        $this->db->rollBack();
+      }
+      return $this->statusError($response, 404, 'backend.error.notFound.applicationNotFound');
+    } catch (\UnexpectedValueException $e) {
+      if ($this->db->inTransaction()) {
+        $this->db->rollBack();
+      }
+      return $this->statusConflict($response, $e);
     } catch (\Throwable $e) {
       if ($this->db->inTransaction()) {
         $this->db->rollBack();
       }
-      return $this->statusError($response, 500, 'backend.error.server.historyAddError');
+      return $this->databaseError($response);
     }
+
+    // S-08: Statuswechsel protokollieren (nur allowlist-Keys, kein PII).
     $this->audit->logRequest($request, (int) $loginid, 'status_change', [
-      'resumeId' => (int) $resumeId,
+      'resumeId' => $resumeId,
       'from' => $currentStatus,
       'to' => (int) $stateId,
     ]);
-    $response
-      ->getBody()
-      ->write(json_encode(['success' => true, 'message' => 'backend.success.status.changed']));
-    return $response->withHeader('Content-Type', 'application/json');
-  }
 
-  private function statusError(Response $response, int $status, string $key): Response
-  {
-    $response->getBody()->write(json_encode(['success' => false, 'error' => $key]));
-    return $response->withStatus($status)->withHeader('Content-Type', 'application/json');
+    if (strtolower(trim($request->getHeaderLine('Accept'))) === 'text/plain') {
+      $response->getBody()->write('backend.success.status.changed');
+      return $response->withHeader('Content-Type', 'text/plain')->withHeader('Vary', 'Accept');
+    }
+    $response->getBody()->write(
+      json_encode([
+        'success' => true,
+        'message' => 'backend.success.status.changed',
+        'stateId' => $stateId,
+      ]),
+    );
+    return $response->withHeader('Content-Type', 'application/json')->withHeader('Vary', 'Accept');
   }
 }

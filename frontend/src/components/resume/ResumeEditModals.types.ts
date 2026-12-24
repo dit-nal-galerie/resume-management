@@ -14,4 +14,5 @@ export interface StatusModalProps {
   resumeTitle: string;
   currentStateId: number;
   onStatusChanged?: () => void;
+  onStaleStatus?: () => void;
 }

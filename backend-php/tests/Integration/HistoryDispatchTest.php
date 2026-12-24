@@ -11,6 +11,7 @@ use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ResponseInterface;
 use Slim\App;
 use Slim\Factory\AppFactory;
+use Slim\Psr7\Factory\ServerRequestFactory;
 
 /** Exercises the registered routes with real services and an isolated database. */
 final class HistoryDispatchTest extends TestCase
@@ -74,6 +75,7 @@ final class HistoryDispatchTest extends TestCase
     $this->app = AppFactory::create(null, $container);
     $registerRoutes = require __DIR__ . '/../../src/Routes/api.php';
     $registerRoutes($this->app);
+    $this->app->addBodyParsingMiddleware();
     $this->app->addRoutingMiddleware();
     $this->app->addErrorMiddleware(false, false, false);
   }
@@ -87,6 +89,21 @@ final class HistoryDispatchTest extends TestCase
   ): ResponseInterface {
     $token = $auth ? $this->makeToken(['loginid' => 101, 'userid' => 11]) : null;
     return $this->app->handle($this->makeRequest($method, $path, $body, $query, $token));
+  }
+
+  private function dispatchEncoded(
+    string $path,
+    string $contentType,
+    string $body,
+  ): ResponseInterface {
+    $request = (new ServerRequestFactory())
+      ->createServerRequest('POST', $path)
+      ->withHeader('Content-Type', $contentType)
+      ->withCookieParams(['token' => $this->makeToken(['loginid' => 101, 'userid' => 11])]);
+    $request->getBody()->write($body);
+    $request->getBody()->rewind();
+
+    return $this->app->handle($request);
   }
 
   private function assertJsonError(
@@ -225,7 +242,7 @@ final class HistoryDispatchTest extends TestCase
       'expectedStateId' => 1,
     ]);
 
-    $this->assertJsonError($response, 400, 'backend.error.validation.missingData');
+    $this->assertJsonError($response, 400, 'backend.error.validation.invalidState');
     self::assertSame(
       1,
       (int) $this->db->query('SELECT stateId FROM resumes WHERE resumeId = 7')->fetchColumn(),
@@ -394,7 +411,7 @@ final class HistoryDispatchTest extends TestCase
   {
     $this->db->exec('DELETE FROM history WHERE resumeid = 7');
     $response = $this->dispatch('POST', $path, $body);
-    $this->assertJsonError($response, 409, 'backend.error.conflict.statusChanged');
+    $this->assertJsonError($response, 409, 'backend.error.conflict.statusOutOfSync');
     self::assertSame(
       1,
       (int) $this->db->query('SELECT stateId FROM resumes WHERE resumeId = 7')->fetchColumn(),
@@ -418,6 +435,37 @@ final class HistoryDispatchTest extends TestCase
     self::assertSame(2, (int) $this->db->query('SELECT COUNT(*) FROM history')->fetchColumn());
   }
 
+  public static function invalidStatusDates(): array
+  {
+    return [['not-a-date'], ['2026-02-30'], ['2026/02/28'], ['2026-2-8']];
+  }
+
+  /** @dataProvider invalidStatusDates */
+  public function testStatusWritesRejectMalformedDatesWithoutMutation(string $date): void
+  {
+    $requests = [
+      [
+        '/changeResumeStatus',
+        ['resumeId' => 7, 'stateId' => 2, 'expectedStateId' => 1, 'date' => $date],
+      ],
+      [
+        '/addHistory',
+        ['resume_id' => 7, 'description' => 2, 'expectedStateId' => 1, 'date' => $date],
+      ],
+      ['/history', ['resume_id' => 7, 'description' => 2, 'expectedStateId' => 1, 'date' => $date]],
+    ];
+
+    foreach ($requests as [$path, $body]) {
+      $response = $this->dispatch('POST', $path, $body);
+      $this->assertJsonError($response, 400, 'backend.error.validation.missingData');
+      self::assertSame(
+        1,
+        (int) $this->db->query('SELECT stateId FROM resumes WHERE resumeId = 7')->fetchColumn(),
+      );
+      self::assertSame(2, (int) $this->db->query('SELECT COUNT(*) FROM history')->fetchColumn());
+    }
+  }
+
   /** @dataProvider writeRoutes */
   public function testLegacyWritesWithoutExpectedStateAreRejectedWithoutMutation(string $path): void
   {
@@ -432,6 +480,26 @@ final class HistoryDispatchTest extends TestCase
       (int) $this->db->query('SELECT stateId FROM resumes WHERE resumeId = 7')->fetchColumn(),
     );
     self::assertSame(2, (int) $this->db->query('SELECT COUNT(*) FROM history')->fetchColumn());
+  }
+
+  /** @dataProvider writeRoutes */
+  public function testLegacyWritesWithoutExpectedStateRejectJsonAndFormBodies(string $path): void
+  {
+    foreach (
+      [
+        ['application/json', '{"resume_id":7,"description":2}'],
+        ['application/x-www-form-urlencoded', 'resume_id=7&description=2'],
+      ]
+      as [$contentType, $body]
+    ) {
+      $response = $this->dispatchEncoded($path, $contentType, $body);
+      $this->assertJsonError($response, 400, 'backend.error.validation.missingData');
+      self::assertSame(
+        1,
+        (int) $this->db->query('SELECT stateId FROM resumes WHERE resumeId = 7')->fetchColumn(),
+      );
+      self::assertSame(2, (int) $this->db->query('SELECT COUNT(*) FROM history')->fetchColumn());
+    }
   }
 
   /** @dataProvider transitionRoutes */
@@ -462,7 +530,7 @@ final class HistoryDispatchTest extends TestCase
       ->query('SELECT * FROM history ORDER BY historyid')
       ->fetchAll(PDO::FETCH_ASSOC);
     $response = $this->dispatch('POST', $path, $body);
-    $this->assertJsonError($response, 409, 'backend.error.conflict.statusChanged');
+    $this->assertJsonError($response, 409, 'backend.error.conflict.statusOutOfSync');
     self::assertSame(
       1,
       (int) $this->db->query('SELECT stateId FROM resumes WHERE resumeId = 7')->fetchColumn(),
@@ -509,6 +577,6 @@ final class HistoryDispatchTest extends TestCase
     );
     self::assertSame(2, (int) $this->db->query('SELECT COUNT(*) FROM history')->fetchColumn());
     self::assertFalse($this->db->inTransaction());
-    $this->assertJsonError($response, 500, 'backend.error.server.historyAddError');
+    $this->assertJsonError($response, 500, 'backend.error.database');
   }
 }
