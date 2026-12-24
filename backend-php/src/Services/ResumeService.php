@@ -170,15 +170,14 @@ class ResumeService
         ->write(json_encode(['success' => false, 'error' => 'backend.error.auth.unauthorized']));
       return $response->withStatus(401)->withHeader('Content-Type', 'application/json');
     }
-    $ids = $this->resolveUserIds((int) $loginid);
-    if (!$ids) {
+    $st = $this->db->prepare('SELECT 1 FROM users WHERE loginid = :loginid LIMIT 1');
+    $st->execute(['loginid' => $loginid]);
+    if ($st->fetchColumn() === false) {
       $response
         ->getBody()
         ->write(json_encode(['success' => false, 'error' => 'backend.error.auth.unauthorized']));
       return $response->withStatus(401)->withHeader('Content-Type', 'application/json');
     }
-    $userid = $ids['userid'];
-
     $sql = <<<'SQL'
     SELECT
         r.resumeId,
@@ -229,6 +228,7 @@ class ResumeService
         cp.mobile                 AS contactParentCompanyMobile
 
     FROM resumes r
+    INNER JOIN users owner ON owner.userid = r.ref
     LEFT JOIN (
         SELECT h1.resumeId, h1.stateId
         FROM history h1
@@ -239,15 +239,15 @@ class ResumeService
         ) h2 ON h1.resumeId = h2.resumeId AND h1.historyid = h2.maxHistoryId
     ) hs ON r.resumeId = hs.resumeId
     LEFT JOIN states    s  ON hs.stateId = s.stateid
-    LEFT JOIN companies c1 ON r.companyId             = c1.companyId
-    LEFT JOIN companies c2 ON r.parentCompanyId       = c2.companyId
-    LEFT JOIN contacts  cc ON r.contactCompanyId      = cc.contactid
-    LEFT JOIN contacts  cp ON r.contactParentCompanyId= cp.contactid
-    WHERE r.ref = :userid
+    LEFT JOIN companies c1 ON r.companyId              = c1.companyId AND c1.ref = owner.loginid
+    LEFT JOIN companies c2 ON r.parentCompanyId        = c2.companyId AND c2.ref = owner.loginid
+    LEFT JOIN contacts  cc ON r.contactCompanyId       = cc.contactid AND cc.ref = owner.loginid
+    LEFT JOIN contacts  cp ON r.contactParentCompanyId = cp.contactid AND cp.ref = owner.loginid
+    WHERE owner.loginid = :loginid
     SQL;
 
     $st = $this->db->prepare($sql);
-    $st->execute(['userid' => $userid]);
+    $st->execute(['loginid' => $loginid]);
     $rows = $st->fetchAll(PDO::FETCH_ASSOC);
 
     $map = [];

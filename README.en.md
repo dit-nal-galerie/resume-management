@@ -14,6 +14,11 @@
 
 A web-based system that helps users keep track of their job applications. Every user can create and manage applications (resumes) and track the status up to the final response (e.g. accepted or rejected).
 
+The application list endpoints `/getResumesWithUsers` and `/resumes` resolve ownership
+using only the login ID in the valid JWT and include applications from all associated
+profiles. Linked companies and contacts belonging to other users are not returned in
+the list.
+
 ## 🚀 Tech Stack
 
 - **Frontend:** React (with TypeScript)

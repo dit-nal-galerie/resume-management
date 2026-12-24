@@ -1,6 +1,10 @@
 <?php
 use PHPUnit\Framework\TestCase;
 use App\Services\ResumeService;
+use App\Controllers\ResumeController;
+use Psr\Container\ContainerInterface;
+use Slim\Factory\AppFactory;
+use Slim\App;
 
 class ResumeServiceTest extends TestCase
 {
@@ -8,6 +12,7 @@ class ResumeServiceTest extends TestCase
 
   private ResumeService $service;
   private PDO $pdo;
+  private App $app;
 
   protected function setUp(): void
   {
@@ -76,6 +81,7 @@ class ResumeServiceTest extends TestCase
         stateid INTEGER
       )',
     );
+    $this->pdo->exec('CREATE TABLE states (stateid INTEGER PRIMARY KEY, text TEXT)');
 
     // S-08: audit_log für den Audit-Test von changeResumeStatus.
     $this->pdo->exec(
@@ -91,6 +97,252 @@ class ResumeServiceTest extends TestCase
     );
 
     $this->service = new ResumeService($this->pdo);
+    $controller = (new ReflectionClass(ResumeController::class))->newInstanceWithoutConstructor();
+    (new ReflectionProperty(ResumeController::class, 'service'))->setValue(
+      $controller,
+      $this->service,
+    );
+    $container = new class ($controller) implements ContainerInterface {
+      public function __construct(private ResumeController $controller) {}
+
+      public function get(string $id): mixed
+      {
+        return $this->controller;
+      }
+
+      public function has(string $id): bool
+      {
+        return $id === ResumeController::class;
+      }
+    };
+    $this->app = AppFactory::createFromContainer($container);
+    $registerRoutes = require __DIR__ . '/../../src/Routes/api.php';
+    $registerRoutes($this->app);
+  }
+
+  public static function listPaths(): array
+  {
+    return [['/getResumesWithUsers'], ['/resumes']];
+  }
+
+  /** @dataProvider listPaths */
+  public function testListRequiresAnExistingAuthenticatedLogin(string $path): void
+  {
+    foreach ([null, 'invalid', $this->makeToken(['loginid' => 999])] as $token) {
+      $response = $this->app->handle($this->makeRequest('GET', $path, [], [], $token));
+      $this->assertSame(401, $response->getStatusCode());
+      $this->assertFalse($this->jsonBody($response)['success']);
+    }
+
+    // A userid matching the token must not impersonate a non-existent loginid.
+    $this->pdo->exec("INSERT INTO users (userid, loginid, name) VALUES (999, 300, 'Other')");
+    $response = $this->app->handle(
+      $this->makeRequest('GET', $path, [], [], $this->makeToken(['loginid' => 999])),
+    );
+    $this->assertSame(401, $response->getStatusCode());
+  }
+
+  /** @dataProvider listPaths */
+  public function testListIsolatesCollidingIdentitiesAndRelatedObjects(string $path): void
+  {
+    $this->pdo->exec("
+      INSERT INTO users (userid, loginid, name) VALUES
+        (2, 20, 'Other'), (20, 30, 'Collision'), (40, 60, 'Earlier collision'),
+        (50, 40, 'Actual owner');
+      INSERT INTO companies (companyId, name, ref) VALUES
+        (1, 'Own company', 20), (2, 'Foreign company', 30);
+      INSERT INTO contacts (contactid, name, company, ref) VALUES
+        (1, 'Own contact', 1, 20), (2, 'Foreign contact', 2, 30);
+      INSERT INTO resumes (resumeId, ref, position, companyId, parentCompanyId, contactCompanyId, contactParentCompanyId)
+      VALUES
+        (10, 2, 'Owned', 1, 1, 1, 1),
+        (11, 2, 'Foreign links', 2, 2, 2, 2),
+        (12, 20, 'Foreign resume', 2, 2, 2, 2),
+        (13, 40, 'Earlier foreign resume', NULL, NULL, NULL, NULL),
+        (14, 50, 'Actual owner resume', NULL, NULL, NULL, NULL);
+    ");
+    $request = $this->makeRequest('GET', $path, [], [], $this->makeToken(['loginid' => 20]));
+    $response = $this->app->handle($request);
+    $this->assertSame(200, $response->getStatusCode());
+    $rows = array_column($this->jsonBody($response), null, 'resumeId');
+    $this->assertCount(2, $rows);
+    $this->assertArrayNotHasKey(12, $rows);
+    $this->assertSame('Own company', $rows[10]['company']['name']);
+    $this->assertSame('Own company', $rows[10]['recrutingCompany']['name']);
+    $this->assertSame('Own contact', $rows[10]['contactCompany']['name']);
+    $this->assertSame('Own contact', $rows[10]['contactRecrutingCompany']['name']);
+    foreach (['company', 'recrutingCompany', 'contactCompany', 'contactRecrutingCompany'] as $key) {
+      $this->assertNull($rows[11][$key]);
+    }
+    $response = $this->app->handle(
+      $this->makeRequest('GET', $path, [], [], $this->makeToken(['loginid' => 40])),
+    );
+    $this->assertSame(200, $response->getStatusCode());
+    $this->assertSame([14], array_column($this->jsonBody($response), 'resumeId'));
+  }
+
+  /** @dataProvider listPaths */
+  public function testListIncludesEveryProfileOfLoginWithoutLeakingForeignData(string $path): void
+  {
+    $this->pdo->exec("
+      INSERT INTO users (userid, loginid, name) VALUES
+        (2, 20, 'First'), (3, 20, 'Second'), (20, 30, 'Collision'), (4, 40, 'Empty');
+      INSERT INTO companies (companyId, name, ref) VALUES
+        (1, 'Shared company', 20), (2, 'Foreign company', 30);
+      INSERT INTO contacts (contactid, name, company, ref) VALUES
+        (1, 'Shared contact', 1, 20), (2, 'Foreign contact', 2, 30);
+      INSERT INTO resumes (resumeId, ref, position, companyId, parentCompanyId, contactCompanyId, contactParentCompanyId)
+      VALUES
+        (10, 2, 'First profile', 1, 2, 1, 2),
+        (11, 3, 'Second profile', 2, 1, 2, 1),
+        (12, 20, 'Foreign profile', 2, 2, 2, 2);
+    ");
+    $response = $this->app->handle(
+      $this->makeRequest('GET', $path, [], [], $this->makeToken(['loginid' => 20])),
+    );
+    $this->assertSame(200, $response->getStatusCode());
+    $rows = array_column($this->jsonBody($response), null, 'resumeId');
+    $this->assertCount(2, $rows);
+    $this->assertSame(2, $rows[10]['ref']);
+    $this->assertSame(3, $rows[11]['ref']);
+    $this->assertArrayNotHasKey(12, $rows);
+    $this->assertSame('Shared company', $rows[10]['company']['name']);
+    $this->assertNull($rows[10]['recrutingCompany']);
+    $this->assertSame('Shared contact', $rows[10]['contactCompany']['name']);
+    $this->assertNull($rows[10]['contactRecrutingCompany']);
+    $this->assertNull($rows[11]['company']);
+    $this->assertSame('Shared company', $rows[11]['recrutingCompany']['name']);
+    $this->assertNull($rows[11]['contactCompany']);
+    $this->assertSame('Shared contact', $rows[11]['contactRecrutingCompany']['name']);
+
+    $response = $this->app->handle(
+      $this->makeRequest('GET', $path, [], [], $this->makeToken(['loginid' => 30])),
+    );
+    $this->assertSame(200, $response->getStatusCode());
+    $this->assertSame([12], array_column($this->jsonBody($response), 'resumeId'));
+    $response = $this->app->handle(
+      $this->makeRequest('GET', $path, [], [], $this->makeToken(['loginid' => 40])),
+    );
+    $this->assertSame(200, $response->getStatusCode());
+    $this->assertSame([], $this->jsonBody($response));
+  }
+
+  /** @dataProvider listPaths */
+  public function testListPreservesCompleteResponseAndLatestHistoryAcrossProfiles(
+    string $path,
+  ): void {
+    $this->pdo->exec("
+      INSERT INTO users (userid, loginid, name) VALUES (2, 20, 'First'), (3, 20, 'Second');
+      INSERT INTO states (stateid, text) VALUES (1, 'Applied'), (2, 'Interview'), (3, 'Offer');
+      INSERT INTO companies (companyId, name, city, street, houseNumber, postalCode, isrecruter, ref) VALUES
+        (10, 'Company', 'Berlin', 'Main', '10a', '10115', 0, 20),
+        (11, 'Recruiter', 'Bonn', 'Side', '22', '53111', 1, 20);
+      INSERT INTO contacts (contactid, anrede, title, vorname, zusatzname, name, email, phone, mobile, company, ref) VALUES
+        (30, 1, 'Dr', 'Alex', 'A', 'Smith', 'alex@example.test', '123', '456', 10, 20),
+        (31, 2, 'Prof', 'Sam', 'B', 'Jones', 'sam@example.test', '789', '012', 11, 20);
+      INSERT INTO resumes (resumeId, ref, position, stateId, link, comment, created, companyId, parentCompanyId, contactCompanyId, contactParentCompanyId) VALUES
+        (100, 2, 'Developer', 3, 'https://example.test/one', 'First comment', '2026-01-01', 10, 11, 30, 31),
+        (101, 3, 'Designer', 1, 'https://example.test/two', 'Second comment', '2026-02-01', 11, 10, 31, 30),
+        (102, 3, 'No history', 3, NULL, NULL, '2026-03-01', NULL, NULL, NULL, NULL);
+      INSERT INTO history (historyid, resumeid, stateid, date) VALUES
+        (1, 100, 1, '2026-12-01'), (2, 101, 2, '2026-12-02'),
+        (3, 100, 2, '2026-01-01'), (4, 101, 3, '2026-01-02');
+    ");
+    $company = [
+      'companyId' => 10,
+      'name' => 'Company',
+      'city' => 'Berlin',
+      'street' => 'Main',
+      'houseNumber' => '10a',
+      'postalCode' => '10115',
+      'isRecruter' => false,
+      'ref' => 20,
+    ];
+    $recruiter = [
+      'companyId' => 11,
+      'name' => 'Recruiter',
+      'city' => 'Bonn',
+      'street' => 'Side',
+      'houseNumber' => '22',
+      'postalCode' => '53111',
+      'isRecruter' => true,
+      'ref' => 20,
+    ];
+    $contact = [
+      'contactid' => 30,
+      'anrede' => 1,
+      'title' => 'Dr',
+      'vorname' => 'Alex',
+      'zusatzname' => 'A',
+      'name' => 'Smith',
+      'email' => 'alex@example.test',
+      'phone' => '123',
+      'mobile' => '456',
+    ];
+    $recruiterContact = [
+      'contactid' => 31,
+      'anrede' => 2,
+      'title' => 'Prof',
+      'vorname' => 'Sam',
+      'zusatzname' => 'B',
+      'name' => 'Jones',
+      'email' => 'sam@example.test',
+      'phone' => '789',
+      'mobile' => '012',
+    ];
+    $expected = [
+      100 => [
+        'resumeId' => 100,
+        'ref' => 2,
+        'position' => 'Developer',
+        'stateId' => 2,
+        'stateText' => 'Interview',
+        'link' => 'https://example.test/one',
+        'comment' => 'First comment',
+        'created' => '2026-01-01',
+        'company' => $company,
+        'recrutingCompany' => $recruiter,
+        'contactCompany' => $contact,
+        'contactRecrutingCompany' => $recruiterContact,
+      ],
+      101 => [
+        'resumeId' => 101,
+        'ref' => 3,
+        'position' => 'Designer',
+        'stateId' => 3,
+        'stateText' => 'Offer',
+        'link' => 'https://example.test/two',
+        'comment' => 'Second comment',
+        'created' => '2026-02-01',
+        'company' => $recruiter,
+        'recrutingCompany' => $company,
+        'contactCompany' => $recruiterContact,
+        'contactRecrutingCompany' => $contact,
+      ],
+      102 => [
+        'resumeId' => 102,
+        'ref' => 3,
+        'position' => 'No history',
+        'stateId' => 0,
+        'stateText' => null,
+        'link' => null,
+        'comment' => null,
+        'created' => '2026-03-01',
+        'company' => null,
+        'recrutingCompany' => null,
+        'contactCompany' => null,
+        'contactRecrutingCompany' => null,
+      ],
+    ];
+    $response = $this->app->handle(
+      $this->makeRequest('GET', $path, [], [], $this->makeToken(['loginid' => 20])),
+    );
+    $this->assertSame(200, $response->getStatusCode());
+    $rows = $this->jsonBody($response);
+    $this->assertCount(3, $rows);
+    $indexed = array_column($rows, null, 'resumeId');
+    ksort($indexed);
+    $this->assertSame($expected, $indexed);
   }
 
   public function testUpdateOrCreateResumeRequiresAuth(): void
