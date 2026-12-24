@@ -860,6 +860,13 @@ class ResumeService
     $rawState = $data['stateId'] ?? null;
     $rawExpected = $data['expectedStateId'] ?? null;
     $date = $data['date'] ?? null;
+    $parsedDate = is_string($date) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $date) : false;
+    $dateErrors = \DateTimeImmutable::getLastErrors();
+    $validDate =
+      $parsedDate !== false &&
+      $parsedDate->format('Y-m-d') === $date &&
+      ($dateErrors === false ||
+        ($dateErrors['warning_count'] === 0 && $dateErrors['error_count'] === 0));
 
     $loginid = AuthService::getUserIdFromToken($request);
     if ($loginid === null) {
@@ -869,8 +876,7 @@ class ResumeService
       !$resumeId ||
       !$this->isStatusId($rawState) ||
       !$this->isStatusId($rawExpected) ||
-      !is_string($date) ||
-      $date === ''
+      !$validDate
     ) {
       return $this->statusError($response, 400, 'backend.error.validation.missingData');
     }

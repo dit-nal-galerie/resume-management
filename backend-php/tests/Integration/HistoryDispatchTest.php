@@ -435,6 +435,37 @@ final class HistoryDispatchTest extends TestCase
     self::assertSame(2, (int) $this->db->query('SELECT COUNT(*) FROM history')->fetchColumn());
   }
 
+  public static function invalidStatusDates(): array
+  {
+    return [['not-a-date'], ['2026-02-30'], ['2026/02/28'], ['2026-2-8']];
+  }
+
+  /** @dataProvider invalidStatusDates */
+  public function testStatusWritesRejectMalformedDatesWithoutMutation(string $date): void
+  {
+    $requests = [
+      [
+        '/changeResumeStatus',
+        ['resumeId' => 7, 'stateId' => 2, 'expectedStateId' => 1, 'date' => $date],
+      ],
+      [
+        '/addHistory',
+        ['resume_id' => 7, 'description' => 2, 'expectedStateId' => 1, 'date' => $date],
+      ],
+      ['/history', ['resume_id' => 7, 'description' => 2, 'expectedStateId' => 1, 'date' => $date]],
+    ];
+
+    foreach ($requests as [$path, $body]) {
+      $response = $this->dispatch('POST', $path, $body);
+      $this->assertJsonError($response, 400, 'backend.error.validation.missingData');
+      self::assertSame(
+        1,
+        (int) $this->db->query('SELECT stateId FROM resumes WHERE resumeId = 7')->fetchColumn(),
+      );
+      self::assertSame(2, (int) $this->db->query('SELECT COUNT(*) FROM history')->fetchColumn());
+    }
+  }
+
   /** @dataProvider writeRoutes */
   public function testLegacyWritesWithoutExpectedStateAreRejectedWithoutMutation(string $path): void
   {
