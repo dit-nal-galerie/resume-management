@@ -236,7 +236,7 @@ class ResumeServiceTest extends TestCase
   ): void {
     $this->pdo->exec("
       INSERT INTO users (userid, loginid, name) VALUES (2, 20, 'First'), (3, 20, 'Second');
-      INSERT INTO states (stateid, text) VALUES (1, 'Applied'), (2, 'Interview'), (3, 'Offer');
+      INSERT OR REPLACE INTO states (stateid, text) VALUES (1, 'Applied'), (2, 'Interview'), (3, 'Offer');
       INSERT INTO companies (companyId, name, city, street, houseNumber, postalCode, isrecruter, ref) VALUES
         (10, 'Company', 'Berlin', 'Main', '10a', '10115', 0, 20),
         (11, 'Recruiter', 'Bonn', 'Side', '22', '53111', 1, 20);

@@ -215,6 +215,28 @@ final class HistoryDispatchTest extends TestCase
   }
 
   /** @dataProvider writeRoutes */
+  public function testLegacyWritesRejectUnknownStateWithoutMutation(string $path): void
+  {
+    $historyBefore = (int) $this->db->query('SELECT COUNT(*) FROM history')->fetchColumn();
+
+    $response = $this->dispatch('POST', $path, [
+      'resume_id' => 7,
+      'description' => 999,
+      'expectedStateId' => 1,
+    ]);
+
+    $this->assertJsonError($response, 400, 'backend.error.validation.missingData');
+    self::assertSame(
+      1,
+      (int) $this->db->query('SELECT stateId FROM resumes WHERE resumeId = 7')->fetchColumn(),
+    );
+    self::assertSame(
+      $historyBefore,
+      (int) $this->db->query('SELECT COUNT(*) FROM history')->fetchColumn(),
+    );
+  }
+
+  /** @dataProvider writeRoutes */
   public function testLegacyWritesRejectForeignRequests(string $path): void
   {
     $foreign = $this->dispatch('POST', $path, [
