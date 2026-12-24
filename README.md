@@ -24,6 +24,8 @@ Ein webbasiertes System, das Benutzern hilft, den Überblick über ihre Bewerbun
 
 ## ✨ Features
 
+- Einzelne Bewerbungen sind über `/getResumeById/{resumeId}` und `/resume/{resumeId}` nur authentifiziert für den Eigentümer lesbar; fremde und fehlende Einträge liefern gleichermaßen 404.
+
 - Gemeinsame Dialoge, einschließlich „Über“ und Firmenauswahl, begrenzen ihre Höhe auf den sichtbaren Bildschirm: Nur der Inhalt scrollt, Titel und Aktionen bleiben sichtbar.
 - Alle Seiten gliedern sich in drei abgerundete, sichtbar getrennte Bereiche: Kopf, Seiteninhalt und Fuß. Kopf und Fuß bleiben über die nutzbare Breite sichtbar; der Fuß verlinkt Datenschutz und Impressum mit mindestens 44 × 44 px großen Bedienflächen. Nur der zentrale Inhaltsbereich scrollt, nicht das Dokument.
 - Das Loginformular ist im verfügbaren Inhaltsbereich zentriert und erzeugt keine zusätzliche Viewport-Höhe.

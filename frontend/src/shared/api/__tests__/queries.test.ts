@@ -351,38 +351,60 @@ describe('getResumeById (Fallback-Kette)', () => {
     expect(fetchMock.mock.calls[0][0]).toBe(`${API}/resume/7?ref=3`);
   });
 
-  it('springt zum zweiten Muster, wenn das erste 404 liefert', async () => {
+  it('nutzt den Controller-Alias nur bei explizit fehlender Route', async () => {
     fetchMock
-      .mockResolvedValueOnce(raw('', false, 404))
+      .mockResolvedValueOnce(
+        json({ error: 'backend.error.notFound.route' }, { ok: false, status: 404 })
+      )
       .mockResolvedValueOnce(json({ resumeId: 7 }));
 
     await expect(api.getResumeById(params)).resolves.toEqual({ resumeId: 7 });
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(fetchMock.mock.calls[1][0]).toBe(`${API}/resume?resumeId=7&refId=3`);
+    expect(fetchMock.mock.calls[1][0]).toBe(`${API}/getResumeById/7?refId=3`);
   });
 
-  it('springt weiter, wenn das erste Muster kaputtes JSON liefert', async () => {
-    fetchMock.mockResolvedValueOnce(raw('kein-json')).mockResolvedValueOnce(json({ resumeId: 7 }));
+  it.each([
+    [401, 'backend.error.auth.unauthorized'],
+    [404, 'backend.error.notFound.resumeNotFound'],
+    [404, 'api.error.server'],
+    [403, 'api.error.token_required'],
+    [500, 'api.error.server'],
+  ])('propagiert HTTP %s (%s) ohne weitere Anfrage', async (status, key) => {
+    fetchMock.mockResolvedValueOnce(
+      key.startsWith('backend.')
+        ? json({ error: key }, { ok: false, status })
+        : raw('', false, status)
+    );
+    await expect(api.getResumeById(params)).rejects.toMatchObject({ status, messageKey: key });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 
-    await expect(api.getResumeById(params)).resolves.toEqual({ resumeId: 7 });
+  it('propagiert Netzwerkfehler und kaputtes JSON ohne Wiederholung', async () => {
+    fetchMock.mockRejectedValueOnce(new Error('netz')).mockResolvedValueOnce(raw('kein-json'));
+    await expect(api.getResumeById(params)).rejects.toMatchObject({
+      status: 0,
+      messageKey: 'api.error.network',
+    });
+    await expect(api.getResumeById(params)).rejects.toMatchObject({
+      status: 200,
+      messageKey: 'api.error.server',
+    });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it('faengt Netzwerkfehler ab und probiert das naechste Muster', async () => {
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
-
-    fetchMock.mockRejectedValueOnce(new Error('netz')).mockResolvedValueOnce(json({ resumeId: 7 }));
-
-    await expect(api.getResumeById(params)).resolves.toEqual({ resumeId: 7 });
-    expect(warn).toHaveBeenCalled();
-    warn.mockRestore();
-  });
-
-  it('wirft api.error.resume_fetch_failed, wenn alle Muster scheitern', async () => {
-    fetchMock.mockRejectedValue(new Error('netz'));
-
-    await expect(api.getResumeById(params)).rejects.toThrow('api.error.resume_fetch_failed');
-    expect(fetchMock).toHaveBeenCalledTimes(5);
+  it('propagiert Fehler des Alias unverändert', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        json({ error: 'backend.error.notFound.route' }, { ok: false, status: 404 })
+      )
+      .mockResolvedValueOnce(
+        json({ error: 'backend.error.notFound.resumeNotFound' }, { ok: false, status: 404 })
+      );
+    await expect(api.getResumeById(params)).rejects.toMatchObject({
+      status: 404,
+      messageKey: 'backend.error.notFound.resumeNotFound',
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
 

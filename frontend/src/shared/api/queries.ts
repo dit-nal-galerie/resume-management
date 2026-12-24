@@ -173,42 +173,23 @@ export async function getResumesWithUsers(): Promise<Resume[]> {
 export async function getResumeById(params: { resumeId: number; refId: number }): Promise<Resume> {
   const { resumeId, refId } = params;
 
-  // Kandidaten-URLs (meist genutzte Muster)
-  const tries: Array<{ method: 'GET' | 'POST'; path: string; body?: unknown }> = [
-    // 1) /resume/{id}?ref=0
-    { method: 'GET', path: `/resume/${resumeId}?ref=${refId}` },
+  const options = { headers: { 'Content-Type': 'application/json' } };
 
-    // 2) /resume?resumeId=..&refId=..
-    { method: 'GET', path: `/resume?resumeId=${resumeId}&refId=${refId}` },
-
-    // 3) /getResumeById?resumeId=..&refId=..
-    { method: 'GET', path: `/getResumeById?resumeId=${resumeId}&refId=${refId}` },
-
-    // 4) /getResumeById/{id}?refId=..
-    { method: 'GET', path: `/getResumeById/${resumeId}?refId=${refId}` },
-
-    // 5) POST /getResumeById mit JSON-Body
-    { method: 'POST', path: '/getResumeById', body: { resumeId, refId } },
-  ];
-
-  for (const attempt of tries) {
-    try {
-      // 404/401/500, kaputtes JSON oder Netzwerk → nächstes Muster
-      return await apiRequest<Resume>(attempt.path, {
-        method: attempt.method,
-        headers: { 'Content-Type': 'application/json' },
-        body: attempt.method === 'POST' ? JSON.stringify(attempt.body) : undefined,
-      });
-    } catch (e) {
-      // Netzwerk/Fetch-Error → nächstes Muster probieren
-      // eslint-disable-next-line no-console
-      console.warn('getResumeById network error for', attempt.path, e);
-      continue;
+  try {
+    return await apiRequest<Resume>(`/resume/${resumeId}?ref=${refId}`, options);
+  } catch (error) {
+    // Only the explicit router 404 permits trying the controller's other route.
+    // A resource 404 (including an ownership denial) must never be retried.
+    if (
+      !(error instanceof ApiError) ||
+      error.status !== 404 ||
+      error.messageKey !== 'backend.error.notFound.route'
+    ) {
+      throw error;
     }
-  }
 
-  // Nichts hat funktioniert
-  throw new ApiError(0, 'api.error.resume_fetch_failed');
+    return apiRequest<Resume>(`/getResumeById/${resumeId}?refId=${refId}`, options);
+  }
 }
 
 export async function updateOrCreateResume(payload: Resume): Promise<Resume> {
