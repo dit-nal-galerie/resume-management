@@ -50,14 +50,15 @@ describe('HistoryModal (H-25, ts:S9383)', () => {
     jest.clearAllMocks();
   });
 
-  it('rendert den Leerzustand, wenn der History-Abruf ablehnt', async () => {
+  it('zeigt einen Fehler statt eines falschen Leerzustands bei fehlgeschlagenem Abruf', async () => {
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
 
     mockGetHistory.mockRejectedValue(new Error('network down'));
 
     renderModal();
 
-    expect(await screen.findByText(i18n.t('resume.history.noHistory'))).toBeInTheDocument();
+    expect(await screen.findByText(i18n.t('api.error.history_fetch_failed'))).toBeInTheDocument();
+    expect(screen.queryByText(i18n.t('resume.history.noHistory'))).not.toBeInTheDocument();
     await waitFor(() => expect(errorSpy).toHaveBeenCalled());
     expect(mockGetHistory).toHaveBeenCalledWith({ resumeId: 1, refId: 1 });
 

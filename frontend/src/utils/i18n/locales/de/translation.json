@@ -240,6 +240,10 @@
     "newStatus": "Neuer Status",
     "changeStatus": "Status ändern"
   },
+  "resumeStatusRecovery": {
+    "reload": "Aktuelle Bewerbung neu laden",
+    "confirm": "Beim Neuladen gehen Ihre nicht gespeicherten Eingaben verloren. Möchten Sie die aktuellen Daten trotzdem neu laden?"
+  },
   "resumeEdit": {
     "createTitle": "Bewerbung anlegen",
     "editTitle": "Bewerbung bearbeiten",
@@ -442,6 +446,7 @@
     },
     "error": {
       "internal": "Interner Serverfehler",
+      "database": "Ein Fehler ist aufgetreten. Bitte versuchen Sie es später erneut.",
       "methodNotAllowed": "Methode nicht erlaubt",
       "validation": {
         "missingFields": "Alle Pflichtfelder müssen ausgefüllt sein",
@@ -455,6 +460,7 @@
         "missingRefOrCompany": "Fehlende Parameter: ref und/oder company",
         "invalidResumeId": "Ungültige oder fehlende Resume-ID",
         "missingData": "Fehlende Daten",
+        "invalidState": "Der ausgewählte Status ist ungültig. Bitte wählen Sie einen gültigen Status.",
         "passwordMismatch": "Neue Passwörter stimmen nicht überein",
         "missingToken": "Token ist erforderlich",
         "invalidToken": "Ungültiger oder abgelaufener Token",
@@ -488,6 +494,9 @@
         "route": "Route nicht gefunden"
       },
       "conflict": {
+        "ambiguousProfile": "Diese Aktion ist vorübergehend gesperrt. Bitte wenden Sie sich an den Support, um Ihr Profil prüfen zu lassen.",
+        "statusChanged": "Der Status wurde zwischenzeitlich geändert. Bitte aktualisieren Sie die Bewerbung und prüfen Sie den aktuellen Status, bevor Sie es erneut versuchen.",
+        "statusOutOfSync": "Der Bewerbungsstatus und der Verlauf stimmen nicht überein. Die Änderung ist vorübergehend gesperrt. Bitte wenden Sie sich zur Prüfung an den Support.",
         "emailTaken": "E-Mail ist bereits vergeben",
         "loginOrEmailTaken": "Loginname oder E-Mail bereits vergeben",
         "statusAlreadySet": "Status ist bereits gesetzt"

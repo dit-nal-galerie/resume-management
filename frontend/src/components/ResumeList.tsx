@@ -51,15 +51,23 @@ const ResumeList: React.FC = () => {
   const [loadErrorKey, setLoadErrorKey] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
+
     getResumesWithUsers()
       .then((data) => {
+        if (!active) return;
         setResumes(data);
         setLoadErrorKey(null);
       })
       .catch((err: unknown) => {
+        if (!active) return;
         // S-06: i18n-Key statt Rohtext, Anzeige via ApiErrorAlert
         setLoadErrorKey(err instanceof ApiError ? err.messageKey : 'api.error.server');
       });
+
+    return () => {
+      active = false;
+    };
   }, [refresh]);
 
   // Client-seitige Filterung
@@ -126,7 +134,11 @@ const ResumeList: React.FC = () => {
     setIsModalOpen(false);
     setSelectedResume(null);
   };
-  const handleStatusChanged = () => setRefresh((prev) => !prev);
+  const handleStatusChanged = () => {
+    setResumes([]);
+    setRefresh((prev) => !prev);
+  };
+  const handleStaleStatus = handleStatusChanged;
   const openStatusModal = (resume: Resume) => {
     setSelectedResume(resume);
     setIisModalStatusOpen(true);
@@ -207,6 +219,8 @@ const ResumeList: React.FC = () => {
           refId={0}
           resumeTitle={selectedResume.position || ''}
           currentStateId={selectedResume.stateId || 0}
+          onStatusChanged={handleStatusChanged}
+          onStaleStatus={handleStaleStatus}
         />
       )}
 
@@ -220,6 +234,7 @@ const ResumeList: React.FC = () => {
           resumeTitle={selectedResume.position || ''}
           currentStateId={selectedResume.stateId || 0}
           onStatusChanged={handleStatusChanged}
+          onStaleStatus={handleStaleStatus}
         />
       )}
     </div>

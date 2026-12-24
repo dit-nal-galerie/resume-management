@@ -1,6 +1,7 @@
 // src/features/resumes/hooks.ts
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { resumesKeys } from './queryKeys';
+import { ApiError } from '../../shared/api/apiRequest';
 import {
   changeResumeStatus,
   getCompanies,
@@ -12,6 +13,23 @@ import {
 } from '../../shared/api/queries';
 
 const TEN_MIN = 1000 * 60 * 10;
+
+function refreshResumeCache(qc: QueryClient) {
+  // An inactive detail must not be rendered from a stale baseline on reopening.
+  qc.removeQueries({ queryKey: [...resumesKeys.all, 'byId'], type: 'inactive' });
+  qc.removeQueries({ queryKey: [...resumesKeys.all, 'history'], type: 'inactive' });
+  void qc.invalidateQueries({ queryKey: resumesKeys.all });
+}
+
+function refreshOnStaleConflict(qc: QueryClient, error: unknown) {
+  if (
+    error instanceof ApiError &&
+    error.status === 409 &&
+    error.messageKey === 'backend.error.conflict.statusChanged'
+  ) {
+    refreshResumeCache(qc);
+  }
+}
 
 export function useResumesWithUsers() {
   return useQuery({
@@ -34,10 +52,10 @@ export function useUpsertResume() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: updateOrCreateResume,
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: resumesKeys.list() });
-    },
+    mutationFn: (payload: Parameters<typeof updateOrCreateResume>[0]) =>
+      updateOrCreateResume(payload),
+    onSuccess: () => refreshResumeCache(qc),
+    onError: (error) => refreshOnStaleConflict(qc, error),
   });
 }
 
@@ -54,12 +72,9 @@ export function useChangeResumeStatus() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: changeResumeStatus,
-    onSuccess: () => {
-      // H-25 (ts:S3923): Die beiden Zweige waren identisch - refId ist nicht
-      // bekannt, deshalb werden alle Detail- und History-Queries invalidiert.
-      void qc.invalidateQueries({ queryKey: resumesKeys.all });
-    },
+    mutationFn: (payload: Parameters<typeof changeResumeStatus>[0]) => changeResumeStatus(payload),
+    onSuccess: () => refreshResumeCache(qc),
+    onError: (error) => refreshOnStaleConflict(qc, error),
   });
 }
 

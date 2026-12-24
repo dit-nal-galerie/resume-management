@@ -196,6 +196,10 @@
     "newStatus": "New Status",
     "changeStatus": "Change Status"
   },
+  "resumeStatusRecovery": {
+    "reload": "Reload current application",
+    "confirm": "Reloading will discard your unsaved changes. Do you want to reload the current data?"
+  },
   "resumeEdit": {
     "createTitle": "Create Application",
     "editTitle": "Edit Application",
@@ -458,6 +462,7 @@
     },
     "error": {
       "internal": "Internal server error",
+      "database": "An error occurred. Please try again later.",
       "methodNotAllowed": "Method not allowed",
       "validation": {
         "missingFields": "All required fields must be filled in.",
@@ -471,6 +476,7 @@
         "missingRefOrCompany": "Missing parameters: ref and/or company.",
         "invalidResumeId": "Invalid or missing resume ID.",
         "missingData": "Missing data.",
+        "invalidState": "The selected status is invalid. Please choose a valid status.",
         "passwordMismatch": "New passwords do not match.",
         "missingToken": "Token is required",
         "invalidToken": "Invalid or expired token",
@@ -504,6 +510,9 @@
         "route": "Route not found"
       },
       "conflict": {
+        "ambiguousProfile": "This action is temporarily blocked. Please contact support to have your profile checked.",
+        "statusChanged": "The status changed in the meantime. Please refresh the application and review its current status before trying again.",
+        "statusOutOfSync": "The application status and its history do not match. Changes are temporarily blocked. Please contact support to have this checked.",
         "emailTaken": "Email is already taken.",
         "loginOrEmailTaken": "Login name or email is already taken.",
         "statusAlreadySet": "Status is already set."
