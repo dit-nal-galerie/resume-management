@@ -35,10 +35,13 @@ const seedConsent = async (page: Page) => {
   seededPages.add(page);
 };
 
-export const gotoPage = async (page: Page, path: string) => {
+export const gotoPage = async (page: Page, path: string, waitUntil: 'load' | 'commit' = 'load') => {
   await seedConsent(page);
-  await page.goto(path);
+  const response = await page.goto(path, { waitUntil });
+
   await hideDevtools(page);
+
+  return response;
 };
 
 // Wie gotoPage, aber OHNE vorgespeicherte Einwilligung – für Consent-Tests.
