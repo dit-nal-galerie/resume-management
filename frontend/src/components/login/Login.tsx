@@ -4,14 +4,14 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 import { FormField } from '../ui/FormField';
-import i18n from '../../utils/i18n/i18n';
+import '../../utils/i18n/i18n';
 import { getUserAnredeAndName, login } from '../../shared/api/queries';
 import { ApiError } from '../../shared/api/apiRequest';
 import { useConsent } from '../../shared/consent/ConsentContext';
 import { User } from '../../../../interfaces';
 import Button from '../ui/Button';
 import { useQueryClient } from '@tanstack/react-query';
-import { beginSessionChange } from '../../shared/auth/sessionChanges';
+import { beginSessionChange, SessionCoordinationError } from '../../shared/auth/sessionChanges';
 
 const Login: React.FC = () => {
   const { t } = useTranslation();
@@ -68,14 +68,14 @@ const Login: React.FC = () => {
       return;
     }
 
-    const endSessionChange = await beginSessionChange();
+    let endSessionChange: (() => void) | undefined;
 
     try {
+      endSessionChange = await beginSessionChange();
       queryClient.clear();
       const userData: User | null = await login({ loginname, password });
 
       if (userData) {
-        console.log('Login response:', JSON.stringify(userData));
         // S-03: localStorage <-> Server abgleichen, sobald jemand angemeldet ist.
         void syncWithServer();
         goToResume();
@@ -89,7 +89,12 @@ const Login: React.FC = () => {
       }
     } catch (error) {
       // S-06: Fehler als i18n-Key (ApiError), kein Rohtext.
-      const messageKey = error instanceof ApiError ? error.messageKey : 'api.error.server';
+      const messageKey =
+        error instanceof SessionCoordinationError
+          ? 'login.coordinationFailed'
+          : error instanceof ApiError
+            ? error.messageKey
+            : 'api.error.server';
 
       setServerError(t(messageKey));
 
@@ -102,7 +107,7 @@ const Login: React.FC = () => {
       }
       // loginInputRef.current?.focus();
     } finally {
-      endSessionChange();
+      endSessionChange?.();
     }
   };
 
@@ -110,14 +115,12 @@ const Login: React.FC = () => {
     setErrors({});
   };
 
-  console.log(i18n);
-
   return (
     <div className="flex flex-1 items-center justify-center p-3 sm:p-6">
       <div className="w-full max-w-md rounded-lg bg-white p-4 shadow-md sm:p-6">
         {location.state?.sessionLost === true && (
           <p role="alert" className="mb-4 rounded-md bg-amber-50 p-3 text-sm text-amber-900">
-            {t('login.sessionExpired')}
+            {t(location.state?.logoutFailed ? 'login.logoutFailed' : 'login.sessionExpired')}
           </p>
         )}
         <form onSubmit={handleLogin} className="space-y-4">

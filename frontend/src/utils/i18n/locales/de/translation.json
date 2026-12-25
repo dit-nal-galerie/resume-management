@@ -58,6 +58,9 @@
   "login": {
     "title": "Anmelden",
     "sessionExpired": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
+    "logoutFailed": "Die Abmeldung war nicht möglich. Ihre Sitzung ist möglicherweise noch aktiv. Wenden Sie sich an den Support, wenn Sie sich nicht abmelden können.",
+    "retryLogout": "Abmeldung erneut versuchen",
+    "coordinationFailed": "Die Anmeldung ist nicht möglich, weil Sitzungsänderungen nicht sicher zwischen Tabs koordiniert werden können. Ihre bestehende Sitzung wurde nicht geändert.",
     "username": "Benutzername",
     "password": "Passwort",
     "loginButton": "Anmelden",
@@ -281,6 +284,7 @@
   "api": {
     "error": {
       "server": "Serverfehler Bitte versuchen Sie es später erneut",
+      "sessionCoordination": "Eine Sitzungsänderung konnte nicht sicher koordiniert werden. Private Daten bleiben verborgen. Laden Sie die Seite zur erneuten Prüfung neu.",
       "login_failed": "Anmeldung fehlgeschlagen",
       "user_update_failed": "Benutzeraktualisierung fehlgeschlagen",
       "user_fetch_failed": "Benutzerdaten konnten nicht geladen werden",

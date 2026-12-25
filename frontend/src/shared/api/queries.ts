@@ -36,13 +36,7 @@ export async function login(payload: {
 }
 
 export async function logout(): Promise<void> {
-  // Abmelden ist best effort: auch wenn der Server nicht antwortet, wird
-  // der Nutzer lokal abgemeldet (PageHeader navigiert ohnehin zum Login).
-  try {
-    await apiRequest('/logout', { method: 'POST' });
-  } catch {
-    // bewusst verschluckt – kein Fehler-UI für den Logout
-  }
+  await apiRequest('/logout', { method: 'POST' });
 }
 
 export async function getUserProfile(): Promise<User> {

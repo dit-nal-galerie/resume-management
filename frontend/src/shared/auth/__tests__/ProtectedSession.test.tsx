@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Link, useLocation } from 'react-router-dom';
 import { ApiError, SESSION_UNAUTHORIZED_EVENT } from '../../api/apiRequest';
@@ -10,6 +10,7 @@ jest.mock('../../api/queries', () => ({ getUserProfile: jest.fn() }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
 const getProfile = getUserProfile as jest.Mock;
+const clients: QueryClient[] = [];
 
 function Page() {
   const location = useLocation();
@@ -34,6 +35,7 @@ function renderPage(route: string) {
   window.history.replaceState({ key: 'initial' }, '', route);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
+  clients.push(client);
   client.setQueryData(['private'], 'cached');
   const clear = jest.spyOn(client, 'clear');
 
@@ -59,6 +61,11 @@ function unauthorized(route: string, historyKey: string | undefined) {
 beforeEach(() => {
   getProfile.mockReset();
   getProfile.mockResolvedValue({ loginid: 1 });
+});
+
+afterEach(() => {
+  cleanup();
+  clients.splice(0).forEach((client) => client.clear());
 });
 
 describe('protected session', () => {

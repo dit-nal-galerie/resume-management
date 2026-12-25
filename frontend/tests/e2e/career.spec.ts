@@ -467,3 +467,284 @@ test('without Web Locks an unfinished signal stays closed until reload and verif
   await expect(page.getByText('School 1')).toHaveCount(0);
   expect(mutationHeaders).toEqual(['1']);
 });
+
+test('without crypto sign-out signals other tabs to hide private data and warns it did not occur', async ({
+  page,
+  context,
+}) => {
+  await context.addInitScript(() => {
+    Object.defineProperty(globalThis, 'crypto', { configurable: true, value: undefined });
+    Object.defineProperty(globalThis, 'BroadcastChannel', { configurable: true, value: undefined });
+  });
+  let logoutRequests = 0;
+
+  await context.route(apiPath('/me'), (route) =>
+    route.fulfill({ json: { loginid: 1, loginname: 'user1' } })
+  );
+  await context.route(apiPath('/meanrede'), (route) =>
+    route.fulfill({ json: { name: 'User', anredeText: '' } })
+  );
+  await context.route(apiPath('/logout'), (route) => {
+    logoutRequests++;
+
+    return route.fulfill({ json: { success: true } });
+  });
+  for (const type of ['education', 'experience']) {
+    await context.route(apiPath(`/me/${type}`), (route) =>
+      route.fulfill({
+        json: {
+          success: true,
+          entries:
+            type === 'education'
+              ? [
+                  {
+                    id: 1,
+                    category: 'Schule',
+                    institution: 'Private school',
+                    field_of_study: 'Field',
+                    qualification: 'Degree',
+                    start_date: '2020-01-01',
+                    end_date: null,
+                  },
+                ]
+              : [],
+        },
+      })
+    );
+  }
+  await gotoPage(page, '/career');
+  await expect(page.getByText('Private school')).toBeVisible({ timeout: 20000 });
+  const peer = await context.newPage();
+
+  await gotoPage(peer, '/career');
+  await expect(peer.getByText('Private school')).toBeVisible({ timeout: 20000 });
+  await page.getByRole('button', { name: 'Menü' }).click();
+  await page.getByRole('menuitem', { name: /Ausloggen/i }).click();
+  await expect(page.getByText(/Ihre Sitzung ist möglicherweise noch aktiv/)).toBeVisible();
+  await expect(page).toHaveURL(/\/career$/);
+  await expect(peer.getByText('Private school')).toHaveCount(0);
+  await expect(peer.getByRole('alert')).toContainText('Private Daten bleiben verborgen');
+  const signal = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('resume-session-change')!)
+  );
+
+  expect(signal).toEqual({
+    id: 'secure-session-coordination-unavailable',
+    phase: 'start',
+    nonce: 'secure-session-coordination-unavailable:start',
+    locked: false,
+  });
+  expect(logoutRequests).toBe(0);
+  await peer.reload();
+  await expect(peer.getByText('Private school')).toBeVisible({ timeout: 20000 });
+  await gotoPage(page, '/career');
+  await expect(page.getByText('Private school')).toBeVisible({ timeout: 20000 });
+  await page.getByRole('button', { name: 'Abmeldung erneut versuchen' }).click();
+  await expect(peer.getByText('Private school')).toHaveCount(0);
+  await expect(peer.getByRole('alert')).toContainText('Private Daten bleiben verborgen');
+  expect(logoutRequests).toBe(0);
+});
+
+test('without either transport or crypto no auth request is sent and the other tab keeps the same session', async ({
+  page,
+  context,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, 'crypto', { configurable: true, value: undefined });
+    Object.defineProperty(globalThis, 'BroadcastChannel', { configurable: true, value: undefined });
+    const setItem = Storage.prototype.setItem;
+
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'resume-session-change') throw new Error('storage blocked');
+
+      return setItem.call(this, key, value);
+    };
+  });
+  let logoutRequests = 0;
+  const expectedIdentities: string[] = [];
+
+  await context.route(apiPath('/me'), (route) =>
+    route.fulfill({ json: { loginid: 1, loginname: 'user1' } })
+  );
+  await context.route(apiPath('/meanrede'), (route) =>
+    route.fulfill({ json: { name: 'User', anredeText: '' } })
+  );
+  await context.route(apiPath('/logout'), (route) => {
+    logoutRequests++;
+
+    return route.fulfill({ json: { success: true } });
+  });
+  for (const type of ['education', 'experience']) {
+    await context.route(apiPath(`/me/${type}`), (route) => {
+      expectedIdentities.push(route.request().headers()['x-expected-login-id']);
+
+      return route.fulfill({
+        json: {
+          success: true,
+          entries:
+            type === 'education'
+              ? [
+                  {
+                    id: 1,
+                    category: 'Schule',
+                    institution: 'Private school',
+                    field_of_study: 'Field',
+                    qualification: 'Degree',
+                    start_date: '2020-01-01',
+                    end_date: null,
+                  },
+                ]
+              : [],
+        },
+      });
+    });
+  }
+  await gotoPage(page, '/career');
+  await expect(page.getByText('Private school')).toBeVisible();
+  const peer = await context.newPage();
+
+  await gotoPage(peer, '/career');
+  await expect(peer.getByText('Private school')).toBeVisible();
+  await page.getByRole('button', { name: 'Menü' }).click();
+  await page.getByRole('menuitem', { name: /Ausloggen/i }).click();
+  await expect(page.getByText(/Ihre Sitzung ist möglicherweise noch aktiv/)).toBeVisible();
+  await expect(page).toHaveURL(/\/career$/);
+  expect(logoutRequests).toBe(0);
+  await expect(peer.getByText('Private school')).toBeVisible();
+  expect(expectedIdentities.length).toBeGreaterThan(0);
+  expect(expectedIdentities.every((identity) => identity === '1')).toBe(true);
+});
+
+test('with crypto but no transport neither login nor logout is sent and an old mutation is not replayed', async ({
+  page,
+  context,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, 'BroadcastChannel', { configurable: true, value: undefined });
+    const setItem = Storage.prototype.setItem;
+
+    Object.defineProperty(window, '__restoreStorage', {
+      value: () => {
+        Storage.prototype.setItem = setItem;
+      },
+    });
+
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'resume-session-change') throw new Error('storage blocked');
+
+      return setItem.call(this, key, value);
+    };
+  });
+  let logins = 0;
+  let logouts = 0;
+  let writes = 0;
+  let releaseWrite!: () => void;
+  const writeGate = new Promise<void>((resolve) => {
+    releaseWrite = resolve;
+  });
+
+  await context.route(apiPath('/me'), (route) =>
+    route.fulfill({ json: { loginid: 1, loginname: 'user1' } })
+  );
+  await context.route(apiPath('/meanrede'), (route) =>
+    route.fulfill({ json: { name: 'User', anredeText: '' } })
+  );
+  await context.route(apiPath('/login'), (route) => {
+    logins++;
+
+    return route.fulfill({ json: { success: true } });
+  });
+  await context.route(apiPath('/logout'), (route) => {
+    logouts++;
+
+    return route.fulfill({ json: { success: true } });
+  });
+  for (const type of ['education', 'experience']) {
+    await context.route(apiPath(`/me/${type}`), async (route) => {
+      expect(route.request().headers()['x-expected-login-id']).toBe('1');
+      if (route.request().method() !== 'GET') {
+        writes++;
+        await writeGate;
+        await route.fulfill({ json: { success: true } }).catch(() => undefined);
+
+        return;
+      }
+      await route.fulfill({
+        json: {
+          success: true,
+          entries:
+            type === 'education'
+              ? [
+                  {
+                    id: 1,
+                    category: 'Schule',
+                    institution: 'Private school',
+                    field_of_study: 'Field',
+                    qualification: 'Degree',
+                    start_date: '2020-01-01',
+                    end_date: null,
+                  },
+                ]
+              : [],
+        },
+      });
+    });
+  }
+  await gotoPage(page, '/career');
+  await gotoPage(page, '/career?stage=retry');
+  expect(await page.evaluate(() => typeof crypto.getRandomValues)).toBe('function');
+  await expect(page.getByText('Private school')).toBeVisible();
+  const peer = await context.newPage();
+
+  await gotoPage(peer, '/career');
+  await expect(peer.getByText('Private school')).toBeVisible();
+  const school = page.locator('section').filter({
+    has: page.getByRole('heading', { name: 'Schule', exact: true }),
+  });
+
+  await school.getByRole('button', { name: 'Hinzufügen' }).click();
+  await school.getByLabel('Institution').fill('Private draft');
+  await school.getByLabel('Studienfach').fill('Field');
+  await school.getByLabel('Abschluss').fill('Degree');
+  await school.getByLabel('Startdatum').fill('2020-01-01');
+  const request = page.waitForRequest(
+    (req) => apiPath('/me/education')(new URL(req.url())) && req.method() === 'POST'
+  );
+
+  await school.getByRole('button', { name: 'Speichern' }).click();
+  await request;
+  await page.getByRole('button', { name: 'Menü' }).click();
+  await page.getByRole('menuitem', { name: /Ausloggen/i }).click();
+  await expect(page.getByText(/Ihre Sitzung ist möglicherweise noch aktiv/)).toBeVisible();
+  await expect(page).toHaveURL(/\/career\?stage=retry$/);
+  for (const viewport of [
+    { width: 375, height: 667 },
+    { width: 768, height: 1024 },
+  ]) {
+    await page.setViewportSize(viewport);
+    expect(await page.evaluate(() => document.scrollingElement!.scrollWidth <= innerWidth)).toBe(
+      true
+    );
+    const retry = await page
+      .getByRole('button', { name: 'Abmeldung erneut versuchen' })
+      .boundingBox();
+
+    expect(retry?.height).toBeGreaterThanOrEqual(44);
+    expect(retry?.width).toBeGreaterThanOrEqual(44);
+  }
+  releaseWrite();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/career$/);
+  await expect(page.getByText(/Ihre Sitzung ist möglicherweise noch aktiv/)).toBeVisible();
+  expect(logins).toBe(0);
+  expect(logouts).toBe(0);
+  expect(writes).toBe(1);
+  await expect(peer.getByText('Private school')).toBeVisible();
+  await page.evaluate(() =>
+    (window as unknown as { __restoreStorage: () => void }).__restoreStorage()
+  );
+  await page.getByRole('button', { name: 'Abmeldung erneut versuchen' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  expect(logouts).toBe(1);
+  expect(writes).toBe(1);
+});

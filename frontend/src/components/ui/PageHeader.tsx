@@ -10,14 +10,10 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { PageId } from './PageId';
 import { AboutModal } from '../AboutModal';
-import { getUserAnredeAndName, logout } from '../../shared/api/queries';
-import { useQueryClient } from '@tanstack/react-query';
+import { getUserAnredeAndName } from '../../shared/api/queries';
 import { useSessionIdentity } from '../../shared/auth/sessionIdentity';
-import {
-  beginSessionChange,
-  sessionGeneration,
-  subscribeSessionChanges,
-} from '../../shared/auth/sessionChanges';
+import { useLogoutAction } from '../../shared/auth/useLogoutAction';
+import { sessionGeneration, subscribeSessionChanges } from '../../shared/auth/sessionChanges';
 
 interface PageHeaderProps {
   pageTitle: string;
@@ -30,7 +26,7 @@ const menuItemClassName =
 const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
+  const { status: logoutStatus, hasFailure: logoutFailed, performLogout } = useLogoutAction();
   const sessionIdentity = useSessionIdentity();
   const [storedUser, setStoredUser] = useState<{ name: string; anredeText: string } | null>(null);
 
@@ -53,23 +49,6 @@ const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
     };
   }, []);
 
-  const handleLogout = () => {
-    queryClient.clear();
-    gotoLogin();
-    // H-25 (ts:S9383): kein floating Promise. logout() ist best effort
-    // (verschluckt Server-Fehler selbst) - sollte dennoch etwas ablehnen,
-    // wird trotzdem zum Login navigiert.
-    void beginSessionChange().then((endSessionChange) =>
-      logout()
-        .catch((error) => {
-          console.warn('Logout failed:', error);
-        })
-        .finally(endSessionChange)
-    );
-  };
-  const gotoLogin = () => {
-    navigate('/login', { state: { sessionLost: true } });
-  };
   const [isAboutOpen, setIsAboutOpen] = useState(false);
   const showAccountActions =
     (sessionIdentity !== undefined || Boolean(storedUser)) && pageId !== PageId.Login;
@@ -153,7 +132,8 @@ const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
                       as={Button}
                       variant="ghost"
                       className={menuItemClassName}
-                      onClick={handleLogout}
+                      disabled={logoutStatus === 'pending'}
+                      onClick={() => void performLogout()}
                     >
                       {t('common.logout')}
                     </MenuItem>
@@ -172,6 +152,22 @@ const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
           </Menu>
         </div>
       </header>
+      {logoutFailed && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-2 rounded-lg border border-red-700 bg-red-50 p-3 text-sm text-red-900"
+        >
+          <p className="min-w-0 flex-1">{t('login.logoutFailed')}</p>
+          <button
+            type="button"
+            disabled={logoutStatus === 'pending'}
+            className="min-h-11 rounded border border-red-800 px-3 font-semibold"
+            onClick={() => void performLogout()}
+          >
+            {t('login.retryLogout')}
+          </button>
+        </div>
+      )}
       <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
     </>
   );

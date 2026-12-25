@@ -3,6 +3,8 @@
 module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'jsdom',
+  // Schwere jsdom/i18n-Suites mit Coverage auf 2-Core-CI benötigen mehr Zeit.
+  testTimeout: 15000,
   roots: ['<rootDir>/src'],
   setupFilesAfterEnv: ['<rootDir>/src/setupTests.ts'],
   // queries.ts nutzt `import.meta.env` - Jest kann das nicht parsen.

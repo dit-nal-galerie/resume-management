@@ -129,6 +129,12 @@ describe('login / logout', () => {
       expect.objectContaining({ method: 'POST', credentials: 'include' })
     );
   });
+
+  it('propagates logout errors instead of claiming the session ended', async () => {
+    fetchMock.mockResolvedValueOnce(raw('', false, 503));
+
+    await expect(api.logout()).rejects.toMatchObject({ status: 503 });
+  });
 });
 
 describe('Profil', () => {

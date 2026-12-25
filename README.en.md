@@ -74,6 +74,9 @@ the list.
 - Manage entries under Career (`/career`) in School, Studies, Work and Further training. Profile and registration have no free-text biography field; existing biography text is preserved when saving the profile.
 - Career requests bind the server-verified user identity using `X-Expected-Login-Id`; session changes hide private data and trigger identity verification. If cross-tab notifications are unavailable, verification runs on focus.
 - Where Web Locks are available, an abandoned sign-in or sign-out is detected on focus and the session is verified again before private content returns. Without Web Locks an unfinished signalled transition remains blocked until reload.
+- Sign-in and sign-out require a secure random source. When it is unavailable the request is not sent; after a failed sign-out the current page warns that the session may still be active and offers a retry.
+- If secure randomness is unavailable, the app sends a fixed, non-secret fail-closed signal over BroadcastChannel and storage: receiving tabs hide private content until reload and re-verification. If both transports are unavailable, other tabs cannot be notified; no authentication request is sent and their existing session remains unchanged.
+- Sign-in and sign-out are also blocked when neither cross-tab transport accepts the start signal, even if secure randomness is available. Cross-tab delivery is best effort: a successful transport call indicates availability, not acknowledgement or guaranteed delivery to every tab.
 - Open an existing profile photo in an enlarged view by click or keyboard, and close it with Escape or the close button.
 - Access data (login name, password, e-mail) changeable separately
 - Password change requires the old password

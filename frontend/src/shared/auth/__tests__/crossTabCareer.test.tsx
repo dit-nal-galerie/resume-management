@@ -179,13 +179,11 @@ it('revalidates on focus when messaging is unavailable and rejects mismatched re
   await waitFor(() => expect(profile.mock.calls.length).toBeGreaterThanOrEqual(3));
 });
 
-it('does not fail login coordination when browser storage is unavailable', async () => {
+it('fails closed when storage and BroadcastChannel are unavailable', async () => {
   const write = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
     throw new Error('storage blocked');
   });
 
-  const finish = await beginSessionChange();
-
-  expect(() => finish()).not.toThrow();
+  await expect(beginSessionChange()).rejects.toThrow('Secure session coordination unavailable');
   write.mockRestore();
 });

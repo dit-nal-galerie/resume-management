@@ -1,6 +1,8 @@
 // Messages deliberately contain no account identifier or credential.
 const storageKey = 'resume-session-change';
 const changeEvent = 'resume-session-change-event';
+// An emergency latch is never completed or recovered in this document.
+const emergencyId = 'secure-session-coordination-unavailable';
 
 type Message = { id: string; phase: 'start' | 'end'; nonce: string; locked?: boolean };
 let generation = 0;
@@ -8,6 +10,13 @@ const pending = new Map<string, boolean>();
 const seen = new Set<string>();
 const completed = new Set<string>();
 let channel: BroadcastChannel | undefined;
+
+export class SessionCoordinationError extends Error {
+  constructor() {
+    super('Secure session coordination unavailable');
+    this.name = 'SessionCoordinationError';
+  }
+}
 
 function receive(message: Message) {
   if (
@@ -18,11 +27,12 @@ function receive(message: Message) {
     seen.has(message.nonce)
   )
     return;
+  if (message.id === emergencyId && message.phase !== 'start') return;
   seen.add(message.nonce);
   if (seen.size > 200) seen.clear();
   if (completed.has(message.id)) return;
   if (message.phase === 'start') {
-    pending.set(message.id, message.locked === true);
+    pending.set(message.id, message.id !== emergencyId && message.locked === true);
   } else {
     pending.delete(message.id);
     completed.add(message.id);
@@ -49,44 +59,92 @@ window.addEventListener('storage', (event) => {
   }
 });
 
-function publish(id: string, phase: Message['phase'], locked: boolean) {
-  const message = { id, phase, locked, nonce: `${Date.now()}-${Math.random()}` };
+function secureTransitionId(): string {
+  const crypto = globalThis.crypto;
+
+  if (!crypto) throw new SessionCoordinationError();
+  if (typeof crypto.randomUUID === 'function') {
+    try {
+      return crypto.randomUUID();
+    } catch {
+      // Some environments expose randomUUID without a usable implementation.
+    }
+  }
+  if (typeof crypto.getRandomValues !== 'function') throw new SessionCoordinationError();
+  let bytes: Uint8Array;
+
+  try {
+    bytes = crypto.getRandomValues(new Uint8Array(16));
+  } catch {
+    throw new SessionCoordinationError();
+  }
+
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+// Best effort only: successful platform calls do not acknowledge receipt by other tabs.
+function publish(id: string, phase: Message['phase'], locked: boolean): boolean {
+  const message = { id, phase, locked, nonce: `${id}:${phase}` };
+  let available = false;
 
   receive(message);
   try {
-    channel?.postMessage(message);
+    if (channel) {
+      channel.postMessage(message);
+      available = true;
+    }
   } catch {
     /* focus is the fallback */
+  }
+  if (id === emergencyId) {
+    try {
+      localStorage.removeItem(storageKey);
+    } catch {
+      // Still attempt to publish through storage below.
+    }
   }
   try {
     localStorage.setItem(storageKey, JSON.stringify(message));
+    available = true;
   } catch {
     /* focus is the fallback */
   }
+
+  return available;
 }
 
 export async function beginSessionChange(): Promise<() => void> {
-  const id = `${Date.now()}-${Math.random()}`;
+  let id: string;
+
+  try {
+    id = secureTransitionId();
+  } catch (error) {
+    // No auth request is sent. Peers that receive this signal fail closed until reload.
+    publish(emergencyId, 'start', false);
+    throw error;
+  }
   let release: (() => void) | undefined;
   let locked = false;
 
   if (navigator.locks) {
     locked = await new Promise<boolean>((resolve) => {
-      try {
-        void navigator.locks
-          .request(`resume-session-${id}`, async () => {
+      void Promise.resolve()
+        .then(() =>
+          navigator.locks.request(`resume-session-${id}`, async () => {
             await new Promise<void>((done) => {
               release = done;
               resolve(true);
             });
           })
-          .catch(() => resolve(false));
-      } catch {
-        resolve(false);
-      }
+        )
+        .catch(() => resolve(false));
     });
   }
-  publish(id, 'start', locked);
+  if (!publish(id, 'start', locked)) {
+    release?.();
+    publish(emergencyId, 'start', false);
+    throw new SessionCoordinationError();
+  }
 
   return () => {
     publish(id, 'end', locked);
@@ -99,6 +157,9 @@ export function sessionGeneration() {
 }
 export function sessionChangePending() {
   return pending.size > 0;
+}
+export function emergencySessionPending() {
+  return pending.has(emergencyId);
 }
 export function recheckSession() {
   generation++;

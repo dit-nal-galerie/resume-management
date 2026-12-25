@@ -58,6 +58,9 @@
   "login": {
     "title": "Login",
     "sessionExpired": "Your session has expired. Please sign in again.",
+    "logoutFailed": "Sign-out was not possible. Your session may still be active. Contact support if you cannot sign out.",
+    "retryLogout": "Try signing out again",
+    "coordinationFailed": "Sign-in is unavailable because session changes cannot be coordinated securely between tabs. Your existing session has not changed.",
     "username": "Username",
     "password": "Password",
     "loginButton": "Login",
@@ -297,6 +300,7 @@
     "anrede_fetch_failed": "Failed to fetch salutation data.",
     "error": {
       "server": "Server error. Please try again later.",
+      "sessionCoordination": "A session change could not be coordinated securely. Private data is hidden. Reload the page to verify the session again.",
       "network": "Network error – no connection to the server",
       "login_failed": "Login failed.",
       "user_fetch_failed": "Failed to fetch user data.",

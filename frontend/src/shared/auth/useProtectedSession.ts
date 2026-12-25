@@ -5,6 +5,7 @@ import { ApiError, SESSION_UNAUTHORIZED_EVENT, type UnauthorizedRoute } from '..
 import { getUserProfile } from '../api/queries';
 import { sessionIdentityKey } from './sessionIdentity';
 import {
+  emergencySessionPending,
   recheckSession,
   recoverAbandonedSessionChanges,
   sessionChangePending,
@@ -35,15 +36,16 @@ export function useProtectedSession() {
   const [check, setCheck] = useState<Check>({ route: '', status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const pending = sessionChangePending();
+  const emergency = emergencySessionPending();
 
   useEffect(() => {
-    if (!protectedRoute || !pending) return;
+    if (!protectedRoute || !pending || emergency) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') void recoverAbandonedSessionChanges();
     }, 1000);
 
     return () => window.clearInterval(timer);
-  }, [pending, protectedRoute]);
+  }, [emergency, pending, protectedRoute]);
 
   useLayoutEffect(() => {
     const invalidate = () => {
@@ -132,10 +134,15 @@ export function useProtectedSession() {
   return {
     status: !protectedRoute
       ? 'allowed'
-      : pending || check.route !== checkKey
-        ? 'loading'
-        : check.status,
-    error: check.error,
-    retry: () => setAttempt((value) => value + 1),
+      : emergency
+        ? 'error'
+        : pending || check.route !== checkKey
+          ? 'loading'
+          : check.status,
+    error: emergency ? 'api.error.sessionCoordination' : check.error,
+    retry: () => {
+      if (emergency) window.location.reload();
+      else setAttempt((value) => value + 1);
+    },
   };
 }
