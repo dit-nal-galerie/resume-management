@@ -58,6 +58,9 @@
   "login": {
     "title": "Login",
     "sessionExpired": "Your session has expired. Please sign in again.",
+    "logoutFailed": "Sign-out was not possible. Your session may still be active. Contact support if you cannot sign out.",
+    "retryLogout": "Try signing out again",
+    "coordinationFailed": "Sign-in is unavailable because session changes cannot be coordinated securely between tabs. Your existing session has not changed.",
     "username": "Username",
     "password": "Password",
     "loginButton": "Login",
@@ -104,6 +107,7 @@
     "email": "Email",
     "phone": "Phone",
     "mobile": "Mobile",
+    "bio": "Biography",
     "address": "Address",
     "city": "City",
     "postalCode": "Postal code",
@@ -296,6 +300,7 @@
     "anrede_fetch_failed": "Failed to fetch salutation data.",
     "error": {
       "server": "Server error. Please try again later.",
+      "sessionCoordination": "A session change could not be coordinated securely. Private data is hidden. Reload the page to verify the session again.",
       "network": "Network error – no connection to the server",
       "login_failed": "Login failed.",
       "user_fetch_failed": "Failed to fetch user data.",
@@ -563,6 +568,46 @@
         "validToken": "Token is valid",
         "passwordChanged": "Password has been successfully reset"
       }
+    }
+  },
+  "career": {
+    "categories": {
+      "Schule": "School",
+      "Studium": "Higher education",
+      "Arbeit": "Work",
+      "Weiterbildung": "Continuing education"
+    },
+    "title": "Career",
+    "education": "Education",
+    "experience": "Experience",
+    "loading": "Loading…",
+    "loadError": "Could not load entries.",
+    "saveError": "Change failed. Please try again.",
+    "retry": "Retry",
+    "empty": "No entries yet.",
+    "add": "Add",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirmDelete": "Delete this entry?",
+    "save": "Save",
+    "cancel": "Cancel",
+    "invalid": "Complete all required fields and enter valid dates from the year 1000 onwards. The end date must not precede the start date. Text fields are limited to 255 characters and responsibilities to 65535 bytes.",
+    "validation": {
+      "required": "This field is required.",
+      "date": "Enter a valid date from the year 1000 onwards.",
+      "dateOrder": "The end date must not precede the start date.",
+      "length": "A maximum of 255 characters is allowed.",
+      "bytes": "A maximum of 65535 bytes is allowed."
+    },
+    "fields": {
+      "institution": "Institution",
+      "field_of_study": "Field of study",
+      "qualification": "Qualification",
+      "employer": "Employer",
+      "position": "Position",
+      "responsibilities": "Responsibilities",
+      "start_date": "Start date",
+      "end_date": "End date"
     }
   }
 }

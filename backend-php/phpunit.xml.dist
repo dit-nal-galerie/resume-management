@@ -11,6 +11,7 @@
         </testsuite>
         <testsuite name="Integration">
             <directory>tests/Integration</directory>
+            <file>tests/SchemaTest.php</file>
         </testsuite>
         <testsuite name="Services">
             <directory>tests/Services</directory>

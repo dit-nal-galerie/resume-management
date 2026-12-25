@@ -15,6 +15,7 @@ import ProtectedSession from './shared/auth/ProtectedSession';
 // damit der initial geladene Bundle klein bleibt. Der QueryClientProvider
 // kommt ausschließlich aus index.tsx (kein zweiter Client in der App).
 const Profile = lazy(() => import('./components/profile/Profile'));
+const CareerPage = lazy(() => import('./components/career/CareerPage'));
 const ResumeList = lazy(() => import('./components/ResumeList'));
 const ResumeEditContainer = lazy(() => import('./components/resume/ResumeEditContainer'));
 const ChangeAccessData = lazy(() => import('./components/profile/ChangeAccessData'));
@@ -41,6 +42,14 @@ const App: React.FC = () => (
             {/* Route für die Startseite und die explizite Login-Seite (eager) */}
             <Route path="/" element={page(<Login />)} />
             <Route path="/login" element={page(<Login />)} />
+            <Route
+              path="/career"
+              element={page(
+                <Suspense fallback={<PageLoader />}>
+                  <CareerPage />
+                </Suspense>
+              )}
+            />
             {/* Route für die Profilseite des Benutzers */}
             <Route
               path="/profile"
@@ -118,7 +127,7 @@ const App: React.FC = () => (
       {/* Cookie-Consent-Banner (S-01): bis zur Entscheidung sichtbar */}
       <ConsentBanner />
     </BrowserRouter>
-    <ReactQueryDevtools initialIsOpen={process.env.NODE_ENV !== 'production'} />
+    <ReactQueryDevtools initialIsOpen={false} />
   </ConsentProvider>
 );
 

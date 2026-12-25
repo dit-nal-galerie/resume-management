@@ -12,8 +12,10 @@ use App\Controllers\ContactController;
 use App\Controllers\HistoryController;
 use App\Controllers\ConsentController;
 use App\Controllers\PhotoController;
+use App\Controllers\BiographyController;
 use App\Config\ConfigLoader;
 use App\Config\DB;
+use App\Middleware\ExpectedLoginIdMiddleware;
 
 return function (App $app) {
   //
@@ -38,6 +40,18 @@ return function (App $app) {
   $app->post('/me/photo', [PhotoController::class, 'upload']);
   $app->get('/me/photo', [PhotoController::class, 'get']);
   $app->delete('/me/photo', [PhotoController::class, 'delete']);
+  $app
+    ->map(['GET', 'POST'], '/me/{type:education|experience}', [
+      BiographyController::class,
+      'handle',
+    ])
+    ->add(new ExpectedLoginIdMiddleware());
+  $app
+    ->map(['GET', 'PUT', 'DELETE'], '/me/{type:education|experience}/{id}', [
+      BiographyController::class,
+      'handle',
+    ])
+    ->add(new ExpectedLoginIdMiddleware());
 
   //
   // 2. Resume

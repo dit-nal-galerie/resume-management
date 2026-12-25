@@ -25,6 +25,9 @@ const AppLayout: React.FC<React.PropsWithChildren> = ({ children }) => {
   } else if (pathname === '/resumes') {
     pageId = PageId.ResumeList;
     title = t('resumeList.title');
+  } else if (pathname === '/career') {
+    pageId = PageId.Career;
+    title = t('career.title');
   } else if (matchPath('/resume/:resumeId', pathname)) {
     pageId = PageId.ResumeEdit;
     const id = matchPath('/resume/:resumeId', pathname)?.params.resumeId;

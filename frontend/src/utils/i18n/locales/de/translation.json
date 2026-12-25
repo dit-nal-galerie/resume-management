@@ -58,6 +58,9 @@
   "login": {
     "title": "Anmelden",
     "sessionExpired": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
+    "logoutFailed": "Die Abmeldung war nicht möglich. Ihre Sitzung ist möglicherweise noch aktiv. Wenden Sie sich an den Support, wenn Sie sich nicht abmelden können.",
+    "retryLogout": "Abmeldung erneut versuchen",
+    "coordinationFailed": "Die Anmeldung ist nicht möglich, weil Sitzungsänderungen nicht sicher zwischen Tabs koordiniert werden können. Ihre bestehende Sitzung wurde nicht geändert.",
     "username": "Benutzername",
     "password": "Passwort",
     "loginButton": "Anmelden",
@@ -104,6 +107,7 @@
     "email": "E-Mail",
     "phone": "Telefon",
     "mobile": "Mobiltelefon",
+    "bio": "Biografie",
     "address": "Adresse",
     "city": "Stadt",
     "postalCode": "Postleitzahl",
@@ -280,6 +284,7 @@
   "api": {
     "error": {
       "server": "Serverfehler Bitte versuchen Sie es später erneut",
+      "sessionCoordination": "Eine Sitzungsänderung konnte nicht sicher koordiniert werden. Private Daten bleiben verborgen. Laden Sie die Seite zur erneuten Prüfung neu.",
       "login_failed": "Anmeldung fehlgeschlagen",
       "user_update_failed": "Benutzeraktualisierung fehlgeschlagen",
       "user_fetch_failed": "Benutzerdaten konnten nicht geladen werden",
@@ -547,6 +552,46 @@
         "validToken": "Token ist gültig",
         "passwordChanged": "Passwort wurde erfolgreich zurückgesetzt"
       }
+    }
+  },
+  "career": {
+    "categories": {
+      "Schule": "Schule",
+      "Studium": "Studium",
+      "Arbeit": "Arbeit",
+      "Weiterbildung": "Weiterbildung"
+    },
+    "title": "Lebenslauf",
+    "education": "Ausbildung",
+    "experience": "Berufserfahrung",
+    "loading": "Wird geladen…",
+    "loadError": "Einträge konnten nicht geladen werden.",
+    "saveError": "Änderung fehlgeschlagen. Bitte erneut versuchen.",
+    "retry": "Erneut versuchen",
+    "empty": "Noch keine Einträge.",
+    "add": "Hinzufügen",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "confirmDelete": "Diesen Eintrag wirklich löschen?",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "invalid": "Bitte alle Pflichtfelder ausfüllen und gültige Daten ab dem Jahr 1000 eingeben. Das Enddatum darf nicht vor dem Startdatum liegen. Textfelder dürfen höchstens 255 Zeichen und Aufgaben höchstens 65535 Bytes enthalten.",
+    "validation": {
+      "required": "Dieses Feld ist erforderlich.",
+      "date": "Bitte ein gültiges Datum ab dem Jahr 1000 eingeben.",
+      "dateOrder": "Das Enddatum darf nicht vor dem Startdatum liegen.",
+      "length": "Höchstens 255 Zeichen sind erlaubt.",
+      "bytes": "Höchstens 65535 Bytes sind erlaubt."
+    },
+    "fields": {
+      "institution": "Institution",
+      "field_of_study": "Studienfach",
+      "qualification": "Abschluss",
+      "employer": "Arbeitgeber",
+      "position": "Position",
+      "responsibilities": "Aufgaben",
+      "start_date": "Startdatum",
+      "end_date": "Enddatum"
     }
   }
 }

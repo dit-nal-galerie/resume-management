@@ -4,6 +4,7 @@
 --                db/migrations/002_audit_log.sql,
 --                db/migrations/010_performance_indexes.sql
 --                db/migrations/011_user_photo.sql
+--                db/migrations/012_career_entries.sql
 
 CREATE TABLE IF NOT EXISTS user_consent (
     loginid INTEGER PRIMARY KEY NOT NULL, -- = authentification.id (loginid aus JWT)
@@ -29,11 +30,41 @@ CREATE INDEX IF NOT EXISTS idx_authentification_loginname
     ON authentification (loginname);
 
 -- S-36 (011_user_photo.sql): Profilfoto als optionaler BLOB.
+-- SQLite TEXT speichert Unicode; MySQL utf8mb4/COLLATE wird hier nicht emuliert.
 CREATE TABLE IF NOT EXISTS users (
     userid INTEGER PRIMARY KEY AUTOINCREMENT,
     loginid INTEGER NOT NULL,
     photo BLOB DEFAULT NULL
 );
+
+CREATE TABLE IF NOT EXISTS user_education (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    userid INTEGER NOT NULL,
+    start_date TEXT NOT NULL,
+    end_date TEXT,
+    category TEXT NOT NULL DEFAULT 'Studium'
+        CHECK (category IN ('Schule', 'Studium', 'Weiterbildung')),
+    institution TEXT NOT NULL CHECK (length(institution) <= 255),
+    field_of_study TEXT NOT NULL CHECK (length(field_of_study) <= 255),
+    qualification TEXT NOT NULL CHECK (length(qualification) <= 255),
+    CHECK (end_date IS NULL OR end_date >= start_date),
+    FOREIGN KEY (userid) REFERENCES users(userid) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_education_user_start ON user_education (userid, start_date);
+
+CREATE TABLE IF NOT EXISTS user_experience (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    userid INTEGER NOT NULL,
+    start_date TEXT NOT NULL,
+    end_date TEXT,
+    category TEXT NOT NULL DEFAULT 'Arbeit' CHECK (category = 'Arbeit'),
+    employer TEXT NOT NULL CHECK (length(employer) <= 255),
+    position TEXT NOT NULL CHECK (length(position) <= 255),
+    responsibilities TEXT NOT NULL,
+    CHECK (end_date IS NULL OR end_date >= start_date),
+    FOREIGN KEY (userid) REFERENCES users(userid) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_experience_user_start ON user_experience (userid, start_date);
 
 -- S-08 (002_audit_log.sql): Audit-Log – SQLite-Pendant (JSON → TEXT,
 -- TIMESTAMP → TEXT DEFAULT CURRENT_TIMESTAMP). Fremdschlüssel auf

@@ -4,6 +4,7 @@ import './index.css';
 import './styles.css';
 import App from './App';
 import './custom.css';
+import './utils/i18n/i18n';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 export const queryClient = new QueryClient({

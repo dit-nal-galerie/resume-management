@@ -16,7 +16,7 @@ class DB
 
     try {
       return new PDO(
-        "mysql:host={$config['DB_HOST']};port={$config['DB_PORT']};dbname={$config['DB_NAME']};charset=utf8",
+        self::dsn($config),
         $config['DB_USER'],
         $config['DB_PASSWORD'],
         self::sslOptions(),
@@ -24,6 +24,11 @@ class DB
     } catch (PDOException $e) {
       die('DB connection failed: ' . $e->getMessage());
     }
+  }
+
+  public static function dsn(array $config): string
+  {
+    return "mysql:host={$config['DB_HOST']};port={$config['DB_PORT']};dbname={$config['DB_NAME']};charset=utf8mb4";
   }
 
   /**

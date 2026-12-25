@@ -5,6 +5,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import Login from '../Login';
 import i18n from 'utils/i18n/i18n';
@@ -27,18 +28,22 @@ jest.mock('../../../shared/consent/ConsentContext', () => ({
 const mockLogin = login as jest.Mock;
 const mockGetAnredeAndName = getUserAnredeAndName as jest.Mock;
 
-const renderLogin = (sessionLost = false) =>
+const renderLogin = (sessionLost = false, logoutFailed = false) =>
   render(
-    <MemoryRouter
-      initialEntries={[{ pathname: '/login', state: sessionLost ? { sessionLost } : null }]}
-    >
-      <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route path="/resumes" element={<p>resumes-seite</p>} />
-        <Route path="/profile" element={<p>profil-seite</p>} />
-        <Route path="/restore" element={<p>restore-seite</p>} />
-      </Routes>
-    </MemoryRouter>
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter
+        initialEntries={[
+          { pathname: '/login', state: sessionLost ? { sessionLost, logoutFailed } : null },
+        ]}
+      >
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/resumes" element={<p>resumes-seite</p>} />
+          <Route path="/profile" element={<p>profil-seite</p>} />
+          <Route path="/restore" element={<p>restore-seite</p>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
   );
 
 const submit = async (user: string, password: string) => {
@@ -85,6 +90,12 @@ describe('Login (S-06 Fehlermodell)', () => {
     expect(screen.queryByText(i18n.t('login.sessionExpired'))).not.toBeInTheDocument();
   });
 
+  it('warns when sign-out could not be coordinated', () => {
+    renderLogin(true, true);
+    expect(screen.getByRole('alert')).toHaveTextContent(i18n.t('login.logoutFailed'));
+    expect(mockGetAnredeAndName).not.toHaveBeenCalled();
+  });
+
   it('übersetzt den Hinweis auch auf Englisch', async () => {
     await i18n.changeLanguage('en');
     renderLogin(true);
@@ -114,6 +125,36 @@ describe('Login (S-06 Fehlermodell)', () => {
 
     expect(await screen.findByText(i18n.t('api.error.network'))).toBeInTheDocument();
     expect(screen.queryByText('Überprüfen Sie den Benutzernamen')).not.toBeInTheDocument();
+  });
+
+  it('does not send credentials if secure session coordination is unavailable', async () => {
+    const crypto = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
+
+    Object.defineProperty(globalThis, 'crypto', { configurable: true, value: undefined });
+    try {
+      renderLogin();
+      await submit('demo', 'password');
+      expect(await screen.findByText(i18n.t('login.coordinationFailed'))).toBeInTheDocument();
+      expect(mockLogin).not.toHaveBeenCalled();
+    } finally {
+      if (crypto) Object.defineProperty(globalThis, 'crypto', crypto);
+    }
+  });
+
+  it('does not send credentials when both session transports are unavailable', async () => {
+    const storage = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('storage blocked');
+    });
+
+    try {
+      expect(globalThis.crypto).toBeDefined();
+      renderLogin();
+      await submit('demo', 'password');
+      expect(await screen.findByText(i18n.t('login.coordinationFailed'))).toBeInTheDocument();
+      expect(mockLogin).not.toHaveBeenCalled();
+    } finally {
+      storage.mockRestore();
+    }
   });
 
   it('meldet unbekannte Nutzer mit login.invalidCredentials und Feldfehlern', async () => {

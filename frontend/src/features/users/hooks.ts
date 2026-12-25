@@ -7,7 +7,11 @@ export function useLogin() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: api.login,
+    mutationFn: (payload: Parameters<typeof api.login>[0]) => {
+      qc.clear();
+
+      return api.login(payload);
+    },
     onSuccess: () => {
       // Profil neu laden
       qc.invalidateQueries({ queryKey: usersKeys.profile() });
@@ -19,7 +23,11 @@ export function useLogout() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: api.logout,
+    mutationFn: () => {
+      qc.clear();
+
+      return api.logout();
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: usersKeys.profile() });
     },

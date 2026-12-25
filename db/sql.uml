@@ -21,6 +21,28 @@ class Users {
     +photo : MEDIUMBLOB [NULL, max. 5 MB upload]
 }
 
+class User_education {
+    +id : INT {PK}
+    +userid : INT {FK}
+    +start_date : DATE
+    +end_date : DATE [NULL]
+    +category : ENUM('Schule', 'Studium', 'Weiterbildung') [default 'Studium']
+    +institution : VARCHAR(255)
+    +field_of_study : VARCHAR(255)
+    +qualification : VARCHAR(255)
+}
+
+class User_experience {
+    +id : INT {PK}
+    +userid : INT {FK}
+    +start_date : DATE
+    +end_date : DATE [NULL]
+    +category : ENUM('Arbeit') [default 'Arbeit']
+    +employer : VARCHAR(255)
+    +position : VARCHAR(255)
+    +responsibilities : TEXT
+}
+
 class Anrede {
     +id : INT {PK}
     +text : VARCHAR(20)
@@ -92,6 +114,8 @@ class Audit_log {
 }
 
 Users "1" --> "1" Authentification : loginid
+Users "1" --> "0..*" User_education : userid
+Users "1" --> "0..*" User_experience : userid
 User_consent "0..*" --> "1" Authentification : loginid
 Audit_log "0..*" --> "1" Authentification : loginid
 Users "1" --> "0..*" Companies : ref

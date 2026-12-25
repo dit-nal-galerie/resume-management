@@ -10,7 +10,10 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { PageId } from './PageId';
 import { AboutModal } from '../AboutModal';
-import { getUserAnredeAndName, logout } from '../../shared/api/queries';
+import { getUserAnredeAndName } from '../../shared/api/queries';
+import { useSessionIdentity } from '../../shared/auth/sessionIdentity';
+import { useLogoutAction } from '../../shared/auth/useLogoutAction';
+import { sessionGeneration, subscribeSessionChanges } from '../../shared/auth/sessionChanges';
 
 interface PageHeaderProps {
   pageTitle: string;
@@ -23,30 +26,32 @@ const menuItemClassName =
 const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { status: logoutStatus, hasFailure: logoutFailed, performLogout } = useLogoutAction();
+  const sessionIdentity = useSessionIdentity();
   const [storedUser, setStoredUser] = useState<{ name: string; anredeText: string } | null>(null);
 
   useEffect(() => {
+    let active = true;
+    const generation = sessionGeneration();
+    const unsubscribe = subscribeSessionChanges(() => setStoredUser(null));
+
     getUserAnredeAndName()
-      .then(setStoredUser)
-      .catch(() => setStoredUser(null));
+      .then((user) => {
+        if (active && generation === sessionGeneration()) setStoredUser(user);
+      })
+      .catch(() => {
+        if (active) setStoredUser(null);
+      });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
-  const handleLogout = () => {
-    // H-25 (ts:S9383): kein floating Promise. logout() ist best effort
-    // (verschluckt Server-Fehler selbst) - sollte dennoch etwas ablehnen,
-    // wird trotzdem zum Login navigiert.
-    void logout()
-      .then(gotoLogin)
-      .catch((error) => {
-        console.warn('Logout failed:', error);
-        gotoLogin();
-      });
-  };
-  const gotoLogin = () => {
-    navigate('/login');
-  };
   const [isAboutOpen, setIsAboutOpen] = useState(false);
-  const showAccountActions = Boolean(storedUser) && pageId !== PageId.Login;
+  const showAccountActions =
+    (sessionIdentity !== undefined || Boolean(storedUser)) && pageId !== PageId.Login;
 
   return (
     <>
@@ -83,6 +88,16 @@ const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
                         {t('resumeList.newResume')}
                       </MenuItem>
                     )}
+                    {pageId !== PageId.Career && (
+                      <MenuItem
+                        as={Button}
+                        variant="ghost"
+                        className={menuItemClassName}
+                        onClick={() => navigate('/career')}
+                      >
+                        {t('career.title')}
+                      </MenuItem>
+                    )}
                     {pageId !== PageId.ResumeList && (
                       <MenuItem
                         as={Button}
@@ -117,7 +132,8 @@ const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
                       as={Button}
                       variant="ghost"
                       className={menuItemClassName}
-                      onClick={handleLogout}
+                      disabled={logoutStatus === 'pending'}
+                      onClick={() => void performLogout()}
                     >
                       {t('common.logout')}
                     </MenuItem>
@@ -136,6 +152,22 @@ const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
           </Menu>
         </div>
       </header>
+      {logoutFailed && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-2 rounded-lg border border-red-700 bg-red-50 p-3 text-sm text-red-900"
+        >
+          <p className="min-w-0 flex-1">{t('login.logoutFailed')}</p>
+          <button
+            type="button"
+            disabled={logoutStatus === 'pending'}
+            className="min-h-11 rounded border border-red-800 px-3 font-semibold"
+            onClick={() => void performLogout()}
+          >
+            {t('login.retryLogout')}
+          </button>
+        </div>
+      )}
       <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
     </>
   );
