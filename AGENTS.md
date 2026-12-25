@@ -27,9 +27,19 @@ Monorepo: `frontend/` + `backend-php/` + `db/` + `interfaces/`.
 - **i18n**: every new UI string goes into `de/translation.json` AND `en/translation.json` (Playwright runs with `locale: 'de-DE'`).
 - **API routes**: new endpoints use the **`/me/*` canonical** style (`/me/skills`, `/me/documents`, `/me/photo`, `/me/consent`, `/analytics/events`); new paths are added as aliases *in addition* to existing ones, never replacing them. Route names stay aligned across `frontend/src/shared/api/queries.ts` and `backend-php/src/Routes/api.php`.
 - Secrets only in env / `.gitignore` — never in git. Prettier is the canonical PHP formatter (`npm run check:php`).
+- **Formatting**: never reformat code by hand or ask the model to rewrite it for style — run the project formatter commands instead: `npm run format:frontend`, `npm run format:php` (or `npm run format` for both), fix check failures with the matching `format:*` command. Scope formatting to files touched by the task (targeted `npx prettier --write <path>`); no mass reformatting in feature PRs. IDE save-hooks may use the same commands.
 - Never commit without explicit user request.
 - All values/strings that reach the UI pass through the PHP API + i18n keys (no hardcoded German in FE components).
 - **SRP (Single Responsibility Principle)**: every module, class, service and React component has exactly one reason to change. Keep controllers thin, one concern per service (e.g. `FileStorageService` ≠ `UploadQuotaService`), presentation separate from data logic in components/hooks. If a unit grows beyond one responsibility — split it in the same PR; reviewers check this.
+
+### Local development and database safety
+
+- Use the installed **MAMP** PHP, Apache and MySQL for local development and local MySQL-backed tests; do not silently substitute another local stack. CI and deployed environments retain their own infrastructure.
+- `config/dev.json` is tracked and contains non-secret development settings. Use it as the local configuration reference, including `DB_HOST`, `DB_PORT` and `DB_NAME`; never guess the MySQL port. Check MAMP's configured port and service status if a connection fails. Actual secrets must remain outside Git.
+- Check the **effective** configuration before connecting: `APP_ENV=dev` selects `dev.json`, but `DB_*` environment variables override it. Verify the MAMP executable, host, port and database identity; do not print credentials. Report a precise blocker if MAMP is stopped, unavailable or settings disagree.
+- The existing local database is a protected recovery source. Do not write to it, reset it, or run migrations or tests against it during development. A separate local working database must be explicitly identified and configured before MySQL-backed development; destructive tests need a further isolated test database. SQLite in-memory unit tests remain valid.
+- Before any import, test reset or migration, verify the actual target and inspect SQL for hard-coded database names or `USE` statements. Stop if the target is ambiguous. Never create, overwrite or restore a database without confirming its target and authorization.
+- After successful tests, update an explicitly approved target database only with the appropriate versioned migrations, after a verified backup and confirmation of the target; never apply schema changes directly. Local database changes do not authorize demo or production rollout.
 
 ### Token Economy (all agents)
 
@@ -57,6 +67,33 @@ Goal: cut ~30–40% of daily token spend without losing test coverage or review 
   full subagent transcripts or raw tool output in the main session.
 - **Web tools**: 1–2 precise `websearch`/`webfetch` queries instead of many broad ones;
   load each `skill` at most once per session.
+- **QA fan-out ban**: at most **one** QA session check per PR/task, dispatched only at the
+  hand-off (when development is finished) — never per micro-step. No parallel QA + controller +
+  devops for the same question: one verdict is enough. Reuse a green QA verdict for the same
+  commit; re-run only after a new commit. Intermediate checks are always targeted runs
+  (`--testPathPattern`, single file, `--silent`); the full suite runs once per task.
+- **E2E retries**: before the first E2E run, verify the environment (MAMP port, DB name,
+  server status) in one cheap step. Never build a "Retry …" chain across sessions.
+- **Status queries → `git_jira`**: all read-only CI/PR/Jira-status queries go to the
+  `git_jira` subagent (cheap model); the orchestrator keeps every Jira/Git write itself.
+- **Context limit 100k**: when a session exceeds ~100k context, the orchestrator stops and
+  compacts or starts a new session (skill `session-handoff`) — never keeps inflating it.
+
+### Session topology & work units
+
+- The orchestrator session is the ONLY long-lived session; it stays under 100k context and
+  delegates everything. On the limit it uses the `session-handoff` skill.
+- The session unit is a **bounded deliverable** (one PR-sized change, one migration, one
+  report, one verification run), not a Jira task. A task larger than ~1 day of work or more
+  than 3-4 dispatches MUST be split into ordered steps in ROADMAP_TASKS.md first; each step
+  is its own dispatch and its own fresh session.
+- Every subagent dispatch starts a fresh subagent session for one bounded task. Never resume
+  a subagent session from an older task; batch related checks into ONE session instead of one
+  session per check. A subagent session ends with a compact report; it never hands off state
+  to another session itself.
+- The orchestrator compacts or hands off at STEP boundaries, never at task end
+  (SCRUM-37 lesson: one orchestrator + one frontend session carried a multi-day task,
+  ~75M cache read).
 
 ---
 
