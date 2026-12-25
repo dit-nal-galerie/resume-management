@@ -5,6 +5,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import Login from '../Login';
 import i18n from 'utils/i18n/i18n';
@@ -29,16 +30,18 @@ const mockGetAnredeAndName = getUserAnredeAndName as jest.Mock;
 
 const renderLogin = (sessionLost = false) =>
   render(
-    <MemoryRouter
-      initialEntries={[{ pathname: '/login', state: sessionLost ? { sessionLost } : null }]}
-    >
-      <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route path="/resumes" element={<p>resumes-seite</p>} />
-        <Route path="/profile" element={<p>profil-seite</p>} />
-        <Route path="/restore" element={<p>restore-seite</p>} />
-      </Routes>
-    </MemoryRouter>
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter
+        initialEntries={[{ pathname: '/login', state: sessionLost ? { sessionLost } : null }]}
+      >
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/resumes" element={<p>resumes-seite</p>} />
+          <Route path="/profile" element={<p>profil-seite</p>} />
+          <Route path="/restore" element={<p>restore-seite</p>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
   );
 
 const submit = async (user: string, password: string) => {

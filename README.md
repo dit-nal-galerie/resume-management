@@ -72,6 +72,9 @@ Liste nicht ausgegeben.
 ### 👤 Benutzerprofil
 
 - Anzeigen & Bearbeiten von Benutzerdaten (Name, Adresse, Kontakt)
+- Unter „Lebenslauf“ (`/career`) Stationen in Schule, Studium, Arbeit und Weiterbildung verwalten. Profil und Registrierung enthalten kein Biografie-Freitextfeld; gespeicherter Biografie-Freitext bleibt beim Speichern des Profils erhalten.
+- Career-Anfragen binden die vom Server geprüfte Benutzerkennung über `X-Expected-Login-Id`; bei Sitzungswechseln werden private Daten ausgeblendet und die Identität erneut geprüft. Bei nicht verfügbaren Tab-Signalen erfolgt die erneute Prüfung beim Fokus.
+- Wenn Web Locks verfügbar sind, wird ein abgebrochener An- oder Abmeldevorgang beim Fokus erkannt und die Sitzung vor der Anzeige privater Inhalte erneut geprüft. Ohne Web Locks bleibt ein unvollständig signalisierter Vorgang bis zum Neuladen gesperrt.
 - Ein vorhandenes Profilfoto lässt sich per Klick oder Tastatur in einer vergrößerten Ansicht öffnen und mit Escape oder der Schließen-Schaltfläche schließen.
 - Zugangsdaten (Loginname, Passwort, E-Mail) separat änderbar
 - Bei Passwortänderung: altes Passwort erforderlich
@@ -183,7 +186,18 @@ const Component = () => {
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/010_performance_indexes.sql`
   - `db/migrations/011_user_photo.sql` (SCRUM-36, nullable MEDIUMBLOB-Spalte `users.photo` für Profilfotos; Upload-Limit 5 MB):
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/011_user_photo.sql`
+  - `db/migrations/012_career_entries.sql` (SCRUM-37, private Lebenslauf-Stationen; einmalig nach 011):
+    `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/012_career_entries.sql`
+    Vor manueller Anwendung MySQL-/TiDB-Kompatibilität und Migrationsstand jeder Zielumgebung prüfen. `users.bio` wird in dieser Version des Schemas nicht angelegt. Da frühere/isolierte Varianten von 012 eine Biografie-Spalte angelegt haben könnten, muss DevOps vor Rollout die tatsächlichen Zielsysteme prüfen; falls dort `users.bio` vorhanden ist, ist dafür eine separate, versionierte Migration mit bestätigter Sicherung und ausdrücklicher Freigabe erforderlich. Das Löschen der Spalte ist irreversibel und vernichtet gespeicherte Inhalte. Diese Änderungen behaupten keinen erfolgten Rollout.
+
 - **Produktion:** `api.itprofi-4u.de` läuft separat und wird später angebunden
+
+### Biografie-API (SCRUM-37)
+
+- Authentifizierte private Stationen: `{type}` ist `education` oder `experience`. `GET /me/{type}` liefert `200 {"success":true,"entries":[...]}`; `POST /me/{type}` liefert `201 {"success":true,"entry":{...}}`. `GET` bzw. `PUT /me/{type}/{id}` liefert `200 {"success":true,"entry":{...}}`; `DELETE` auf denselben Pfad liefert `200 {"success":true}`. Listen sind nach `start_date` und danach `id` absteigend sortiert.
+- POST und PUT erwarten ein vollständiges JSON-Objekt: `category`, `start_date`, optional `end_date` (`null` oder weggelassen für laufend), bei education `institution`, `field_of_study`, `qualification`, bei experience `employer`, `position`, `responsibilities`. Für `education` sind `Schule`, `Studium` und `Weiterbildung` erlaubt, für `experience` nur `Arbeit`. Textfelder sind nichtleer; außer `responsibilities` höchstens 255 Unicode-Zeichen, `responsibilities` höchstens 65535 UTF-8-Bytes. Daten sind echte Kalenderdaten `YYYY-MM-DD` (Jahr 1000–9999); Ende ≥ Anfang. Antworten enthalten `id`, Kategorie, Daten und die jeweiligen Textfelder, kein `userid`.
+- Eigentümer wird aus dem JWT-Login abgeleitet; Client-`userid` wird ignoriert. Ungültige Eingaben ergeben `400`, fehlende/ungültige Authentifizierung `401`, fremde oder fehlende Stationen `404`, jeweils JSON `{"success":false,"error":"..."}`. Löschung des Users löscht dessen Stationen. `resumes`/`history` betreffen Bewerbungen, nicht Lebenslaufstationen.
+- Die UI bietet über „Lebenslauf“ (`/career`) separate Listen sowie das Anlegen, Bearbeiten und Löschen von Stationen in Schule, Studium, Arbeit und Weiterbildung. Der Playwright-CRUD-Test verwendet gemockte API-Antworten.
 
 **Lokale Entwicklung:**
 

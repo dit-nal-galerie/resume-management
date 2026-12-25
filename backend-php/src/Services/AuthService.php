@@ -31,7 +31,15 @@ class AuthService
     try {
       $secret = $_ENV['JWT_SECRET'] ?? 'default_jwt_secret';
       $decoded = JWT::decode($token, new Key($secret, 'HS256'));
-      return $decoded->loginid ?? null;
+      $loginid = $decoded->loginid ?? null;
+      if (
+        (!is_int($loginid) && !(is_string($loginid) && preg_match('/^[1-9][0-9]*$/D', $loginid))) ||
+        filter_var($loginid, FILTER_VALIDATE_INT) === false ||
+        (int) $loginid < 1
+      ) {
+        return null;
+      }
+      return (int) $loginid;
     } catch (\Throwable $e) {
       // Token ungültig / abgelaufen
       return null;

@@ -1,0 +1,469 @@
+import { test, expect, Page } from '@playwright/test';
+import { apiPath, DEV_ORIGIN, gotoPage } from './support';
+
+test('consent and career controls are clickable without hiding devtools', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.route(apiPath('/me'), (route) =>
+    route.fulfill({ json: { loginid: 1, loginname: 'demo' } })
+  );
+  await page.route(apiPath('/meanrede'), (route) =>
+    route.fulfill({ json: { name: 'Demo', anredeText: '' } })
+  );
+  await page.route(apiPath('/me/consent'), (route) =>
+    route.fulfill({ json: { auth: false, consent: null } })
+  );
+  for (const type of ['education', 'experience']) {
+    await page.route(apiPath(`/me/${type}`), (route) =>
+      route.fulfill({ json: { success: true, entries: [] } })
+    );
+  }
+  await page.goto('/career');
+  await page.getByRole('button', { name: 'Nur notwendige', exact: true }).click();
+  await expect(page.getByTestId('consent-banner')).toBeHidden();
+  const school = page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: 'Schule', exact: true }) });
+
+  await school.getByRole('button', { name: 'Hinzufügen', exact: true }).click();
+  await expect(school.getByLabel('Institution')).toBeVisible();
+});
+
+// Use a free E2E_PORT: the Playwright config reuses an existing server on that port.
+// Each viewport is a separate test, and layout checks run in empty, form and populated states.
+async function checkResponsiveLayout(page: Page, viewportWidth: number) {
+  expect(page.viewportSize()?.width).toBe(viewportWidth);
+  const sizes = await page.locator('main section button:visible').evaluateAll((buttons) =>
+    buttons.map((button) => ({
+      width: button.getBoundingClientRect().width,
+      height: button.getBoundingClientRect().height,
+    }))
+  );
+
+  expect(sizes.length).toBeGreaterThan(0);
+  expect(sizes.every(({ width, height }) => width >= 44 && height >= 44)).toBe(true);
+  expect(await page.evaluate(() => document.scrollingElement!.scrollWidth <= innerWidth)).toBe(
+    true
+  );
+}
+
+for (const viewport of [
+  { width: 320, height: 640 },
+  { width: 375, height: 667 },
+  { width: 768, height: 1024 },
+  { width: 1024, height: 768 },
+]) {
+  test(`career CRUD and reload at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.route(apiPath('/me'), (route) =>
+      route.fulfill({ json: { loginid: 1, loginname: 'demo' } })
+    );
+    await page.route(apiPath('/meanrede'), (route) =>
+      route.fulfill({ json: { name: 'Demo', anredeText: '' } })
+    );
+    const data: Record<string, Array<Record<string, unknown>>> = { education: [], experience: [] };
+    let nextId = 1;
+
+    await page.route(
+      (url) =>
+        url.origin !== DEV_ORIGIN && /\/me\/(education|experience)(\/\d+)?$/.test(url.pathname),
+      async (route) => {
+        const parts = new URL(route.request().url()).pathname.split('/');
+        const type = parts[2];
+        const id = Number(parts[3]);
+        const method = route.request().method();
+
+        if (method === 'POST') data[type].push({ ...route.request().postDataJSON(), id: nextId++ });
+        if (method === 'PUT')
+          data[type] = data[type].map((entry) =>
+            entry.id === id ? { ...route.request().postDataJSON(), id } : entry
+          );
+        if (method === 'DELETE') data[type] = data[type].filter((entry) => entry.id !== id);
+        await route.fulfill({
+          json:
+            method === 'GET'
+              ? { success: true, entries: data[type] }
+              : { success: true, entry: data[type][0] },
+        });
+      }
+    );
+    await gotoPage(page, '/career');
+    await expect(page.getByRole('heading', { name: 'Schule', exact: true })).toBeVisible();
+    await checkResponsiveLayout(page, viewport.width);
+    for (const [heading, first, second, third] of [
+      ['Schule', 'Institution', 'Studienfach', 'Abschluss'],
+      ['Studium', 'Institution', 'Studienfach', 'Abschluss'],
+      ['Arbeit', 'Arbeitgeber', 'Position', 'Aufgaben'],
+      ['Weiterbildung', 'Institution', 'Studienfach', 'Abschluss'],
+    ]) {
+      const section = page
+        .locator('section')
+        .filter({ has: page.getByRole('heading', { name: heading, exact: true }) });
+
+      await section.getByRole('button', { name: 'Hinzufügen' }).click();
+      await checkResponsiveLayout(page, viewport.width);
+      await section.getByRole('button', { name: 'Speichern' }).click();
+      const requiredField = section.getByLabel(first);
+
+      await expect(requiredField).toHaveAttribute('aria-invalid', 'true');
+      const errorId = await requiredField.getAttribute('aria-describedby');
+
+      expect(errorId).toBeTruthy();
+      await expect(section.locator(`[id="${errorId}"]`)).toHaveText(
+        'Dieses Feld ist erforderlich.'
+      );
+      await section.getByLabel(first).fill('Original');
+      await expect(requiredField).toHaveAttribute('aria-invalid', 'false');
+      await section.getByLabel(second).fill('Test');
+      await section.getByLabel(third).fill('Test');
+      await section.getByLabel('Startdatum').fill('2020-01-01');
+      await section.getByRole('button', { name: 'Speichern' }).click();
+      await expect(section.getByText('Original')).toBeVisible();
+      await section.getByRole('button', { name: 'Bearbeiten Original' }).click();
+      await section.getByLabel(first).fill('Geändert');
+      await section.getByRole('button', { name: 'Speichern' }).click();
+      await expect(section.getByText('Geändert')).toBeVisible();
+      await checkResponsiveLayout(page, viewport.width);
+    }
+    await page.reload();
+    await page.addStyleTag({ content: '.tsqd-parent-container { display: none !important; }' });
+    expect(data.education.map((entry) => entry.category)).toEqual([
+      'Schule',
+      'Studium',
+      'Weiterbildung',
+    ]);
+    expect(data.experience[0].category).toBe('Arbeit');
+    for (const heading of ['Schule', 'Studium', 'Arbeit', 'Weiterbildung']) {
+      const section = page
+        .locator('section')
+        .filter({ has: page.getByRole('heading', { name: heading, exact: true }) });
+
+      await expect(section.getByText('Geändert')).toBeVisible();
+      await section.getByRole('button', { name: 'Bearbeiten Geändert' }).click();
+      page.once('dialog', (dialog) => dialog.accept());
+      await section.getByRole('button', { name: 'Löschen Geändert' }).click();
+      await expect(section.getByText('Noch keine Einträge.')).toBeVisible();
+      await expect(section.locator('form')).toHaveCount(0);
+      await section.getByRole('button', { name: 'Hinzufügen' }).click();
+      await expect(
+        section.getByLabel(heading === 'Arbeit' ? 'Arbeitgeber' : 'Institution')
+      ).toHaveValue('');
+      await section.getByRole('button', { name: 'Abbrechen' }).click();
+    }
+    await checkResponsiveLayout(page, viewport.width);
+  });
+}
+
+test('a second tab login hides old career data and reloads with the verified identity', async ({
+  page,
+  context,
+}) => {
+  let identity = 1;
+  let releaseLogin!: () => void;
+  const loginHeld = new Promise<void>((resolve) => {
+    releaseLogin = resolve;
+  });
+  const careerHeaders: string[] = [];
+
+  await context.route(apiPath('/me'), (route) =>
+    route.fulfill({ json: { loginid: identity, loginname: `user${identity}` } })
+  );
+  await context.route(apiPath('/login'), async (route) => {
+    await loginHeld;
+    identity = 2;
+    await route.fulfill({ json: { success: true } });
+  });
+  for (const type of ['education', 'experience']) {
+    await context.route(apiPath(`/me/${type}`), async (route) => {
+      const expected = route.request().headers()['x-expected-login-id'];
+
+      careerHeaders.push(expected);
+      if (expected !== String(identity)) {
+        await route.fulfill({
+          status: 409,
+          json: { success: false, error: 'backend.error.auth.identityChanged' },
+        });
+
+        return;
+      }
+      await route.fulfill({
+        json: {
+          success: true,
+          entries:
+            type === 'education'
+              ? [
+                  {
+                    id: identity,
+                    category: 'Schule',
+                    institution: `School ${identity}`,
+                    field_of_study: 'Field',
+                    qualification: 'Degree',
+                    start_date: '2020-01-01',
+                    end_date: null,
+                  },
+                ]
+              : [],
+        },
+      });
+    });
+  }
+  await page.route(apiPath('/meanrede'), (route) =>
+    route.fulfill({ json: { name: 'User', anredeText: '' } })
+  );
+  await gotoPage(page, '/career');
+  await expect(page.getByText('School 1')).toBeVisible();
+  const other = await context.newPage();
+
+  await other.route(apiPath('/meanrede'), (route) =>
+    route.fulfill({ status: 401, json: { error: 'backend.error.auth.unauthorized' } })
+  );
+  await gotoPage(other, '/login');
+  await other.getByLabel(/benutzername/i).fill('user2');
+  await other.getByLabel(/^passwort$/i).fill('password');
+  await other.getByRole('button', { name: /anmelden/i }).click();
+  await expect(page.getByText('School 1')).toHaveCount(0);
+  releaseLogin();
+  await expect(page.getByText('School 2')).toBeVisible();
+  expect(careerHeaders).toContain('1');
+  expect(careerHeaders).toContain('2');
+});
+
+test('a stale career mutation is rejected and never replayed after identity changes', async ({
+  page,
+}) => {
+  let identity = 1;
+  const mutations: string[] = [];
+
+  await page.route(apiPath('/me'), (route) =>
+    route.fulfill({ json: { loginid: identity, loginname: `user${identity}` } })
+  );
+  await page.route(apiPath('/meanrede'), (route) =>
+    route.fulfill({ json: { name: 'User', anredeText: '' } })
+  );
+  for (const type of ['education', 'experience']) {
+    await page.route(apiPath(`/me/${type}`), async (route) => {
+      const expected = route.request().headers()['x-expected-login-id'];
+
+      if (route.request().method() !== 'GET') mutations.push(expected);
+      if (expected !== String(identity)) {
+        await route.fulfill({
+          status: 409,
+          json: { success: false, error: 'backend.error.auth.identityChanged' },
+        });
+
+        return;
+      }
+      await route.fulfill({
+        json: {
+          success: true,
+          entries:
+            type === 'education'
+              ? [
+                  {
+                    id: identity,
+                    category: 'Schule',
+                    institution: `School ${identity}`,
+                    field_of_study: 'Field',
+                    qualification: 'Degree',
+                    start_date: '2020-01-01',
+                    end_date: null,
+                  },
+                ]
+              : [],
+        },
+      });
+    });
+  }
+  await gotoPage(page, '/career');
+  await expect(page.getByText('School 1')).toBeVisible();
+  const school = page.locator('section').filter({
+    has: page.getByRole('heading', { name: 'Schule', exact: true }),
+  });
+
+  await school.getByRole('button', { name: 'Hinzufügen' }).click();
+  await school.getByLabel('Institution').fill('Private draft');
+  await school.getByLabel('Studienfach').fill('Field');
+  await school.getByLabel('Abschluss').fill('Degree');
+  await school.getByLabel('Startdatum').fill('2020-01-01');
+  identity = 2; // The cross-tab notification is deliberately lost.
+  await school.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('School 1')).toHaveCount(0);
+  await expect(page.getByText('School 2')).toBeVisible();
+  expect(mutations).toEqual(['1']);
+  await expect(page.getByText('Private draft')).toHaveCount(0);
+});
+
+test('focus recovers after the tab holding a session change closes', async ({ page, context }) => {
+  let identity = 1;
+  let releaseLogin!: () => void;
+  const heldLogin = new Promise<void>((resolve) => {
+    releaseLogin = resolve;
+  });
+
+  await context.route(apiPath('/me'), (route) =>
+    route.fulfill({ json: { loginid: identity, loginname: `user${identity}` } })
+  );
+  await context.route(apiPath('/login'), async (route) => {
+    await heldLogin;
+    await route.abort().catch(() => undefined);
+  });
+  for (const type of ['education', 'experience']) {
+    await context.route(apiPath(`/me/${type}`), (route) =>
+      route.fulfill({
+        json: {
+          success: true,
+          entries:
+            type === 'education'
+              ? [
+                  {
+                    id: identity,
+                    category: 'Schule',
+                    institution: `School ${identity}`,
+                    field_of_study: 'Field',
+                    qualification: 'Degree',
+                    start_date: '2020-01-01',
+                    end_date: null,
+                  },
+                ]
+              : [],
+        },
+      })
+    );
+  }
+  await page.route(apiPath('/meanrede'), (route) =>
+    route.fulfill({ json: { name: 'User', anredeText: '' } })
+  );
+  await gotoPage(page, '/career');
+  await expect(page.getByText('School 1')).toBeVisible();
+  const other = await context.newPage();
+
+  await other.route(apiPath('/meanrede'), (route) =>
+    route.fulfill({ status: 401, json: { error: 'backend.error.auth.unauthorized' } })
+  );
+  await gotoPage(other, '/login');
+  await other.getByLabel(/benutzername/i).fill('user2');
+  await other.getByLabel(/^passwort$/i).fill('password');
+  await other.getByRole('button', { name: /anmelden/i }).click();
+  await expect(page.getByText('School 1')).toHaveCount(0);
+  await other.close();
+  releaseLogin();
+  identity = 2;
+  await page.bringToFront();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.getByText('School 2')).toBeVisible();
+  await expect(page.getByText('School 1')).toHaveCount(0);
+});
+
+test('without Web Locks an unfinished signal stays closed until reload and verification', async ({
+  page,
+  context,
+}) => {
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined });
+  });
+  let identity = 1;
+  let holdProfile = false;
+  let profileChecks = 0;
+  let releaseProfile!: () => void;
+  let releaseMutation!: () => void;
+  const profileGate = new Promise<void>((resolve) => {
+    releaseProfile = resolve;
+  });
+  const mutationGate = new Promise<void>((resolve) => {
+    releaseMutation = resolve;
+  });
+  const mutationHeaders: string[] = [];
+
+  await page.route(apiPath('/me'), async (route) => {
+    profileChecks++;
+    if (holdProfile) await profileGate;
+    await route.fulfill({ json: { loginid: identity, loginname: `user${identity}` } });
+  });
+  await context.route(apiPath('/meanrede'), (route) =>
+    route.fulfill({ status: 401, json: { error: 'backend.error.auth.unauthorized' } })
+  );
+  await page.route(apiPath('/meanrede'), (route) =>
+    route.fulfill({ json: { name: 'User', anredeText: '' } })
+  );
+  for (const type of ['education', 'experience']) {
+    await page.route(apiPath(`/me/${type}`), async (route) => {
+      if (route.request().method() !== 'GET') {
+        mutationHeaders.push(route.request().headers()['x-expected-login-id']);
+        await mutationGate;
+        await route.fulfill({ json: { success: true } }).catch(() => undefined);
+
+        return;
+      }
+      await route.fulfill({
+        json: {
+          success: true,
+          entries:
+            type === 'education'
+              ? [
+                  {
+                    id: identity,
+                    category: 'Schule',
+                    institution: `School ${identity}`,
+                    field_of_study: 'Field',
+                    qualification: 'Degree',
+                    start_date: '2020-01-01',
+                    end_date: null,
+                  },
+                ]
+              : [],
+        },
+      });
+    });
+  }
+  await gotoPage(page, '/career');
+  expect(await page.evaluate(() => navigator.locks === undefined)).toBe(true);
+  await expect(page.getByText('School 1')).toBeVisible();
+  const school = page.locator('section').filter({
+    has: page.getByRole('heading', { name: 'Schule', exact: true }),
+  });
+
+  await school.getByRole('button', { name: 'Hinzufügen' }).click();
+  await school.getByLabel('Institution').fill('Private draft');
+  await school.getByLabel('Studienfach').fill('Field');
+  await school.getByLabel('Abschluss').fill('Degree');
+  await school.getByLabel('Startdatum').fill('2020-01-01');
+  const sent = page.waitForRequest(
+    (request) => apiPath('/me/education')(new URL(request.url())) && request.method() === 'POST'
+  );
+
+  await school.getByRole('button', { name: 'Speichern' }).click();
+  await sent;
+  const other = await context.newPage();
+
+  await gotoPage(other, '/login');
+  await other.evaluate(() =>
+    localStorage.setItem(
+      'resume-session-change',
+      JSON.stringify({
+        id: 'closed-without-web-lock',
+        phase: 'start',
+        nonce: 'without-web-lock',
+        locked: false,
+      })
+    )
+  );
+  await expect(page.getByText('School 1')).toHaveCount(0);
+  await other.close();
+  const checksBeforeFocus = profileChecks;
+
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.getByRole('status')).toBeVisible();
+  expect(profileChecks).toBe(checksBeforeFocus);
+  expect(mutationHeaders).toEqual(['1']);
+  identity = 2;
+  holdProfile = true;
+  await page.reload();
+  await expect.poll(() => profileChecks).toBeGreaterThan(checksBeforeFocus);
+  await expect(page.getByRole('status')).toBeVisible();
+  await expect(page.getByText('School 1')).toHaveCount(0);
+  await expect(page.getByText('School 2')).toHaveCount(0);
+  releaseMutation();
+  releaseProfile();
+  await expect(page.getByText('School 2')).toBeVisible();
+  await expect(page.getByText('School 1')).toHaveCount(0);
+  expect(mutationHeaders).toEqual(['1']);
+});

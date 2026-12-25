@@ -104,6 +104,7 @@
     "email": "Email",
     "phone": "Phone",
     "mobile": "Mobile",
+    "bio": "Biography",
     "address": "Address",
     "city": "City",
     "postalCode": "Postal code",
@@ -563,6 +564,46 @@
         "validToken": "Token is valid",
         "passwordChanged": "Password has been successfully reset"
       }
+    }
+  },
+  "career": {
+    "categories": {
+      "Schule": "School",
+      "Studium": "Higher education",
+      "Arbeit": "Work",
+      "Weiterbildung": "Continuing education"
+    },
+    "title": "Career",
+    "education": "Education",
+    "experience": "Experience",
+    "loading": "Loading…",
+    "loadError": "Could not load entries.",
+    "saveError": "Change failed. Please try again.",
+    "retry": "Retry",
+    "empty": "No entries yet.",
+    "add": "Add",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirmDelete": "Delete this entry?",
+    "save": "Save",
+    "cancel": "Cancel",
+    "invalid": "Complete all required fields and enter valid dates from the year 1000 onwards. The end date must not precede the start date. Text fields are limited to 255 characters and responsibilities to 65535 bytes.",
+    "validation": {
+      "required": "This field is required.",
+      "date": "Enter a valid date from the year 1000 onwards.",
+      "dateOrder": "The end date must not precede the start date.",
+      "length": "A maximum of 255 characters is allowed.",
+      "bytes": "A maximum of 65535 bytes is allowed."
+    },
+    "fields": {
+      "institution": "Institution",
+      "field_of_study": "Field of study",
+      "qualification": "Qualification",
+      "employer": "Employer",
+      "position": "Position",
+      "responsibilities": "Responsibilities",
+      "start_date": "Start date",
+      "end_date": "End date"
     }
   }
 }

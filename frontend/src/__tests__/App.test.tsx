@@ -10,9 +10,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from '../App';
 import i18n from 'utils/i18n/i18n';
 import { validateToken } from '../shared/api/queries';
+import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 
 jest.mock('@tanstack/react-query-devtools', () => ({
-  ReactQueryDevtools: () => null,
+  ReactQueryDevtools: jest.fn(() => null),
 }));
 
 // Alle API-Wrapper mocken (App + Login + Consent + lazy Routen greifen darauf zu)
@@ -66,6 +67,18 @@ const renderApp = () => {
     </QueryClientProvider>
   );
 };
+
+it('starts query devtools closed so they do not obscure the application', () => {
+  window.history.pushState({}, '', '/privacy');
+  const { unmount } = renderApp();
+
+  expect(ReactQueryDevtools).toHaveBeenCalledWith(
+    expect.objectContaining({ initialIsOpen: false }),
+    expect.anything()
+  );
+  unmount();
+  window.history.pushState({}, '', '/');
+});
 
 /** Route wechseln, wie es ein Klick/Link tut (BrowserRouter lauscht auf popstate). */
 const goto = async (path: string) => {

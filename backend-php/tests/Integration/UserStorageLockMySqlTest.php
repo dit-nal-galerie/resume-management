@@ -44,9 +44,15 @@ final class UserStorageLockMySqlTest extends TestCase
     try {
       $this->pdo = $this->connect();
       $this->assertCanObserveOtherTransactions();
-      $documentsExists = (int)$this->pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'documents'")->fetchColumn();
+      $documentsExists = (int) $this->pdo
+        ->query(
+          "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'documents'",
+        )
+        ->fetchColumn();
       if ($documentsExists !== 0) {
-        self::fail('Isolated photo integration test requires documents table not to exist before fixture setup.');
+        self::fail(
+          'Isolated photo integration test requires documents table not to exist before fixture setup.',
+        );
       }
       $this->pdo->exec('CREATE TABLE documents (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -56,19 +62,29 @@ final class UserStorageLockMySqlTest extends TestCase
         CONSTRAINT fk_quota_photo_documents_user FOREIGN KEY (loginid) REFERENCES authentification (id) ON DELETE CASCADE
       ) ENGINE=InnoDB');
       $this->createdDocumentsTable = true;
-      $auth = $this->pdo->prepare('INSERT INTO authentification (id, loginname, password) VALUES (?, ?, ?)');
+      $auth = $this->pdo->prepare(
+        'INSERT INTO authentification (id, loginname, password) VALUES (?, ?, ?)',
+      );
       $profile = $this->pdo->prepare(
         'INSERT INTO users (loginid, name, email, anrede, city, street, houseNumber, postalCode) VALUES (?, ?, ?, 1, ?, ?, ?, ?)',
       );
       $exists = $this->pdo->prepare('SELECT COUNT(*) FROM authentification WHERE id IN (?, ?)');
       $exists->execute([$this->userOne, $this->userTwo]);
-      if ((int)$exists->fetchColumn() !== 0) {
+      if ((int) $exists->fetchColumn() !== 0) {
         self::fail('Could not allocate isolated MySQL test user ids.');
       }
       foreach ([$this->userOne, $this->userTwo] as $id) {
         $auth->execute([$id, 'quota-test-' . $id, 'not-a-real-password']);
         $this->insertedAuthIds[] = $id;
-        $profile->execute([$id, 'Quota test', 'quota-' . $id . '@example.invalid', 'Test', 'Teststrasse', '1', '00000']);
+        $profile->execute([
+          $id,
+          'Quota test',
+          'quota-' . $id . '@example.invalid',
+          'Test',
+          'Teststrasse',
+          '1',
+          '00000',
+        ]);
         $this->insertedProfileIds[] = $id;
       }
     } catch (Throwable $error) {
@@ -88,14 +104,19 @@ final class UserStorageLockMySqlTest extends TestCase
     $first = $this->connect();
     $first->beginTransaction();
     $this->lockUser($first, $this->userOne);
-    $holderConnectionId = (int)$first->query('SELECT CONNECTION_ID()')->fetchColumn();
+    $holderConnectionId = (int) $first->query('SELECT CONNECTION_ID()')->fetchColumn();
 
     $resultFile = $this->tempFile();
     $readyFile = $this->tempFile();
     $childPid = $this->spawnPhotoSave($this->userOne, $readyFile, $resultFile);
     try {
       $this->waitForReadyWorker($readyFile, $resultFile, $childPid);
-      $this->waitForLockWait((int)file_get_contents($readyFile), $holderConnectionId, $resultFile, $childPid);
+      $this->waitForLockWait(
+        (int) file_get_contents($readyFile),
+        $holderConnectionId,
+        $resultFile,
+        $childPid,
+      );
       $this->insertDocument($this->userOne, 100);
       $first->commit();
       $this->waitForChild($childPid);
@@ -126,7 +147,11 @@ final class UserStorageLockMySqlTest extends TestCase
     }
     $this->assertSame(0, $this->documentUsage($this->userOne));
     $other = $this->connect();
-    $lock->run($other, $this->userOne, fn() => $this->assertSame(1, (int) $other->query('SELECT 1')->fetchColumn()));
+    $lock->run(
+      $other,
+      $this->userOne,
+      fn() => $this->assertSame(1, (int) $other->query('SELECT 1')->fetchColumn()),
+    );
   }
 
   public function testDifferentUsersCanProceedWhileFirstUserIsLocked(): void
@@ -147,7 +172,12 @@ final class UserStorageLockMySqlTest extends TestCase
   private function connect(): PDO
   {
     return new PDO(
-      sprintf('mysql:host=%s;port=%s;dbname=%s', getenv('DB_HOST') ?: '127.0.0.1', getenv('DB_PORT') ?: '3306', getenv('DB_DATABASE')),
+      sprintf(
+        'mysql:host=%s;port=%s;dbname=%s',
+        getenv('DB_HOST') ?: '127.0.0.1',
+        getenv('DB_PORT') ?: '3306',
+        getenv('DB_DATABASE'),
+      ),
       getenv('DB_USERNAME') ?: null,
       getenv('DB_PASSWORD') ?: null,
       [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 10],
@@ -176,7 +206,9 @@ final class UserStorageLockMySqlTest extends TestCase
 
   private function documentUsage(int $id): int
   {
-    $stmt = $this->pdo->prepare('SELECT COALESCE(SUM(LENGTH(content)), 0) FROM documents WHERE loginid = ?');
+    $stmt = $this->pdo->prepare(
+      'SELECT COALESCE(SUM(LENGTH(content)), 0) FROM documents WHERE loginid = ?',
+    );
     $stmt->execute([$id]);
     return (int) $stmt->fetchColumn();
   }
@@ -195,35 +227,48 @@ final class UserStorageLockMySqlTest extends TestCase
   private function spawnPhotoSave(int $id, string $ready, string $result): int
   {
     $script = <<<'PHP'
-<?php
-require $argv[1] . '/vendor/autoload.php';
-use App\Services\PhotoService;
-use App\Services\FileStorageService;
-$dsn = sprintf('mysql:host=%s;port=%s;dbname=%s', getenv('DB_HOST') ?: '127.0.0.1', getenv('DB_PORT') ?: '3306', getenv('DB_DATABASE'));
-$connect = fn() => new PDO($dsn, getenv('DB_USERNAME') ?: null, getenv('DB_PASSWORD') ?: null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-$id = (int)$argv[2];
-try {
-  $db = $connect();
-  file_put_contents($argv[5], (string)$db->query('SELECT CONNECTION_ID()')->fetchColumn(), LOCK_EX);
-  $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l1sAAAAASUVORK5CYII=', true);
-  (new PhotoService($db, new FileStorageService()))->save($id, 'tiny.png', 'image/png', $png);
-  file_put_contents($argv[6], json_encode(['status' => 'accepted']));
-} catch (App\Services\UploadException $e) {
-  file_put_contents($argv[6], json_encode(['status' => 'rejected']));
-} catch (Throwable $e) {
-  file_put_contents($argv[6], json_encode(['status' => 'error', 'message' => $e->getMessage()]));
-  exit(1);
-}
-PHP;
+    <?php
+    require $argv[1] . '/vendor/autoload.php';
+    use App\Services\PhotoService;
+    use App\Services\FileStorageService;
+    $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s', getenv('DB_HOST') ?: '127.0.0.1', getenv('DB_PORT') ?: '3306', getenv('DB_DATABASE'));
+    $connect = fn() => new PDO($dsn, getenv('DB_USERNAME') ?: null, getenv('DB_PASSWORD') ?: null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $id = (int)$argv[2];
+    try {
+      $db = $connect();
+      file_put_contents($argv[5], (string)$db->query('SELECT CONNECTION_ID()')->fetchColumn(), LOCK_EX);
+      $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l1sAAAAASUVORK5CYII=', true);
+      (new PhotoService($db, new FileStorageService()))->save($id, 'tiny.png', 'image/png', $png);
+      file_put_contents($argv[6], json_encode(['status' => 'accepted']));
+    } catch (App\Services\UploadException $e) {
+      file_put_contents($argv[6], json_encode(['status' => 'rejected']));
+    } catch (Throwable $e) {
+      file_put_contents($argv[6], json_encode(['status' => 'error', 'message' => $e->getMessage()]));
+      exit(1);
+    }
+    PHP;
     $scriptFile = tempnam(sys_get_temp_dir(), 'quota-worker-');
     if ($scriptFile === false) {
       throw new RuntimeException('Unable to allocate worker script.');
     }
     file_put_contents($scriptFile, $script);
-    $command = [PHP_BINARY, $scriptFile, dirname(__DIR__, 2), (string)$id, '0', '', $ready, $result];
+    $command = [
+      PHP_BINARY,
+      $scriptFile,
+      dirname(__DIR__, 2),
+      (string) $id,
+      '0',
+      '',
+      $ready,
+      $result,
+    ];
     try {
       $nullDevice = PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
-      $process = proc_open($command, [0 => ['pipe', 'r'], 1 => ['file', $nullDevice, 'w'], 2 => ['file', $nullDevice, 'w']], $pipes);
+      $process = proc_open(
+        $command,
+        [0 => ['pipe', 'r'], 1 => ['file', $nullDevice, 'w'], 2 => ['file', $nullDevice, 'w']],
+        $pipes,
+      );
       if (!is_resource($process)) {
         throw new RuntimeException('Unable to start concurrent worker process.');
       }
@@ -236,7 +281,11 @@ PHP;
         fclose($pipes[0]);
       }
       $pid = $status['pid'];
-      $this->workerResources[$pid] = ['process' => $process, 'script' => $scriptFile, 'exitCode' => null];
+      $this->workerResources[$pid] = [
+        'process' => $process,
+        'script' => $scriptFile,
+        'exitCode' => null,
+      ];
       return $pid;
     } catch (Throwable $error) {
       @unlink($scriptFile);
@@ -252,27 +301,36 @@ PHP;
     $deadline = microtime(true) + 5;
     while (microtime(true) < $deadline) {
       if (is_file($readyPath)) {
-        $connectionId = trim((string)file_get_contents($readyPath));
-        if (ctype_digit($connectionId) && (int)$connectionId > 0) {
+        $connectionId = trim((string) file_get_contents($readyPath));
+        if (ctype_digit($connectionId) && (int) $connectionId > 0) {
           return;
         }
       }
       if (is_file($resultPath)) {
-        $this->fail('Concurrent worker failed before lock attempt: ' . (string)file_get_contents($resultPath));
+        $this->fail(
+          'Concurrent worker failed before lock attempt: ' .
+            (string) file_get_contents($resultPath),
+        );
       }
       $status = proc_get_status($this->workerResources[$pid]['process']);
       if (!$status['running']) {
         $this->workerResources[$pid]['exitCode'] = $status['exitcode'];
-        $this->fail('Concurrent worker exited before lock attempt (exit ' . $status['exitcode'] . ').');
+        $this->fail(
+          'Concurrent worker exited before lock attempt (exit ' . $status['exitcode'] . ').',
+        );
       }
       usleep(1000);
     }
     $this->fail('Concurrent worker did not publish its MySQL connection ID.');
   }
 
-  private function waitForLockWait(int $workerConnectionId, int $holderConnectionId, string $resultPath, int $pid): void
-  {
-    $observerConnectionId = (int)$this->pdo->query('SELECT CONNECTION_ID()')->fetchColumn();
+  private function waitForLockWait(
+    int $workerConnectionId,
+    int $holderConnectionId,
+    string $resultPath,
+    int $pid,
+  ): void {
+    $observerConnectionId = (int) $this->pdo->query('SELECT CONNECTION_ID()')->fetchColumn();
     $deadline = microtime(true) + 10;
     do {
       try {
@@ -280,28 +338,41 @@ PHP;
           return;
         }
       } catch (PDOException $error) {
-        $sqlState = (string)$error->getCode();
-        $nativeCode = isset($error->errorInfo[1]) ? (string)$error->errorInfo[1] : 'unavailable';
+        $sqlState = (string) $error->getCode();
+        $nativeCode = isset($error->errorInfo[1]) ? (string) $error->errorInfo[1] : 'unavailable';
         $this->fail(
-          'Cannot prove the intended users-row wait: MySQL Performance Schema '
-          . 'data_lock_waits/data_locks/threads is unsupported or not visible '
-          . '(SQLSTATE ' . substr($sqlState, 0, 5) . ', native code ' . substr($nativeCode, 0, 12) . '). '
-          . $this->lockWaitDiagnostics($workerConnectionId, $holderConnectionId, $observerConnectionId),
+          'Cannot prove the intended users-row wait: MySQL Performance Schema ' .
+            'data_lock_waits/data_locks/threads is unsupported or not visible ' .
+            '(SQLSTATE ' .
+            substr($sqlState, 0, 5) .
+            ', native code ' .
+            substr($nativeCode, 0, 12) .
+            '). ' .
+            $this->lockWaitDiagnostics(
+              $workerConnectionId,
+              $holderConnectionId,
+              $observerConnectionId,
+            ),
         );
       }
       if (is_file($resultPath)) {
-        $this->fail('Concurrent PhotoService operation completed before entering lock wait: ' . (string)file_get_contents($resultPath));
+        $this->fail(
+          'Concurrent PhotoService operation completed before entering lock wait: ' .
+            (string) file_get_contents($resultPath),
+        );
       }
       $status = proc_get_status($this->workerResources[$pid]['process']);
       if (!$status['running']) {
         $this->workerResources[$pid]['exitCode'] = $status['exitcode'];
-        $this->fail('Concurrent worker exited before entering lock wait (exit ' . $status['exitcode'] . ').');
+        $this->fail(
+          'Concurrent worker exited before entering lock wait (exit ' . $status['exitcode'] . ').',
+        );
       }
       usleep(1000);
     } while (microtime(true) < $deadline);
     $this->fail(
-      'Second PhotoService connection did not expose a users-row wait. '
-      . $this->lockWaitDiagnostics($workerConnectionId, $holderConnectionId, $observerConnectionId),
+      'Second PhotoService connection did not expose a users-row wait. ' .
+        $this->lockWaitDiagnostics($workerConnectionId, $holderConnectionId, $observerConnectionId),
     );
   }
 
@@ -340,11 +411,14 @@ PHP;
     SQL;
     $stmt = $this->pdo->prepare($sql);
     $stmt->execute([$workerConnectionId, $holderConnectionId]);
-    return (int)$stmt->fetchColumn() > 0;
+    return (int) $stmt->fetchColumn() > 0;
   }
 
-  private function lockWaitDiagnostics(int $workerConnectionId, int $holderConnectionId, int $observerConnectionId): string
-  {
+  private function lockWaitDiagnostics(
+    int $workerConnectionId,
+    int $holderConnectionId,
+    int $observerConnectionId,
+  ): string {
     try {
       $trx = $this->pdo->prepare(
         'SELECT trx_mysql_thread_id, trx_state FROM information_schema.innodb_trx WHERE trx_mysql_thread_id IN (?, ?) LIMIT 4',
@@ -357,19 +431,28 @@ PHP;
       $process->execute([$workerConnectionId, $holderConnectionId]);
       $processes = $process->fetchAll(PDO::FETCH_ASSOC);
       foreach ($processes as &$row) {
-        $row['STATE'] = substr((string)($row['STATE'] ?? ''), 0, 120);
+        $row['STATE'] = substr((string) ($row['STATE'] ?? ''), 0, 120);
       }
       unset($row);
-      return 'worker_connection=' . $workerConnectionId
-        . '; holder_connection=' . $holderConnectionId
-        . '; observer_connection=' . $observerConnectionId
-        . '; transactions=' . json_encode($transactions)
-        . '; processlist=' . json_encode($processes);
+      return 'worker_connection=' .
+        $workerConnectionId .
+        '; holder_connection=' .
+        $holderConnectionId .
+        '; observer_connection=' .
+        $observerConnectionId .
+        '; transactions=' .
+        json_encode($transactions) .
+        '; processlist=' .
+        json_encode($processes);
     } catch (Throwable $error) {
-      return 'worker_connection=' . $workerConnectionId
-        . '; holder_connection=' . $holderConnectionId
-        . '; observer_connection=' . $observerConnectionId
-        . '; diagnostics_unavailable=' . substr($error->getMessage(), 0, 160);
+      return 'worker_connection=' .
+        $workerConnectionId .
+        '; holder_connection=' .
+        $holderConnectionId .
+        '; observer_connection=' .
+        $observerConnectionId .
+        '; diagnostics_unavailable=' .
+        substr($error->getMessage(), 0, 160);
     }
   }
 
@@ -450,7 +533,9 @@ PHP;
       }
     }
     if (!$canObserve) {
-      self::fail('MYSQL_LOCK_TEST requires MySQL PROCESS or ALL PRIVILEGES to observe the child lock wait (CI service account must be root).');
+      self::fail(
+        'MYSQL_LOCK_TEST requires MySQL PROCESS or ALL PRIVILEGES to observe the child lock wait (CI service account must be root).',
+      );
     }
   }
 }

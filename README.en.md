@@ -71,6 +71,9 @@ the list.
 ### 👤 User Profile
 
 - View & edit user data (name, address, contact)
+- Manage entries under Career (`/career`) in School, Studies, Work and Further training. Profile and registration have no free-text biography field; existing biography text is preserved when saving the profile.
+- Career requests bind the server-verified user identity using `X-Expected-Login-Id`; session changes hide private data and trigger identity verification. If cross-tab notifications are unavailable, verification runs on focus.
+- Where Web Locks are available, an abandoned sign-in or sign-out is detected on focus and the session is verified again before private content returns. Without Web Locks an unfinished signalled transition remains blocked until reload.
 - Open an existing profile photo in an enlarged view by click or keyboard, and close it with Escape or the close button.
 - Access data (login name, password, e-mail) changeable separately
 - Password change requires the old password
@@ -182,7 +185,18 @@ const Component = () => {
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/010_performance_indexes.sql`
   - `db/migrations/011_user_photo.sql` (SCRUM-36, nullable MEDIUMBLOB column `users.photo` for profile photos; 5 MB upload limit):
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/011_user_photo.sql`
+  - `db/migrations/012_career_entries.sql` (SCRUM-37, private career entries; apply after 011):
+    `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/012_career_entries.sql`
+    Verify MySQL/TiDB compatibility and each target's migration state before rollout. This schema version does not create `users.bio`. Earlier/isolated variants of migration 012 might have added that column, so DevOps must inspect each actual target before rollout. If `users.bio` exists, removing it requires a separate versioned migration, a verified backup and explicit approval. Dropping it is irreversible and destroys stored content. This documentation does not claim that rollout has occurred.
+
 - **Production:** `api.itprofi-4u.de` runs separately and will be connected later
+
+### Biography API (SCRUM-37)
+
+- Authenticated private entries: `{type}` is `education` or `experience`. `GET /me/{type}` returns `200 {"success":true,"entries":[...]}`; `POST /me/{type}` returns `201 {"success":true,"entry":{...}}`. `GET` or `PUT /me/{type}/{id}` returns `200 {"success":true,"entry":{...}}`; `DELETE` on the same path returns `200 {"success":true}`. Lists are ordered by `start_date`, then `id`, descending.
+- POST and PUT require a complete JSON object: `category`, `start_date`, optional `end_date` (`null` or omitted for ongoing), for education `institution`, `field_of_study`, `qualification`, and for experience `employer`, `position`, `responsibilities`. Allowed categories are `Schule`, `Studium` and `Weiterbildung` for `education`, and only `Arbeit` for `experience`. Text fields must be nonempty; all except `responsibilities` have a 255-Unicode-character limit, while `responsibilities` is limited to 65535 UTF-8 bytes. Dates must be real calendar dates `YYYY-MM-DD` (year 1000–9999); end ≥ start. Responses include `id`, category, dates and the respective text fields, not `userid`.
+- The owner is derived from the JWT login; client `userid` is ignored. Invalid input returns `400`, missing/invalid authentication `401`, and another user's or a missing entry `404`, with JSON `{"success":false,"error":"..."}`. Deleting a user cascades to their entries. `resumes`/`history` describe job applications, not CV entries.
+- The UI provides separate lists and creation, editing and deletion of entries in School, Studies, Work and Further training via the career menu (`/career`). The Playwright CRUD test uses mocked API responses.
 
 **Local development:**
 

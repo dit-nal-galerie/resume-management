@@ -10,9 +10,12 @@ import { ApiError } from '../../shared/api/apiRequest';
 import { useConsent } from '../../shared/consent/ConsentContext';
 import { User } from '../../../../interfaces';
 import Button from '../ui/Button';
+import { useQueryClient } from '@tanstack/react-query';
+import { beginSessionChange } from '../../shared/auth/sessionChanges';
 
 const Login: React.FC = () => {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const [loginname, setLoginname] = useState('');
   const [password, setPassword] = useState('');
   const [serverError, setServerError] = useState<string | null>(null);
@@ -65,7 +68,10 @@ const Login: React.FC = () => {
       return;
     }
 
+    const endSessionChange = await beginSessionChange();
+
     try {
+      queryClient.clear();
       const userData: User | null = await login({ loginname, password });
 
       if (userData) {
@@ -95,6 +101,8 @@ const Login: React.FC = () => {
         });
       }
       // loginInputRef.current?.focus();
+    } finally {
+      endSessionChange();
     }
   };
 

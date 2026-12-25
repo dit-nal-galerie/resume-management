@@ -104,6 +104,7 @@
     "email": "E-Mail",
     "phone": "Telefon",
     "mobile": "Mobiltelefon",
+    "bio": "Biografie",
     "address": "Adresse",
     "city": "Stadt",
     "postalCode": "Postleitzahl",
@@ -547,6 +548,46 @@
         "validToken": "Token ist gültig",
         "passwordChanged": "Passwort wurde erfolgreich zurückgesetzt"
       }
+    }
+  },
+  "career": {
+    "categories": {
+      "Schule": "Schule",
+      "Studium": "Studium",
+      "Arbeit": "Arbeit",
+      "Weiterbildung": "Weiterbildung"
+    },
+    "title": "Lebenslauf",
+    "education": "Ausbildung",
+    "experience": "Berufserfahrung",
+    "loading": "Wird geladen…",
+    "loadError": "Einträge konnten nicht geladen werden.",
+    "saveError": "Änderung fehlgeschlagen. Bitte erneut versuchen.",
+    "retry": "Erneut versuchen",
+    "empty": "Noch keine Einträge.",
+    "add": "Hinzufügen",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "confirmDelete": "Diesen Eintrag wirklich löschen?",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "invalid": "Bitte alle Pflichtfelder ausfüllen und gültige Daten ab dem Jahr 1000 eingeben. Das Enddatum darf nicht vor dem Startdatum liegen. Textfelder dürfen höchstens 255 Zeichen und Aufgaben höchstens 65535 Bytes enthalten.",
+    "validation": {
+      "required": "Dieses Feld ist erforderlich.",
+      "date": "Bitte ein gültiges Datum ab dem Jahr 1000 eingeben.",
+      "dateOrder": "Das Enddatum darf nicht vor dem Startdatum liegen.",
+      "length": "Höchstens 255 Zeichen sind erlaubt.",
+      "bytes": "Höchstens 65535 Bytes sind erlaubt."
+    },
+    "fields": {
+      "institution": "Institution",
+      "field_of_study": "Studienfach",
+      "qualification": "Abschluss",
+      "employer": "Arbeitgeber",
+      "position": "Position",
+      "responsibilities": "Aufgaben",
+      "start_date": "Startdatum",
+      "end_date": "Enddatum"
     }
   }
 }

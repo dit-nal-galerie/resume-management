@@ -1,6 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import AppLayout from '../AppLayout';
 import i18n from 'utils/i18n/i18n';
 
@@ -16,9 +17,11 @@ describe('AppLayout', () => {
 
   it('renders the sticky full-width header and footer around the central scroller', () => {
     render(
-      <MemoryRouter initialEntries={['/privacy']}>
-        <AppLayout>Content</AppLayout>
-      </MemoryRouter>
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/privacy']}>
+          <AppLayout>Content</AppLayout>
+        </MemoryRouter>
+      </QueryClientProvider>
     );
 
     const header = screen.getByRole('banner');
@@ -60,9 +63,11 @@ describe('AppLayout', () => {
 
   it('setzt beim Seitenwechsel die Position des Inhaltsbereichs zurück', () => {
     render(
-      <MemoryRouter initialEntries={['/privacy']}>
-        <AppLayout>Content</AppLayout>
-      </MemoryRouter>
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/privacy']}>
+          <AppLayout>Content</AppLayout>
+        </MemoryRouter>
+      </QueryClientProvider>
     );
     const main = screen.getByRole('main');
 

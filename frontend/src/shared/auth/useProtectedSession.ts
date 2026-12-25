@@ -3,12 +3,21 @@ import { useQueryClient } from '@tanstack/react-query';
 import { matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError, SESSION_UNAUTHORIZED_EVENT, type UnauthorizedRoute } from '../api/apiRequest';
 import { getUserProfile } from '../api/queries';
+import { sessionIdentityKey } from './sessionIdentity';
+import {
+  recheckSession,
+  recoverAbandonedSessionChanges,
+  sessionChangePending,
+  sessionGeneration,
+  subscribeSessionChanges,
+} from './sessionChanges';
 
 function isProtectedRoute(pathname: string, search: string): boolean {
   return (
     (Boolean(matchPath('/profile', pathname)) &&
       new URLSearchParams(search).get('isNew') !== 'true') ||
     Boolean(matchPath('/resumes', pathname)) ||
+    Boolean(matchPath('/career', pathname)) ||
     Boolean(matchPath('/resume/:resumeId', pathname)) ||
     Boolean(matchPath('/changeaccess', pathname))
   );
@@ -25,6 +34,38 @@ export function useProtectedSession() {
   const protectedRoute = isProtectedRoute(pathname, search);
   const [check, setCheck] = useState<Check>({ route: '', status: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  const pending = sessionChangePending();
+
+  useEffect(() => {
+    if (!protectedRoute || !pending) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void recoverAbandonedSessionChanges();
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [pending, protectedRoute]);
+
+  useLayoutEffect(() => {
+    const invalidate = () => {
+      queryClient.clear();
+      setCheck({ route: '', status: 'loading' });
+      setAttempt((value) => value + 1);
+    };
+    const unsubscribe = subscribeSessionChanges(invalidate);
+    const onFocus = () => {
+      if (protectedRoute) {
+        recheckSession();
+        void recoverAbandonedSessionChanges();
+      }
+    };
+
+    window.addEventListener('focus', onFocus);
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [protectedRoute, queryClient]);
 
   useLayoutEffect(() => {
     const onUnauthorized = (event: Event) => {
@@ -46,16 +87,30 @@ export function useProtectedSession() {
   }, [navigate, protectedRoute, queryClient, route]);
 
   useEffect(() => {
-    if (!protectedRoute) return;
+    if (!protectedRoute || sessionChangePending()) return;
     let active = true;
+    const generation = sessionGeneration();
 
     setCheck({ route: checkKey, status: 'loading' });
     void getUserProfile()
-      .then(() => {
-        if (active) setCheck({ route: checkKey, status: 'allowed' });
+      .then((profile) => {
+        if (!active || generation !== sessionGeneration()) return;
+        const identity = Number(profile.loginid);
+
+        if (!Number.isSafeInteger(identity) || identity <= 0) {
+          queryClient.clear();
+          setCheck({ route: checkKey, status: 'error', error: 'api.error.server' });
+
+          return;
+        }
+        const previous = queryClient.getQueryData<number>(sessionIdentityKey);
+
+        if (previous !== undefined && previous !== identity) queryClient.clear();
+        queryClient.setQueryData(sessionIdentityKey, identity);
+        setCheck({ route: checkKey, status: 'allowed' });
       })
       .catch((error: unknown) => {
-        if (!active) return;
+        if (!active || generation !== sessionGeneration()) return;
         if (error instanceof ApiError && error.status === 401) {
           queryClient.clear();
           navigate('/login', { replace: true, state: { sessionLost: true } });
@@ -75,7 +130,11 @@ export function useProtectedSession() {
   }, [attempt, checkKey, navigate, protectedRoute, queryClient]);
 
   return {
-    status: !protectedRoute ? 'allowed' : check.route !== checkKey ? 'loading' : check.status,
+    status: !protectedRoute
+      ? 'allowed'
+      : pending || check.route !== checkKey
+        ? 'loading'
+        : check.status,
     error: check.error,
     retry: () => setAttempt((value) => value + 1),
   };

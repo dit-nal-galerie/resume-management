@@ -11,6 +11,13 @@ import { useNavigate } from 'react-router-dom';
 import { PageId } from './PageId';
 import { AboutModal } from '../AboutModal';
 import { getUserAnredeAndName, logout } from '../../shared/api/queries';
+import { useQueryClient } from '@tanstack/react-query';
+import { useSessionIdentity } from '../../shared/auth/sessionIdentity';
+import {
+  beginSessionChange,
+  sessionGeneration,
+  subscribeSessionChanges,
+} from '../../shared/auth/sessionChanges';
 
 interface PageHeaderProps {
   pageTitle: string;
@@ -23,30 +30,49 @@ const menuItemClassName =
 const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const sessionIdentity = useSessionIdentity();
   const [storedUser, setStoredUser] = useState<{ name: string; anredeText: string } | null>(null);
 
   useEffect(() => {
+    let active = true;
+    const generation = sessionGeneration();
+    const unsubscribe = subscribeSessionChanges(() => setStoredUser(null));
+
     getUserAnredeAndName()
-      .then(setStoredUser)
-      .catch(() => setStoredUser(null));
+      .then((user) => {
+        if (active && generation === sessionGeneration()) setStoredUser(user);
+      })
+      .catch(() => {
+        if (active) setStoredUser(null);
+      });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   const handleLogout = () => {
+    queryClient.clear();
+    gotoLogin();
     // H-25 (ts:S9383): kein floating Promise. logout() ist best effort
     // (verschluckt Server-Fehler selbst) - sollte dennoch etwas ablehnen,
     // wird trotzdem zum Login navigiert.
-    void logout()
-      .then(gotoLogin)
-      .catch((error) => {
-        console.warn('Logout failed:', error);
-        gotoLogin();
-      });
+    void beginSessionChange().then((endSessionChange) =>
+      logout()
+        .catch((error) => {
+          console.warn('Logout failed:', error);
+        })
+        .finally(endSessionChange)
+    );
   };
   const gotoLogin = () => {
-    navigate('/login');
+    navigate('/login', { state: { sessionLost: true } });
   };
   const [isAboutOpen, setIsAboutOpen] = useState(false);
-  const showAccountActions = Boolean(storedUser) && pageId !== PageId.Login;
+  const showAccountActions =
+    (sessionIdentity !== undefined || Boolean(storedUser)) && pageId !== PageId.Login;
 
   return (
     <>
@@ -81,6 +107,16 @@ const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
                         onClick={() => navigate('/resume/0')}
                       >
                         {t('resumeList.newResume')}
+                      </MenuItem>
+                    )}
+                    {pageId !== PageId.Career && (
+                      <MenuItem
+                        as={Button}
+                        variant="ghost"
+                        className={menuItemClassName}
+                        onClick={() => navigate('/career')}
+                      >
+                        {t('career.title')}
                       </MenuItem>
                     )}
                     {pageId !== PageId.ResumeList && (

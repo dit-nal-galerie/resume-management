@@ -4,7 +4,7 @@
 // rejection) - der Fehler wird dabei abgefangen und geloggt.
 
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -29,11 +29,11 @@ const LocationProbe = () => {
   return <div data-testid="location">{location.pathname}</div>;
 };
 
-const renderHeader = () => {
-  const client = new QueryClient({
+const renderHeader = (
+  client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
-
+  })
+) => {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={['/resumes']}>
@@ -90,13 +90,44 @@ describe('PageHeader Logout (H-25, ts:S9383)', () => {
     await waitFor(() => expect(mockLogout).toHaveBeenCalledTimes(1));
   });
 
+  it('places career after new application in keyboard menu order', async () => {
+    renderHeader();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: i18n.t('resumeList.menu') }));
+    const items = await screen.findAllByRole('menuitem');
+    const names = items.map((item) => item.textContent?.trim());
+
+    expect(names.indexOf(i18n.t('career.title'))).toBe(
+      names.indexOf(i18n.t('resumeList.newResume')) + 1
+    );
+  });
+
+  it('keeps authenticated navigation when the greeting request fails', async () => {
+    mockGetUserAnredeAndName.mockRejectedValue(new Error('greeting unavailable'));
+    const client = new QueryClient();
+
+    renderHeader(client);
+    act(() => client.setQueryData(['verifiedSessionIdentity'], 1));
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: i18n.t('resumeList.menu') }));
+    expect(await screen.findByRole('menuitem', { name: i18n.t('career.title') })).toBeVisible();
+    expect(screen.getByRole('menuitem', { name: i18n.t('resumeList.newResume') })).toBeVisible();
+    expect(screen.getByRole('menuitem', { name: i18n.t('resumeList.editProfile') })).toBeVisible();
+  });
+
   it('faengt ein ablehnendes logout()-Promise ab und navigiert trotzdem', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
 
     mockLogout.mockRejectedValue(new Error('network down'));
 
-    renderHeader();
+    const client = new QueryClient();
+
+    client.setQueryData(['career', 1, 'education'], ['private']);
+    renderHeader(client);
     await openLogoutMenu();
+    expect(client.getQueryData(['career', 1, 'education'])).toBeUndefined();
 
     // Kein unhandled rejection: der Catch laeuft und es wird navigiert.
     expect(await screen.findByTestId('login-route')).toBeInTheDocument();

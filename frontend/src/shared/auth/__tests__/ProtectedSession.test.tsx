@@ -58,7 +58,7 @@ function unauthorized(route: string, historyKey: string | undefined) {
 
 beforeEach(() => {
   getProfile.mockReset();
-  getProfile.mockResolvedValue({});
+  getProfile.mockResolvedValue({ loginid: 1 });
 });
 
 describe('protected session', () => {
@@ -72,7 +72,7 @@ describe('protected session', () => {
 
       expect(screen.getByRole('status')).toBeInTheDocument();
       expect(screen.queryByText('Page content')).not.toBeInTheDocument();
-      await act(async () => resolve({}));
+      await act(async () => resolve({ loginid: 1 }));
       expect(await screen.findByText('Page content')).toBeInTheDocument();
       expect(getProfile).toHaveBeenCalledTimes(1);
     }
