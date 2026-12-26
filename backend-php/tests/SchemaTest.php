@@ -124,4 +124,55 @@ class SchemaTest extends TestCase
     // MySQL MEDIUMBLOB holds up to 16,777,215 bytes, above the 5 MiB upload cap.
     self::assertGreaterThanOrEqual(5 * 1024 * 1024, 16_777_215);
   }
+
+  public function testUserSkillsSchemaEnforcesOwnerScopedUniquenessAndLevel(): void
+  {
+    $pdo = new PDO('sqlite::memory:');
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $pdo->exec('PRAGMA foreign_keys = ON');
+    $pdo->exec((string) file_get_contents(__DIR__ . '/schema.sql'));
+    $pdo->exec('INSERT INTO users (userid, loginid) VALUES (1, 1), (2, 2)');
+    $insert = $pdo->prepare(
+      'INSERT INTO user_skills (userid, skill_name, level, display_order) VALUES (?, ?, ?, ?)',
+    );
+    $insert->execute([1, 'Python', 4, 3]);
+    $insert->execute([2, 'Python', 2, 3]); // Same skill is valid for another owner.
+    $insert->execute([1, 'SQL', 3, 3]); // Equal order is valid; id is the stable tie-breaker.
+
+    try {
+      $insert->execute([1, 'python', 1, 4]);
+      self::fail('ASCII case-insensitive duplicate for one user must fail in SQLite.');
+    } catch (PDOException) {
+      self::assertSame(3, (int) $pdo->query('SELECT COUNT(*) FROM user_skills')->fetchColumn());
+    }
+
+    try {
+      $insert->execute([1, 'Invalid level', 6, 0]);
+      self::fail('Skill level outside 1..5 must fail.');
+    } catch (PDOException) {
+      self::assertSame(3, (int) $pdo->query('SELECT COUNT(*) FROM user_skills')->fetchColumn());
+    }
+
+    $pdo->exec('DELETE FROM users WHERE userid = 1');
+    self::assertSame(1, (int) $pdo->query('SELECT COUNT(*) FROM user_skills')->fetchColumn());
+    self::assertSame(2, (int) $pdo->query('SELECT userid FROM user_skills')->fetchColumn());
+  }
+
+  public function testUserSkillsMysqlSchemaDocumentsUnicodeUniqueIndexAndOrderIndex(): void
+  {
+    $schema = (string) file_get_contents(__DIR__ . '/../../db/schema.sql');
+    $migration = (string) file_get_contents(__DIR__ . '/../../db/migrations/013_user_skills.sql');
+
+    foreach ([$schema, $migration] as $sql) {
+      self::assertStringContainsString('UNIQUE (userid, skill_name)', $sql);
+      self::assertStringContainsString(
+        'idx_user_skills_user_order (userid, display_order, id)',
+        $sql,
+      );
+      self::assertStringContainsString('utf8mb4_unicode_ci', $sql);
+      self::assertStringContainsString('CHECK (level BETWEEN 1 AND 5)', $sql);
+      self::assertStringNotContainsString('pdf_jobs', $sql);
+      self::assertStringNotContainsString('job_search', $sql);
+    }
+  }
 }

@@ -39,6 +39,34 @@ export async function logout(): Promise<void> {
   await apiRequest('/logout', { method: 'POST' });
 }
 
+export type Skill = { id: number; skillName: string; level: number; displayOrder: number };
+
+export async function listSkills(identity: number, signal?: AbortSignal): Promise<Skill[]> {
+  const result = await apiRequest<{ success: true; skills: Skill[] }>('/me/skills', {
+    headers: { 'X-Expected-Login-Id': String(identity) },
+    signal,
+  });
+
+  return result.skills;
+}
+
+export async function addSkill(identity: number, skillName: string): Promise<Skill> {
+  const result = await apiRequest<{ success: true; skill: Skill }>('/me/skills', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Expected-Login-Id': String(identity) },
+    body: JSON.stringify({ skillName }),
+  });
+
+  return result.skill;
+}
+
+export async function deleteSkill(identity: number, id: number): Promise<void> {
+  await apiRequest(`/me/skills/${id}`, {
+    method: 'DELETE',
+    headers: { 'X-Expected-Login-Id': String(identity) },
+  });
+}
+
 export async function getUserProfile(): Promise<User> {
   return apiRequest<User>('/me', {
     headers: { 'Content-Type': 'application/json' },

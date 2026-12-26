@@ -13,6 +13,7 @@ use App\Controllers\HistoryController;
 use App\Controllers\ConsentController;
 use App\Controllers\PhotoController;
 use App\Controllers\BiographyController;
+use App\Controllers\SkillController;
 use App\Config\ConfigLoader;
 use App\Config\DB;
 use App\Middleware\ExpectedLoginIdMiddleware;
@@ -40,6 +41,13 @@ return function (App $app) {
   $app->post('/me/photo', [PhotoController::class, 'upload']);
   $app->get('/me/photo', [PhotoController::class, 'get']);
   $app->delete('/me/photo', [PhotoController::class, 'delete']);
+  $app->get('/me/skills', [SkillController::class, 'list'])->add(new ExpectedLoginIdMiddleware());
+  $app
+    ->post('/me/skills', [SkillController::class, 'create'])
+    ->add(new ExpectedLoginIdMiddleware());
+  $app
+    ->delete('/me/skills/{id}', [SkillController::class, 'delete'])
+    ->add(new ExpectedLoginIdMiddleware());
   $app
     ->map(['GET', 'POST'], '/me/{type:education|experience}', [
       BiographyController::class,

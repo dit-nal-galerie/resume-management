@@ -66,6 +66,19 @@ CREATE TABLE IF NOT EXISTS user_experience (
 );
 CREATE INDEX IF NOT EXISTS idx_experience_user_start ON user_experience (userid, start_date);
 
+-- SQLite enforces per-user uniqueness but NOCASE is ASCII-only; see README notes.
+CREATE TABLE IF NOT EXISTS user_skills (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    userid INTEGER NOT NULL,
+    skill_name TEXT COLLATE NOCASE NOT NULL CHECK (length(skill_name) <= 100),
+    level INTEGER NOT NULL DEFAULT 1 CHECK (level BETWEEN 1 AND 5),
+    display_order INTEGER NOT NULL DEFAULT 0,
+    CONSTRAINT uq_user_skills_user_name UNIQUE (userid, skill_name),
+    FOREIGN KEY (userid) REFERENCES users(userid) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_user_skills_user_order
+    ON user_skills (userid, display_order, id);
+
 -- S-08 (002_audit_log.sql): Audit-Log – SQLite-Pendant (JSON → TEXT,
 -- TIMESTAMP → TEXT DEFAULT CURRENT_TIMESTAMP). Fremdschlüssel auf
 -- authentification(id) mit ON DELETE SET NULL wie in der MySQL-Variante.
