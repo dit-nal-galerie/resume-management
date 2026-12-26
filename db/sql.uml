@@ -43,6 +43,14 @@ class User_experience {
     +responsibilities : TEXT
 }
 
+class User_skills {
+    +id : INT {PK}
+    +userid : INT {FK}
+    +skill_name : VARCHAR(100) [unique per user, utf8mb4_unicode_ci]
+    +level : TINYINT UNSIGNED [1..5, default 1]
+    +display_order : INT [default 0]
+}
+
 class Anrede {
     +id : INT {PK}
     +text : VARCHAR(20)
@@ -116,6 +124,7 @@ class Audit_log {
 Users "1" --> "1" Authentification : loginid
 Users "1" --> "0..*" User_education : userid
 Users "1" --> "0..*" User_experience : userid
+Users "1" --> "0..*" User_skills : userid
 User_consent "0..*" --> "1" Authentification : loginid
 Audit_log "0..*" --> "1" Authentification : loginid
 Users "1" --> "0..*" Companies : ref

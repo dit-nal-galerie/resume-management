@@ -1,4 +1,13 @@
 {
+  "skills": {
+    "title": "Fähigkeiten",
+    "name": "Fähigkeit",
+    "add": "Hinzufügen",
+    "remove": "Fähigkeit {{name}} entfernen",
+    "loading": "Fähigkeiten werden geladen…",
+    "empty": "Noch keine Fähigkeiten vorhanden.",
+    "retry": "Erneut versuchen"
+  },
   "profilePhoto": {
     "title": "Profilfoto",
     "alt": "Aktuelles Profilfoto",
@@ -454,6 +463,7 @@
       "database": "Ein Fehler ist aufgetreten. Bitte versuchen Sie es später erneut.",
       "methodNotAllowed": "Methode nicht erlaubt",
       "validation": {
+        "invalidSkill": "Bitte geben Sie eine gültige Fähigkeit ein.",
         "missingFields": "Alle Pflichtfelder müssen ausgefüllt sein",
         "missingRequiredFields": "Pflichtfelder fehlen",
         "badRequest": "Ungültige Anfrage",
@@ -492,6 +502,7 @@
         "missingToken": "Token ist erforderlich"
       },
       "notFound": {
+        "skillNotFound": "Diese Fähigkeit wurde nicht gefunden.",
         "userNotFound": "Benutzer nicht gefunden",
         "resumeNotFound": "Resume nicht gefunden",
         "applicationNotFound": "Bewerbung nicht gefunden",
@@ -499,6 +510,7 @@
         "route": "Route nicht gefunden"
       },
       "conflict": {
+        "skillExists": "Diese Fähigkeit ist bereits vorhanden.",
         "ambiguousProfile": "Diese Aktion ist vorübergehend gesperrt. Bitte wenden Sie sich an den Support, um Ihr Profil prüfen zu lassen.",
         "statusChanged": "Der Status wurde zwischenzeitlich geändert. Bitte aktualisieren Sie die Bewerbung und prüfen Sie den aktuellen Status, bevor Sie es erneut versuchen.",
         "statusOutOfSync": "Der Bewerbungsstatus und der Verlauf stimmen nicht überein. Die Änderung ist vorübergehend gesperrt. Bitte wenden Sie sich zur Prüfung an den Support.",

@@ -29,6 +29,8 @@ Liste nicht ausgegeben.
 
 ## ✨ Features
 
+- Private Fähigkeiten lassen sich im Profil (`/profile`) hinzufügen und entfernen; sie bleiben nach erneutem Laden erhalten. Die API `GET/POST /me/skills` und `DELETE /me/skills/{id}` verwaltet sie benutzerbezogen; Namen sind je Benutzer eindeutig, Level 1–5 und Sortierreihenfolge werden gespeichert.
+- Der Playwright-Test `profile-skills.spec.ts` simuliert die Fähigkeiten-API zustandsbehaftet und prüft Hinzufügen, Neuladen, Entfernen, Duplikate, Fehler und die Darstellung bei 320/375/768/1024 px; er benötigt dafür keine Datenbank.
 - Einzelne Bewerbungen sind über `/getResumeById/{resumeId}` und `/resume/{resumeId}` nur authentifiziert für den Eigentümer lesbar; fremde und fehlende Einträge liefern gleichermaßen 404.
 
 - Bewerbungshistorie: Die Lese-Aliase einschließlich `/resume/{resumeId}/history` prüfen den Besitzer über `users.loginid` → `users.userid` → `resumes.ref`; `ref`/`refId` sind keine Autorisierung. Fremde und fehlende Bewerbungen liefern denselben JSON-404; fehlende Anmeldung oder fehlendes Profil liefern 401, ein mehrdeutiges Login-Profil liefert 409 mit `backend.error.conflict.ambiguousProfile`.
@@ -191,6 +193,9 @@ const Component = () => {
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/011_user_photo.sql`
   - `db/migrations/012_career_entries.sql` (SCRUM-37, private Lebenslauf-Stationen; einmalig nach 011):
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/012_career_entries.sql`
+  - `db/migrations/013_user_skills.sql` (SCRUM-91, Kompetenzen mit Level 1–5 und Sortierreihenfolge; nach 012):
+    `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/013_user_skills.sql`
+    MySQL/TiDB erzwingt eindeutige Kompetenznamen je `userid` über `utf8mb4_unicode_ci` (Unicode-Collation, nicht bytegenaues Unicode-casefolding). SQLite-Tests nutzen `NOCASE`, das nur ASCII case-insensitiv behandelt; Unicode-Äquivalenz muss in MySQL/TiDB-Tests/Reviews bewertet werden. Gleichzeitige Duplikat-Inserts werden durch den Unique-Key abgewiesen. Reihenfolge ist nicht eindeutig: gleiche `display_order`-Werte sind erlaubt und werden stabil mit `id` aufgelöst.
     Vor manueller Anwendung MySQL-/TiDB-Kompatibilität und Migrationsstand jeder Zielumgebung prüfen. `users.bio` wird in dieser Version des Schemas nicht angelegt. Da frühere/isolierte Varianten von 012 eine Biografie-Spalte angelegt haben könnten, muss DevOps vor Rollout die tatsächlichen Zielsysteme prüfen; falls dort `users.bio` vorhanden ist, ist dafür eine separate, versionierte Migration mit bestätigter Sicherung und ausdrücklicher Freigabe erforderlich. Das Löschen der Spalte ist irreversibel und vernichtet gespeicherte Inhalte. Diese Änderungen behaupten keinen erfolgten Rollout.
 
 - **Produktion:** `api.itprofi-4u.de` läuft separat und wird später angebunden

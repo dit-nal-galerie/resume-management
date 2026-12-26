@@ -98,6 +98,13 @@ class RoutesSmokeTest extends TestCase
     $this->assertRouteResolves('DELETE', '/me/photo');
   }
 
+  public function testSkillRoutes(): void
+  {
+    $this->assertRouteResolves('GET', '/me/skills');
+    $this->assertRouteResolves('POST', '/me/skills');
+    $this->assertRouteResolves('DELETE', '/me/skills/12');
+  }
+
   public function testUnknownRouteDoesNotResolve(): void
   {
     $results = $this->app

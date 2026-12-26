@@ -1,4 +1,13 @@
 {
+  "skills": {
+    "title": "Skills",
+    "name": "Skill",
+    "add": "Add",
+    "remove": "Remove skill {{name}}",
+    "loading": "Loading skills…",
+    "empty": "No skills yet.",
+    "retry": "Try again"
+  },
   "profilePhoto": {
     "title": "Profile photo",
     "alt": "Current profile photo",
@@ -470,6 +479,7 @@
       "database": "An error occurred. Please try again later.",
       "methodNotAllowed": "Method not allowed",
       "validation": {
+        "invalidSkill": "Please enter a valid skill.",
         "missingFields": "All required fields must be filled in.",
         "missingRequiredFields": "Required fields are missing.",
         "badRequest": "Invalid request",
@@ -508,6 +518,7 @@
         "missingToken": "Token is required"
       },
       "notFound": {
+        "skillNotFound": "This skill was not found.",
         "userNotFound": "User not found.",
         "resumeNotFound": "Resume not found.",
         "applicationNotFound": "Application not found.",
@@ -515,6 +526,7 @@
         "route": "Route not found"
       },
       "conflict": {
+        "skillExists": "This skill already exists.",
         "ambiguousProfile": "This action is temporarily blocked. Please contact support to have your profile checked.",
         "statusChanged": "The status changed in the meantime. Please refresh the application and review its current status before trying again.",
         "statusOutOfSync": "The application status and its history do not match. Changes are temporarily blocked. Please contact support to have this checked.",
