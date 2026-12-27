@@ -159,7 +159,7 @@ function ListCard({
                 onChange={(event) => setTitle(event.target.value)}
               />
             </label>
-            <button className={button} disabled={busy}>
+            <button type="submit" className={button} disabled={busy}>
               {t('skillLists.saveTitle')}
             </button>
           </>
@@ -202,7 +202,7 @@ function ListCard({
             aria-describedby={invalid ? `names-error-${list.id}` : undefined}
           />
         </label>
-        <button className={button} disabled={busy}>
+        <button type="submit" className={button} disabled={busy}>
           {t('skillLists.addSkills')}
         </button>
         {invalid && (
