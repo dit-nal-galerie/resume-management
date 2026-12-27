@@ -401,6 +401,7 @@ Stand nach jedem Fix in dieser Tabelle aktualisieren.
 - **Backend-Unicode lokal angepasst:** NFKC/Casefold-Key, owner-scoped Inserts, Konflikt 409 und atomarer Batch; Composer verlangt beide Extensions. Zieltest 6 Tests / 22 Assertions bestanden, aber lokal fehlt natives `intl`: Test mit nativer Extension und konsistenter ICU-Version steht aus. Alt-API-Umstellung läuft.
 - **Alt-API umgestellt:** `/me/skills` verwendet lokal das neue Modell und behält HTTP-Format, Ownership und 409 bei; API-übergreifender Zieltest mit MAMP PHP 8.4.28 und nativem `intl`: 6 Tests / 45 Assertions, keine Skips. Nutzer aktivierte `intl` und startete MAMP neu; `intl` und `mbstring` sind im PHP-8.4-CLI geladen, im Apache noch nicht separat nachgewiesen. ICU-Versionsgleichheit bleibt offen.
 - **E2E vorbereitet:** `profile-skills.spec.ts` auf neue Seite und Viewports angepasst; TypeScript und ESLint bestanden. Kein E2E ausgeführt: Preflight fand `config/dev.json` mit `localhost:8889/bewerbungs1` sowie laufende MAMP-Apache-/MySQL-Prozesse, aber weder bestätigten MAMP-Konfigurationsport noch ausdrücklich identifizierte separate Arbeits- und Test-DB. Recovery-DB nicht verwenden; explizite Zielkonfiguration und Autorisierung erforderlich.
+- **E2E после SCRUM-120 (2026-12-27):** Full-run после `main → 118`: `71 passed / 12 failed / 54 skipped / 137`; все 12 падений были на ≥768px (`career`, `layout`, `select-indicators`). Targeted-run с корректным Playwright config на отдельном порту: `20 passed / 15 skipped`, включая все ≥768px; ошибки session expiry/detached DOM/touch activation не воспроизведены. MAMP preflight был зелёным (`8889`, `8888`, `/health` 200). По решению пользователя продолжаем SCRUM-118 без спекулятивного фикса; flaky E2E-stabilization остаётся follow-up.
 - **Lokale Isolation:** Nutzer genehmigte Kopien `bewerbungs_work` und `bewerbungs_test`; Agent 1 bestätigte MAMP `localhost:8889`, Quelle `bewerbungs1` und erstellte beide Ziele nach Prüfung des Dumps. Metadaten: je 14 Tabellen, keine Views/Trigger/Routinen; temporärer Dump gelöscht. Tabellenanzahl bestätigt keine vollständige inhaltliche Gleichheit. Beide Datenbanken bleiben nach Nutzerentscheidung als permanente getrennte lokale Umgebungen erhalten.
 - **Lokale Migration nach Nutzerfreigabe:** `014_skill_lists.sql` auf `bewerbungs_work` und `bewerbungs_test` angewendet, nicht auf `bewerbungs1`. Agent 1 prüfte Port/jeweiliges Ziel und bestätigte beide neuen Tabellen samt FKs. Vorher separate Dumps unter `C:\Users\tarno\AppData\Local\Temp\opencode\db-backups-20261226\` erstellt und statisch geprüft; kein Restore-Test durchgeführt.
 - **E2E-Preflight blockiert:** MAMP MySQL 8889 und Apache 8888 laufen; vorhandenes Vite auf 3000 zeigt laut `frontend/.env.development` auf Apache 8888, dessen effektives DB-Ziel unbekannt ist. `DB_DATABASE` kann `DB_NAME` übersteuern. E2E wurde nicht gestartet; erst isoliertes Backend mit nachgewiesenem Ziel `bewerbungs_test` und darauf ausgerichtetes Frontend bereitstellen. Bereits laufendes Apache/Vite nicht durch Prozess-Overrides als isoliert annehmen.
@@ -601,16 +602,16 @@ Stand nach jedem Fix in dieser Tabelle aktualisieren.
 - [x] Task created under SCRUM-7, assigned to the project owner, and moved to In Progress.
 - [x] PR #54 merged; responsive standards consistent in AGENTS.md and development skill.
 
-#### P-05 · E2E mobile (<768px) pausieren bis Refactoring — E2E · ~0.5 дн. `[~]` — Jira: [SCRUM-120](https://resume-management.atlassian.net/browse/SCRUM-120)
+#### P-05 · E2E mobile (<768px) pausieren bis Refactoring — E2E · ~0.5 дн. `[x]` — Jira: [SCRUM-120](https://resume-management.atlassian.net/browse/SCRUM-120)
 - **Решение (2026-12-27, пользователь)**: все E2E-итерации/тесты с viewport **< 768px** (320/375/568/640)
   ставятся на `test.skip` с маркером-причиной `mobile E2E` (grep-находимо); 768px+ остаются активны.
   Причина: два полных локальных прогона дали 18 → 10 разных фейлов, почти все — таймауты/флейки
   в мобильных сценариях; стабилизация после рефакторинга responsive-layout.
-- [ ] Implementierung: `frontend/tests/e2e/**` — skip-Marker, keine anderen Änderungen
-- [ ] QA: Full-E2E 0 failed (skipped sichtbar), 768+ grün
-- [ ] PR (Branch mit SCRUM-120) → CI grün → Merge nur mit User-Freigabe
+- [x] Implementierung: `frontend/tests/e2e/**` — 34 Skip-Marker in 14 Specs; 768+ bleibt aktiv.
+- [x] QA/PR: QA-Kausalitätsprüfung PASS (0 Fehler durch SCRUM-120); PR #79 gemergt als `1696432`; CI auf Head und main grün; Jira `Fertig`.
+- [ ] Full-E2E 0 failed: nicht erfüllt wegen vorbestehender/flaky Fehler auf >=768px; separate Stabilisierung erforderlich.
 - [ ] **Reaktivierung nach Refactoring**: Marker `mobile E2E` entfernen, mobile E2E wieder in CI aufnehmen
-- **Jira**: SCRUM-120 angelegt (To Do); bei Arbeitsstart auf Owner assignen, nach Merge + grüner CI auf Done.
+- **Jira**: SCRUM-120 beendet (`Fertig`) nach Merge und grüner CI auf `main`.
 
 ---
 
