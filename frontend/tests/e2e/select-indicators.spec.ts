@@ -89,6 +89,7 @@ test.describe('Shared native select indicators', () => {
     [1024, 768],
   ]) {
     test(`keeps every native select clear and in-viewport at ${width}px`, async ({ page }) => {
+      test.skip(width < 768, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
       await page.setViewportSize({ width, height });
 
       const states = [

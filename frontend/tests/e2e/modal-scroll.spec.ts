@@ -65,6 +65,7 @@ for (const [width, height] of [
   [1024, 768],
 ]) {
   test(`long About and history dialogs remain usable at ${width}x${height}`, async ({ page }) => {
+    test.skip(width < 768, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
     await mockAuthenticatedSession(page);
     await page.setViewportSize({ width, height });
     await page.route(apiPath('/getResumesWithUsers'), (route) =>
@@ -101,6 +102,7 @@ for (const [width, height] of [
 test('company, contact and selection dialogs keep actions visible on a short screen', async ({
   page,
 }) => {
+  test.skip(true, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
   await mockAuthenticatedSession(page);
   await page.setViewportSize({ width: 320, height: 400 });
   const companies = Array.from({ length: 30 }, (_, i) => ({
@@ -166,6 +168,7 @@ test('company, contact and selection dialogs keep actions visible on a short scr
 });
 
 test('consent settings actions remain visible on a short screen', async ({ page }) => {
+  test.skip(true, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
   await page.setViewportSize({ width: 375, height: 320 });
   await gotoPageFresh(page, '/login');
   await page.getByRole('button', { name: 'Einstellungen' }).click();
@@ -178,6 +181,7 @@ test('consent settings actions remain visible on a short screen', async ({ page 
 });
 
 test('status date picker works inside a short dialog', async ({ page }) => {
+  test.skip(true, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
   await mockAuthenticatedSession(page);
   await page.setViewportSize({ width: 320, height: 400 });
   await page.route(apiPath('/getResumesWithUsers'), (route) =>

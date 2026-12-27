@@ -601,6 +601,17 @@ Stand nach jedem Fix in dieser Tabelle aktualisieren.
 - [x] Task created under SCRUM-7, assigned to the project owner, and moved to In Progress.
 - [x] PR #54 merged; responsive standards consistent in AGENTS.md and development skill.
 
+#### P-05 · E2E mobile (<768px) pausieren bis Refactoring — E2E · ~0.5 дн. `[~]` — Jira: [SCRUM-120](https://resume-management.atlassian.net/browse/SCRUM-120)
+- **Решение (2026-12-27, пользователь)**: все E2E-итерации/тесты с viewport **< 768px** (320/375/568/640)
+  ставятся на `test.skip` с маркером-причиной `mobile E2E` (grep-находимо); 768px+ остаются активны.
+  Причина: два полных локальных прогона дали 18 → 10 разных фейлов, почти все — таймауты/флейки
+  в мобильных сценариях; стабилизация после рефакторинга responsive-layout.
+- [ ] Implementierung: `frontend/tests/e2e/**` — skip-Marker, keine anderen Änderungen
+- [ ] QA: Full-E2E 0 failed (skipped sichtbar), 768+ grün
+- [ ] PR (Branch mit SCRUM-120) → CI grün → Merge nur mit User-Freigabe
+- [ ] **Reaktivierung nach Refactoring**: Marker `mobile E2E` entfernen, mobile E2E wieder in CI aufnehmen
+- **Jira**: SCRUM-120 angelegt (To Do); bei Arbeitsstart auf Owner assignen, nach Merge + grüner CI auf Done.
+
 ---
 
 ## Зависимости

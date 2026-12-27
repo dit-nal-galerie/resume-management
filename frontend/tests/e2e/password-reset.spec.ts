@@ -27,6 +27,7 @@ for (const { path, labels, submit } of [
   },
 ]) {
   test(`Recovery field errors are associated and readable at 320px: ${path}`, async ({ page }) => {
+    test.skip(true, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
     await page.setViewportSize({ width: 320, height: 667 });
     await page.route(apiPath('/validate-token'), (route) =>
       route.fulfill({ json: { success: true } })
@@ -100,6 +101,7 @@ test('Passwort anfordern & zurücksetzen', async ({ page }) => {
 });
 
 test('Passwortformulare führen per Zurück-Taste zur Anmeldeseite', async ({ page }) => {
+  test.skip(true, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
   await page.setViewportSize({ width: 320, height: 640 });
   await page.route(apiPath('/validate-token'), (route) =>
     route.fulfill({ json: { success: true } })

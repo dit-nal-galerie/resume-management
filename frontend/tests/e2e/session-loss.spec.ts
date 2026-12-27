@@ -19,6 +19,7 @@ for (const viewport of [
     '/changeaccess',
   ]) {
     test(`expired session: ${path} redirects once at ${viewport.width}px`, async ({ page }) => {
+      test.skip(viewport.width < 768, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
       let profileRequests = 0;
 
       await page.route(apiPath('/me'), (route) => {

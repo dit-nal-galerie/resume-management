@@ -75,6 +75,10 @@ test.describe('Login', () => {
       { width: 375, height: 667 },
       { width: 768, height: 1024 },
     ]) {
+      if (viewport.width < 768) {
+        // mobile E2E: paused until responsive refactor (SCRUM-120)
+        continue;
+      }
       await page.setViewportSize(viewport);
       await gotoPage(page, '/login');
       await page.getByRole('button', { name: /anmelden/i }).click();

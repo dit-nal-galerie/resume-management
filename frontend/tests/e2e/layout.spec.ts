@@ -46,6 +46,7 @@ test.beforeEach(async ({ page }) => {
 
 for (const width of [320, 375, 768, 1280]) {
   test(`Fußbereich und Dokumentbreite auf allen Routen bei ${width}px`, async ({ page }) => {
+    test.skip(width < 768, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
     test.setTimeout(120_000);
     await page.setViewportSize({ width, height: width === 768 ? 1024 : 667 });
     // A successful /meanrede makes Login redirect asynchronously to /resumes.
@@ -170,6 +171,7 @@ for (const width of [320, 375]) {
   test(`Kontakt-Aktionen bleiben mit Firmen und Kontakten bei ${width}px bedienbar`, async ({
     page,
   }) => {
+    test.skip(width < 768, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
     const company = {
       companyId: 1,
       name: 'Beispielfirma',
@@ -246,6 +248,7 @@ for (const width of [320, 375]) {
 
 for (const width of [320, 375, 768, 1280]) {
   test(`Nur Main scrollt im Bewerbungseditor bei ${width}px`, async ({ page }) => {
+    test.skip(width < 768, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
     await page.setViewportSize({ width, height: width === 768 ? 1024 : 667 });
     await gotoPage(page, '/resume/1');
     await expect(page.locator('#position')).toHaveValue('Entwickler');
@@ -299,6 +302,7 @@ for (const width of [320, 375, 768, 1280]) {
 test('Die Main-Fläche bleibt auch nach dem Scrollen an allen Ecken abgeschnitten', async ({
   page,
 }) => {
+  test.skip(true, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
   await page.setViewportSize({ width: 375, height: 667 });
   await gotoPage(page, '/resume/1');
   await expect(page.locator('#position')).toHaveValue('Entwickler');
@@ -387,6 +391,10 @@ test('Login passt ohne Fehler oder Consent-Banner in den Viewport', async ({ pag
     { width: 768, height: 1024 },
     { width: 1024, height: 768 },
   ]) {
+    if (width < 768) {
+      // mobile E2E: paused until responsive refactor (SCRUM-120)
+      continue;
+    }
     await page.setViewportSize({ width, height });
     for (const route of ['/', '/login']) {
       await gotoPage(page, route);
@@ -480,6 +488,10 @@ test('Bewerbungsraster nutzt die verfügbare Breite und bleibt responsiv', async
   );
 
   for (const width of [320, 375, 768, 1280, 1920]) {
+    if (width < 768) {
+      // mobile E2E: paused until responsive refactor (SCRUM-120)
+      continue;
+    }
     await page.setViewportSize({ width, height: width === 768 ? 1024 : 800 });
     await gotoPage(page, '/resumes');
     await expect(page.getByRole('heading', { name: 'Entwickler' })).toBeVisible();
@@ -516,6 +528,7 @@ test.describe('Footer touch targets', () => {
   test('both links remain at least 44×44px without overflow at 320px in EN and DE', async ({
     page,
   }) => {
+    test.skip(true, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
     await page.setViewportSize({ width: 320, height: 667 });
     await gotoPage(page, '/login');
 
