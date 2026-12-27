@@ -20,9 +20,12 @@ Monorepo: `frontend/` + `backend-php/` + `db/` + `interfaces/`.
 ### General (all agents)
 
 - Never push to `main` — everything via PR; CI (`test.yml`) must be green on the head commit before merge, and on `main` after merge.
+- **Ручное тестирование FE после создания PR:** если в PR изменён frontend или frontend i18n, после создания PR передать его пользователю как дополнительному viewer для ручной проверки изменённого пользовательского сценария в браузере. Проверку выполнять через локальный frontend на порту `3000` с локальной рабочей БД; защищённую recovery-БД не использовать. Merge в `main` разрешён только после явного подтверждения пользователя; результат и проверенные viewport’ы указать в PR.
 - Never modify the database schema directly — schema changes only as migration files via **Agent 1** (Database).
 - Never break existing tests; every task ships with tests for the changed layer + E2E for user-visible flows.
 - **One feature = one PR.** Each feature/backlog task gets its own branch and its own PR to `main` (no bundling several features into one PR); CI must be green before merge.
+- **После merge обязательная очистка ветки:** после merge PR в `main` и успешной проверки CI на `main` удалить удалённую ветку, связанную с выполненным SCRUM issue, а также соответствующую локальную ветку. `main` и другие незавершённые ветки не удалять.
+- **Синхронизация `main`:** после merge и проверки CI на `main` получить изменения из `origin`, переключиться на локальный `main` и синхронизировать его с удалённым `main` только fast-forward-операцией. Не переписывать историю и не делать push напрямую в `main`.
 - **Jira**: Resume Management uses project `SCRUM` at `https://resume-management.atlassian.net`. Include the relevant Jira issue key (for example `SCRUM-20`) in the branch name, commit message or PR title so GitHub for Atlassian links the work. Leave unstarted issues unassigned; when work starts, assign the issue to the project owner's existing Jira account. Move an issue to Done only after its PR is merged and all tests pass. If Jira access is unavailable, report that the transition or assignment still needs to be made; never claim it was completed.
 - **i18n**: every new UI string goes into `de/translation.json` AND `en/translation.json` (Playwright runs with `locale: 'de-DE'`).
 - **API routes**: new endpoints use the **`/me/*` canonical** style (`/me/skills`, `/me/documents`, `/me/photo`, `/me/consent`, `/analytics/events`); new paths are added as aliases *in addition* to existing ones, never replacing them. Route names stay aligned across `frontend/src/shared/api/queries.ts` and `backend-php/src/Routes/api.php`.
@@ -40,6 +43,8 @@ Monorepo: `frontend/` + `backend-php/` + `db/` + `interfaces/`.
 - The existing local database is a protected recovery source. Do not write to it, reset it, or run migrations or tests against it during development. A separate local working database must be explicitly identified and configured before MySQL-backed development; destructive tests need a further isolated test database. SQLite in-memory unit tests remain valid.
 - Before any import, test reset or migration, verify the actual target and inspect SQL for hard-coded database names or `USE` statements. Stop if the target is ambiguous. Never create, overwrite or restore a database without confirming its target and authorization.
 - After successful tests, update an explicitly approved target database only with the appropriate versioned migrations, after a verified backup and confirmation of the target; never apply schema changes directly. Local database changes do not authorize demo or production rollout.
+- **Постоянные локальные БД:** `bewerbungs_work` и `bewerbungs_test` на локальном MAMP предназначены для повторного использования между задачами и не удаляются автоматически после merge. `bewerbungs_work` — только для разработки и ручной проверки, `bewerbungs_test` — отдельно для тестов; защищённая `bewerbungs1` остаётся только источником восстановления. Перед подключением проверять эффективную конфигурацию и фактическую цель; создание, удаление, сброс, перезапись, восстановление и применение миграций по-прежнему требуют подтверждения цели и соответствующего разрешения. Бэкапы и проверка SQL обязательны по правилам выше.
+- **Локальная KI-конфигурация:** использовать игнорируемый Git файл `config/ki.json` с `APP_ENV=ki`, не изменяя пользовательский `config/dev.json`. Секреты хранить вне Git и не выводить. В начале задачи одним недорогим preflight проверять MAMP, порт и эффективную цель, включая приоритет `DB_DATABASE` над `DB_NAME`; использовать `bewerbungs_work` для разработки и ручной проверки и `bewerbungs_test` для тестов. Не считать, что переменные нового процесса изменяют уже запущенные Apache или Vite. Временные изменения MAMP сохранять с возможностью безопасного восстановления без перезаписи чужих правок. При исправной среде выполнять эту подготовку самостоятельно, не запрашивая повторного разрешения на недеструктивные проверки.
 
 ### Token Economy (all agents)
 
@@ -48,10 +53,10 @@ tool results re-fed into context ≈ 4.8 MB ≈ 1.2M tokens (`shell` 53%, `read`
 reasoning = 41% of all output tokens, average context 92k–161k per call.
 Goal: cut ~30–40% of daily token spend without losing test coverage or review quality.
 
-- **Tests**: run the **full test suite once per task** (at the hand-off / CI), not after every
-  micro-step. For intermediate checks use targeted runs (`--testPathPattern`, single file) and
-  `--silent` / `--onlyFailures`; redirect verbose output to a file and read only the failure
-  summary instead of pasting 50 KB of Jest output into context.
+- **Tests**: during implementation run only tests newly added or changed by the current task;
+  do not run the existing/full suite during intermediate work. Run all required tests
+  (including the full suite, E2E and checks applicable to the task) once, immediately before
+  creating the PR. CI remains the authoritative post-PR verification.
 - **Shell output**: batch related commands into **one** call; always truncate
   (`Select-Object -First N`, `| head`, `git log --oneline`, `git diff --stat`).
   Never re-run a check that already passed just to "confirm" it.
