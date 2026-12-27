@@ -22,6 +22,7 @@ test.describe('Einwilligung: Sync & Widerruf (S-03)', () => {
       route.fulfill({
         status: 200,
         body: JSON.stringify({
+          loginid: 1,
           loginname: 'demo',
           name: 'Demo User',
           email: 'demo@example.com',
@@ -95,6 +96,7 @@ test.describe('Einwilligung: Sync & Widerruf (S-03)', () => {
       route.fulfill({
         status: 200,
         body: JSON.stringify({
+          loginid: 1,
           loginname: 'demo',
           name: 'Demo User',
           email: 'demo@example.com',
@@ -143,6 +145,7 @@ test.describe('Einwilligung: Sync & Widerruf (S-03)', () => {
       route.fulfill({
         status: 200,
         body: JSON.stringify({
+          loginid: 1,
           loginname: 'demo',
           name: 'Demo User',
           email: 'demo@example.com',
@@ -178,6 +181,7 @@ test.describe('Einwilligung: Sync & Widerruf (S-03)', () => {
       route.fulfill({
         status: 200,
         body: JSON.stringify({
+          loginid: 1,
           loginname: 'demo',
           name: 'Demo User',
           email: 'demo@example.com',

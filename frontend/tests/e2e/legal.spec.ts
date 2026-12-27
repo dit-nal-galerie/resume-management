@@ -74,7 +74,21 @@ test.describe('Rechtsseiten Datenschutz + Impressum (S-02)', () => {
     const last = menu.getByRole('menuitem', { name: 'Über', exact: true });
 
     await trigger.press('ArrowDown');
-    await expect(menu.getByRole('menuitem')).toHaveCount(6);
+    const expectedItems = [
+      'Neue Bewerbung',
+      'Lebenslauf',
+      'Fähigkeiten',
+      'Bewerbungen',
+      'Profil bearbeiten',
+      'Zugangsdaten ändern',
+      'Ausloggen',
+      'Über',
+    ];
+
+    await expect(menu.getByRole('menuitem')).toHaveCount(expectedItems.length);
+    for (const name of expectedItems) {
+      await expect(menu.getByRole('menuitem', { name, exact: true })).toHaveCount(1);
+    }
     await page.keyboard.press('End');
     await expect(last).toHaveAttribute('data-focus', '');
     await expect(last).toHaveCSS('min-height', '44px');

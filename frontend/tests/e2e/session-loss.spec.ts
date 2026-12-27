@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { apiPath, DEV_ORIGIN, gotoPage } from './support';
 
-const user = { loginname: 'demo', name: 'Demo', email: 'demo@example.com' };
+const user = { loginid: 1, loginname: 'demo', name: 'Demo', email: 'demo@example.com' };
 const unauthorized = { status: 401, json: { error: 'backend.error.auth.unauthorized' } };
 
 for (const viewport of [

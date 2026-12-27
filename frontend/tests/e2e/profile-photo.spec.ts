@@ -8,7 +8,7 @@ for (const width of [320, 375, 768, 1024]) {
       route.fulfill({ json: { name: 'Demo', anredeText: '' } })
     );
     await page.route(apiPath('/me'), (route) =>
-      route.fulfill({ json: { loginname: 'demo', email: 'demo@example.com' } })
+      route.fulfill({ json: { loginid: 1, loginname: 'demo', email: 'demo@example.com' } })
     );
     await page.route(apiPath('/getAnrede'), (route) => route.fulfill({ json: [] }));
     await page.route(apiPath('/me/consent'), (route) =>

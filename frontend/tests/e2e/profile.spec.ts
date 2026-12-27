@@ -67,6 +67,7 @@ test.describe('Profil', () => {
       route.fulfill({
         status: 200,
         body: JSON.stringify({
+          loginid: 1,
           loginname: 'demo',
           name: 'Demo',
           email: 'demo@example.com',
@@ -96,6 +97,7 @@ test.describe('Profil', () => {
       route.fulfill({
         status: 200,
         body: JSON.stringify({
+          loginid: 1,
           loginname: 'demo',
           email: 'demo@example.com',
           name: 'Demo',
@@ -135,7 +137,7 @@ test.describe('Profil', () => {
 
   test('Alle fünf ungültigen Zugangsfelder zeigen einen roten Rahmen', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.route(apiPath('/me'), (route) => route.fulfill({ json: {} }));
+    await page.route(apiPath('/me'), (route) => route.fulfill({ json: { loginid: 1 } }));
     await page.route(apiPath('/meanrede'), (route) =>
       route.fulfill({ json: { name: 'Demo', anredeText: '' } })
     );

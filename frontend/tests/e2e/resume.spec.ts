@@ -36,7 +36,9 @@ const getControlSurfaceStyles = (locator: Locator) =>
 test.describe('Resume anlegen & editieren', () => {
   test.beforeEach(async ({ page }) => {
     await page.route(apiPath('/me'), (r) =>
-      r.fulfill({ json: { loginname: 'demo', name: 'Demo', email: 'demo@example.com' } })
+      r.fulfill({
+        json: { loginid: 1, loginname: 'demo', name: 'Demo', email: 'demo@example.com' },
+      })
     );
     await page.route(apiPath('/meanrede'), (r) =>
       r.fulfill({ json: { name: 'Demo', anredeText: '' } })
