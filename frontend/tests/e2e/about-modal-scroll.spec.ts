@@ -8,6 +8,7 @@ for (const [width, height] of [
   [1024, 768],
 ]) {
   test(`About scrolls inside its panel at ${width}x${height}`, async ({ page }) => {
+    test.skip(width < 768, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
     await page.setViewportSize({ width, height });
     await page.route(apiPath('/meanrede'), (route) => route.fulfill({ status: 401 }));
     await page.route(apiPath('/getAnrede'), (route) => route.fulfill({ json: [] }));

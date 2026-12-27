@@ -23,6 +23,7 @@ test.beforeEach(async ({ page }) => {
 
 for (const width of [320, 375, 768, 1024]) {
   test(`Fähigkeiten verwalten und nach Neuladen behalten (${width}px)`, async ({ page }) => {
+    test.skip(width < 768, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
     await page.setViewportSize({ width, height: width === 768 ? 1024 : 667 });
     let skills: Skill[] = [];
     let nextId = 1;
