@@ -47,7 +47,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function mockAuthenticatedSession(page: Page) {
-  await page.route(apiPath('/me'), (route) => route.fulfill({ json: { name: 'Test' } }));
+  await page.route(apiPath('/me'), (route) =>
+    route.fulfill({ json: { loginid: 1, name: 'Test' } })
+  );
   await page.route(apiPath('/me/consent'), (route) =>
     route.fulfill({ json: { success: true, consent: null } })
   );

@@ -37,10 +37,14 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: pdo_mysql
+          extensions: pdo_mysql, intl, mbstring
           # pcov liefert die Coverage-Daten fuer PHPUnit (clover-Report)
           coverage: pcov
           tools: composer, phpunit
+
+      - name: Verify required PHP extensions
+        run: |
+          php -r "foreach (['intl', 'mbstring'] as \$extension) { if (!extension_loaded(\$extension)) { fwrite(STDERR, \"Missing PHP extension: \$extension\n\"); exit(1); } }"
 
       - name: Install dependencies
         working-directory: backend-php

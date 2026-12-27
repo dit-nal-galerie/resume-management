@@ -16,6 +16,7 @@ import ProtectedSession from './shared/auth/ProtectedSession';
 // kommt ausschließlich aus index.tsx (kein zweiter Client in der App).
 const Profile = lazy(() => import('./components/profile/Profile'));
 const CareerPage = lazy(() => import('./components/career/CareerPage'));
+const SkillsPage = lazy(() => import('./components/skills/SkillsPage'));
 const ResumeList = lazy(() => import('./components/ResumeList'));
 const ResumeEditContainer = lazy(() => import('./components/resume/ResumeEditContainer'));
 const ChangeAccessData = lazy(() => import('./components/profile/ChangeAccessData'));
@@ -42,6 +43,14 @@ const App: React.FC = () => (
             {/* Route für die Startseite und die explizite Login-Seite (eager) */}
             <Route path="/" element={page(<Login />)} />
             <Route path="/login" element={page(<Login />)} />
+            <Route
+              path="/skills"
+              element={page(
+                <Suspense fallback={<PageLoader />}>
+                  <SkillsPage />
+                </Suspense>
+              )}
+            />
             <Route
               path="/career"
               element={page(

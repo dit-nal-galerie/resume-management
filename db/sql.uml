@@ -43,12 +43,30 @@ class User_experience {
     +responsibilities : TEXT
 }
 
-class User_skills {
+class Skill_lists {
     +id : INT {PK}
     +userid : INT {FK}
-    +skill_name : VARCHAR(100) [unique per user, utf8mb4_unicode_ci]
-    +level : TINYINT UNSIGNED [1..5, default 1]
+    +category : ENUM('professional', 'technical', 'soft', 'languages', 'other')
+    +title : VARCHAR(255) [NULL]
     +display_order : INT [default 0]
+    +UNIQUE (id, userid) : composite key for item ownership
+}
+
+class Skill_items {
+    +id : INT {PK}
+    +list_id : INT {FK}
+    +userid : INT {FK, same owner as list}
+    +name : VARCHAR(100)
+    +name_key : VARBINARY(400) [unique per user; backend NFKC + Unicode case-folded UTF-8]
+    +level : VARCHAR(16) [NULL]
+    +show_level : BOOLEAN [default false]
+    +display_order : INT [default 0]
+}
+
+class Skill_level_preferences {
+    +userid : INT {PK, FK}
+    +category : ENUM('professional', 'technical', 'soft', 'languages', 'other') {PK}
+    +show_level : BOOLEAN
 }
 
 class Anrede {
@@ -124,7 +142,9 @@ class Audit_log {
 Users "1" --> "1" Authentification : loginid
 Users "1" --> "0..*" User_education : userid
 Users "1" --> "0..*" User_experience : userid
-Users "1" --> "0..*" User_skills : userid
+Users "1" --> "0..*" Skill_lists : userid
+Skill_lists "1" --> "0..*" Skill_items : (id, userid) owner-matched
+Users "1" --> "0..*" Skill_level_preferences : userid; unique per category
 User_consent "0..*" --> "1" Authentification : loginid
 Audit_log "0..*" --> "1" Authentification : loginid
 Users "1" --> "0..*" Companies : ref

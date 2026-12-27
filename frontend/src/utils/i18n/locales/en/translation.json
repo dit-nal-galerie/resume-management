@@ -1,4 +1,36 @@
 {
+  "skillLists": {
+    "levels": {
+      "basic": "Basic",
+      "intermediate": "Intermediate",
+      "advanced": "Advanced",
+      "expert": "Expert"
+    },
+    "categories": {
+      "professional": "Professional Skills",
+      "technical": "Technical Skills",
+      "soft": "Soft Skills",
+      "languages": "Languages",
+      "other": "Other"
+    },
+    "addList": "Add list",
+    "error": "Skills could not be loaded or saved. Please try again.",
+    "listTitle": "List title (optional)",
+    "saveTitle": "Save title",
+    "deleteList": "Delete list",
+    "confirmDeleteList": "Delete this list and all its skills?",
+    "names": "Skills (comma-separated)",
+    "addSkills": "Add skills",
+    "invalidNames": "Enter 1 to 100 skills of at most 100 characters each.",
+    "deleteItem": "Remove",
+    "deleteItemLabel": "Remove skill {{name}}",
+    "confirmDeleteItem": "Delete skill {{name}}?",
+    "levelFor": "Level for {{name}}",
+    "noLevel": "No level",
+    "native": "Native speaker",
+    "showLevel": "Show level",
+    "saveItem": "Save level"
+  },
   "skills": {
     "title": "Skills",
     "name": "Skill",

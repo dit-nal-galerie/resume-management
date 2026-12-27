@@ -19,6 +19,25 @@ Shared TS interfaces live in root `interfaces/`. API calls are centralized in
 `frontend/src/shared/api/queries.ts` and `backend-php/src/Routes/api.php`.
 The Node `backend/` was removed in S-09 - `backend-php` is the only backend.
 
+## Local MAMP and database preflight
+
+Follow `AGENTS.md`'s local development and database safety rules. Use the
+installed MAMP for local PHP, Apache and MySQL, and `config/dev.json` as the
+tracked, non-secret development configuration. Read its host, port and database
+name rather than guessing; verify MAMP is running and its configured port agrees.
+`APP_ENV=dev` selects this file, but `DB_*` environment variables take precedence:
+check the effective settings and target without exposing credentials.
+
+The existing local database is a protected recovery source, not a development or
+test target. An explicitly identified separate working database is required;
+destructive MySQL tests require another isolated test database. Existing SQLite
+in-memory tests are unaffected. Before creating databases, importing SQL, resetting
+tests or applying migrations, confirm authorization and the exact target, including
+hard-coded database names and `USE` statements in SQL. After successful tests,
+apply versioned migrations to an approved target only after a verified backup and
+target confirmation. Report missing setup as a blocker; do not silently switch
+stacks or touch the recovery database.
+
 ## Workflow for a new feature
 
 1. **Read context first**: `frontend/src/App.tsx`, `frontend/src/shared/api/queries.ts`,
@@ -120,5 +139,6 @@ Hard rules:
 - **Responsive for every FE change** - new/changed pages and components must be mobile-first at 320/375/768/1024+ px with Tailwind breakpoints; avoid fixed-width and `whitespace-nowrap` layouts and prevent horizontal page overflow. Touch targets must be at least 44x44 px, text at least 14 px, and tables must become cards below 768 px. Verify at 375x667 and 768x1024 that `document.scrollingElement.scrollWidth <= innerWidth`; justify intentional scroll containers in the PR.
 - No secrets in git (`.env`, DB/Mail creds, `JWT_SECRET` -> dashboards / `.gitignore`).
 - Prettier is the canonical formatter for PHP (`lint:php` = `prettier --check`).
+- Formatting runs as a project command, never by hand: `npm run format:frontend` / `npm run format:php` (or `npm run format`), limited to files changed in the task; `check` failures are fixed by re-running the matching `format:*` command.
 - The Node `backend/` was removed in S-09 - `backend-php` is the only backend; never reintroduce a second Node API.
 - Do not commit unless the user asks; leave the working tree reviewable.

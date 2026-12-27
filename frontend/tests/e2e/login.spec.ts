@@ -37,6 +37,7 @@ test.describe('Login', () => {
       route.fulfill({
         status: 200,
         body: JSON.stringify({
+          loginid: 1,
           loginname: 'demo',
           name: 'Demo User',
           email: 'demo@example.com',

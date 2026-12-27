@@ -5,7 +5,8 @@ FROM php:8.2-apache
 # Layer loeschen - kein nachtraeglicher Cache im Image, kleinere Zwischenbilder)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git unzip libicu-dev libzip-dev libonig-dev \
- && docker-php-ext-install pdo_mysql intl zip \
+  && docker-php-ext-install pdo_mysql intl mbstring zip \
+  && php -r "exit(extension_loaded('intl') && extension_loaded('mbstring') ? 0 : 1);" \
  && a2enmod rewrite headers \
  && rm -rf /var/lib/apt/lists/*
 

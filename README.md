@@ -29,8 +29,8 @@ Liste nicht ausgegeben.
 
 ## ✨ Features
 
-- Private Fähigkeiten lassen sich im Profil (`/profile`) hinzufügen und entfernen; sie bleiben nach erneutem Laden erhalten. Die API `GET/POST /me/skills` und `DELETE /me/skills/{id}` verwaltet sie benutzerbezogen; Namen sind je Benutzer eindeutig, Level 1–5 und Sortierreihenfolge werden gespeichert.
-- Der Playwright-Test `profile-skills.spec.ts` simuliert die Fähigkeiten-API zustandsbehaftet und prüft Hinzufügen, Neuladen, Entfernen, Duplikate, Fehler und die Darstellung bei 320/375/768/1024 px; er benötigt dafür keine Datenbank.
+- Unter `/skills` lassen sich Fähigkeiten in fünf Kategorien und Listen verwalten und per Komma-Eingabe hinzufügen. Nur Technical-Listen haben einen optionalen Titel. Die Levelanzeige wird je Kategorie gespeichert; vorhandene Level bleiben beim Ausschalten erhalten. Professional, Technical und Soft bieten vier Kompetenzstufen, Languages A1–C2 und Muttersprache; Other hat keine Level.
+- Die bisherige `/me/skills`-API und die neuen Listen verwenden getrennte Datenpfade; eine Übernahme vorhandener Fähigkeiten ist noch ungeklärt.
 - Einzelne Bewerbungen sind über `/getResumeById/{resumeId}` und `/resume/{resumeId}` nur authentifiziert für den Eigentümer lesbar; fremde und fehlende Einträge liefern gleichermaßen 404.
 
 - Bewerbungshistorie: Die Lese-Aliase einschließlich `/resume/{resumeId}/history` prüfen den Besitzer über `users.loginid` → `users.userid` → `resumes.ref`; `ref`/`refId` sind keine Autorisierung. Fremde und fehlende Bewerbungen liefern denselben JSON-404; fehlende Anmeldung oder fehlendes Profil liefern 401, ein mehrdeutiges Login-Profil liefert 409 mit `backend.error.conflict.ambiguousProfile`.
@@ -195,7 +195,16 @@ const Component = () => {
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/012_career_entries.sql`
   - `db/migrations/013_user_skills.sql` (SCRUM-91, Kompetenzen mit Level 1–5 und Sortierreihenfolge; nach 012):
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/013_user_skills.sql`
-    MySQL/TiDB erzwingt eindeutige Kompetenznamen je `userid` über `utf8mb4_unicode_ci` (Unicode-Collation, nicht bytegenaues Unicode-casefolding). SQLite-Tests nutzen `NOCASE`, das nur ASCII case-insensitiv behandelt; Unicode-Äquivalenz muss in MySQL/TiDB-Tests/Reviews bewertet werden. Gleichzeitige Duplikat-Inserts werden durch den Unique-Key abgewiesen. Reihenfolge ist nicht eindeutig: gleiche `display_order`-Werte sind erlaubt und werden stabil mit `id` aufgelöst.
+     MySQL/TiDB erzwingt eindeutige Kompetenznamen je `userid` über `utf8mb4_unicode_ci` (Unicode-Collation, nicht bytegenaues Unicode-casefolding). SQLite-Tests nutzen `NOCASE`, das nur ASCII case-insensitiv behandelt; Unicode-Äquivalenz muss in MySQL/TiDB-Tests/Reviews bewertet werden. Gleichzeitige Duplikat-Inserts werden durch den Unique-Key abgewiesen. Reihenfolge ist nicht eindeutig: gleiche `display_order`-Werte sind erlaubt und werden stabil mit `id` aufgelöst.
+  - `db/migrations/014_skill_lists.sql` (SCRUM-118, Kategorien, Skill-Listen und Einträge; nach 013):
+    `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/014_skill_lists.sql`
+    Die Migration ergänzt `skill_lists`/`skill_items` und erhält `user_skills` unverändert.
+    Rollout von 013 sowie vorhandene Daten sind nicht verifiziert; vor Anwendung müssen DevOps
+    je Zielumgebung den Migrationsstand und Bestand prüfen. Keine Tabellenablösung oder Daten-
+    migration ohne verifizierte Datenfreiheit/Sicherung und ausdrückliche Freigabe.
+  - `db/migrations/015_skill_level_preferences.sql` (SCRUM-118, persistente Level-Anzeige je Nutzer und Kategorie; nach 014):
+    `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/015_skill_level_preferences.sql`
+    `skill_level_preferences` speichert genau eine Boolean-Einstellung je Nutzer und fester Kategorie. Fehlende Zeile bedeutet Standard „anzeigen“ für Professional/Technical/Soft/Languages und „nicht anzeigen“ für Other; Backend materialisiert bzw. aktualisiert diese Werte. Level-Werte bleiben fachlich backend-validiert: Skills verwenden `basic`, `intermediate`, `advanced`, `expert`; Languages `A1`–`C2` oder `native`; Other hat kein Level. Listentitel sind nur für Technical zulässig. Die bestehende `skill_items.show_level`-Spalte aus 014 bleibt aus Kompatibilitätsgründen bestehen, ist aber nicht mehr maßgeblich.
     Vor manueller Anwendung MySQL-/TiDB-Kompatibilität und Migrationsstand jeder Zielumgebung prüfen. `users.bio` wird in dieser Version des Schemas nicht angelegt. Da frühere/isolierte Varianten von 012 eine Biografie-Spalte angelegt haben könnten, muss DevOps vor Rollout die tatsächlichen Zielsysteme prüfen; falls dort `users.bio` vorhanden ist, ist dafür eine separate, versionierte Migration mit bestätigter Sicherung und ausdrücklicher Freigabe erforderlich. Das Löschen der Spalte ist irreversibel und vernichtet gespeicherte Inhalte. Diese Änderungen behaupten keinen erfolgten Rollout.
 
 - **Produktion:** `api.itprofi-4u.de` läuft separat und wird später angebunden

@@ -67,6 +67,149 @@ export async function deleteSkill(identity: number, id: number): Promise<void> {
   });
 }
 
+export type SkillCategory = 'professional' | 'technical' | 'soft' | 'languages' | 'other';
+export type SkillLevelPreferences = Record<SkillCategory, boolean>;
+export type SkillList = {
+  id: number;
+  category: SkillCategory;
+  title: string | null;
+  displayOrder: number;
+};
+export type SkillItem = {
+  id: number;
+  listId: number;
+  name: string;
+  level: string | null;
+  showLevel: boolean;
+  displayOrder: number;
+};
+export type SkillListInput = Pick<SkillList, 'category'> &
+  Partial<Pick<SkillList, 'title' | 'displayOrder'>>;
+export type SkillItemInput = Pick<SkillItem, 'name'> &
+  Partial<Pick<SkillItem, 'level' | 'showLevel' | 'displayOrder'>>;
+
+const skillIdentityHeaders = (identity: number) => ({
+  'X-Expected-Login-Id': String(identity),
+});
+const skillJsonHeaders = (identity: number) => ({
+  ...skillIdentityHeaders(identity),
+  'Content-Type': 'application/json',
+});
+
+export async function getSkillLevelPreferences(
+  identity: number,
+  signal?: AbortSignal
+): Promise<SkillLevelPreferences> {
+  const result = await apiRequest<{ success: true; preferences: SkillLevelPreferences }>(
+    '/me/skill-level-preferences',
+    {
+      headers: skillIdentityHeaders(identity),
+      signal,
+    }
+  );
+
+  return result.preferences;
+}
+
+export async function updateSkillLevelPreference(
+  identity: number,
+  category: SkillCategory,
+  showLevel: boolean
+): Promise<void> {
+  await apiRequest('/me/skill-level-preferences', {
+    method: 'PUT',
+    headers: skillJsonHeaders(identity),
+    body: JSON.stringify({ category, showLevel }),
+  });
+}
+
+export async function listSkillLists(identity: number, signal?: AbortSignal): Promise<SkillList[]> {
+  const result = await apiRequest<{ success: true; lists: SkillList[] }>('/me/skill-lists', {
+    headers: skillIdentityHeaders(identity),
+    signal,
+  });
+
+  return result.lists;
+}
+
+export async function createSkillList(identity: number, list: SkillListInput): Promise<SkillList> {
+  const result = await apiRequest<{ success: true; list: SkillList }>('/me/skill-lists', {
+    method: 'POST',
+    headers: skillJsonHeaders(identity),
+    body: JSON.stringify(list),
+  });
+
+  return result.list;
+}
+
+export async function updateSkillList(
+  identity: number,
+  id: number,
+  list: SkillListInput
+): Promise<void> {
+  await apiRequest(`/me/skill-lists/${id}`, {
+    method: 'PUT',
+    headers: skillJsonHeaders(identity),
+    body: JSON.stringify(list),
+  });
+}
+
+export async function deleteSkillList(identity: number, id: number): Promise<void> {
+  await apiRequest(`/me/skill-lists/${id}`, {
+    method: 'DELETE',
+    headers: skillIdentityHeaders(identity),
+  });
+}
+
+export async function listSkillItems(
+  identity: number,
+  listId: number,
+  signal?: AbortSignal
+): Promise<SkillItem[]> {
+  const result = await apiRequest<{ success: true; items: SkillItem[] }>(
+    `/me/skill-lists/${listId}/items`,
+    { headers: skillIdentityHeaders(identity), signal }
+  );
+
+  return result.items;
+}
+
+export async function addSkillItems(
+  identity: number,
+  listId: number,
+  items: SkillItemInput[]
+): Promise<SkillItem[]> {
+  const result = await apiRequest<{ success: true; items: SkillItem[] }>(
+    `/me/skill-lists/${listId}/items/batch`,
+    {
+      method: 'POST',
+      headers: skillJsonHeaders(identity),
+      body: JSON.stringify({ items }),
+    }
+  );
+
+  return result.items;
+}
+
+export async function updateSkillItem(
+  identity: number,
+  id: number,
+  item: SkillItemInput
+): Promise<void> {
+  await apiRequest(`/me/skill-items/${id}`, {
+    method: 'PUT',
+    headers: skillJsonHeaders(identity),
+    body: JSON.stringify(item),
+  });
+}
+
+export async function deleteSkillItem(identity: number, id: number): Promise<void> {
+  await apiRequest(`/me/skill-items/${id}`, {
+    method: 'DELETE',
+    headers: skillIdentityHeaders(identity),
+  });
+}
+
 export async function getUserProfile(): Promise<User> {
   return apiRequest<User>('/me', {
     headers: { 'Content-Type': 'application/json' },

@@ -134,6 +134,7 @@ test.describe('Shared native select indicators', () => {
       await page.route(apiPath('/me'), (route) =>
         route.fulfill({
           json: {
+            loginid: 1,
             loginname: 'demo',
             name: 'Demo User',
             email: 'demo@example.org',

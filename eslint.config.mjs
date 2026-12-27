@@ -19,6 +19,7 @@ export default [
       '**/*.min.js',
       'backend-php/**',
       'vendor/**',
+      'task-manager/**',
     ],
   },
 

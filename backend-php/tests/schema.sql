@@ -66,18 +66,44 @@ CREATE TABLE IF NOT EXISTS user_experience (
 );
 CREATE INDEX IF NOT EXISTS idx_experience_user_start ON user_experience (userid, start_date);
 
--- SQLite enforces per-user uniqueness but NOCASE is ASCII-only; see README notes.
-CREATE TABLE IF NOT EXISTS user_skills (
+-- SCRUM-118 categorized lists.
+-- SQLite BLOB key equality is byte-exact. Unlike MySQL/TiDB collations it does
+-- not perform Unicode folding; the backend must supply the canonical UTF-8 key.
+CREATE TABLE IF NOT EXISTS skill_lists (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     userid INTEGER NOT NULL,
-    skill_name TEXT COLLATE NOCASE NOT NULL CHECK (length(skill_name) <= 100),
-    level INTEGER NOT NULL DEFAULT 1 CHECK (level BETWEEN 1 AND 5),
+    category TEXT NOT NULL CHECK (category IN ('professional', 'technical', 'soft', 'languages', 'other')),
+    title TEXT NULL CHECK (title IS NULL OR length(title) <= 255),
     display_order INTEGER NOT NULL DEFAULT 0,
-    CONSTRAINT uq_user_skills_user_name UNIQUE (userid, skill_name),
+    UNIQUE (id, userid),
     FOREIGN KEY (userid) REFERENCES users(userid) ON DELETE CASCADE
 );
-CREATE INDEX IF NOT EXISTS idx_user_skills_user_order
-    ON user_skills (userid, display_order, id);
+CREATE INDEX IF NOT EXISTS idx_skill_lists_user_category_order
+    ON skill_lists (userid, category, display_order, id);
+
+CREATE TABLE IF NOT EXISTS skill_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    list_id INTEGER NOT NULL,
+    userid INTEGER NOT NULL,
+    name TEXT NOT NULL CHECK (length(name) <= 100),
+    name_key BLOB NOT NULL CHECK (length(name_key) BETWEEN 1 AND 400),
+    level TEXT NULL CHECK (level IS NULL OR length(level) <= 16),
+    show_level INTEGER NOT NULL DEFAULT 0 CHECK (show_level IN (0, 1)),
+    display_order INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (userid, name_key),
+    FOREIGN KEY (list_id, userid) REFERENCES skill_lists(id, userid) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_skill_items_list_order
+    ON skill_items (list_id, display_order, id);
+
+-- SCRUM-118: explicit display setting, unique per owner and fixed category.
+CREATE TABLE IF NOT EXISTS skill_level_preferences (
+    userid INTEGER NOT NULL,
+    category TEXT NOT NULL CHECK (category IN ('professional', 'technical', 'soft', 'languages', 'other')),
+    show_level INTEGER NOT NULL CHECK (show_level IN (0, 1)),
+    PRIMARY KEY (userid, category),
+    FOREIGN KEY (userid) REFERENCES users(userid) ON DELETE CASCADE
+);
 
 -- S-08 (002_audit_log.sql): Audit-Log – SQLite-Pendant (JSON → TEXT,
 -- TIMESTAMP → TEXT DEFAULT CURRENT_TIMESTAMP). Fremdschlüssel auf
