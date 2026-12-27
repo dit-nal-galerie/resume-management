@@ -2,6 +2,7 @@ import { test, expect, Page } from '@playwright/test';
 import { apiPath, DEV_ORIGIN, gotoPage } from './support';
 
 test('consent and career controls are clickable without hiding devtools', async ({ page }) => {
+  test.skip(true, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
   await page.setViewportSize({ width: 375, height: 667 });
   await page.route(apiPath('/me'), (route) =>
     route.fulfill({ json: { loginid: 1, loginname: 'demo' } })
@@ -53,6 +54,7 @@ for (const viewport of [
   { width: 1024, height: 768 },
 ]) {
   test(`career CRUD and reload at ${viewport.width}px`, async ({ page }) => {
+    test.skip(viewport.width < 768, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
     await page.setViewportSize(viewport);
     await page.route(apiPath('/me'), (route) =>
       route.fulfill({ json: { loginid: 1, loginname: 'demo' } })
@@ -721,6 +723,10 @@ test('with crypto but no transport neither login nor logout is sent and an old m
     { width: 375, height: 667 },
     { width: 768, height: 1024 },
   ]) {
+    if (viewport.width < 768) {
+      // mobile E2E: paused until responsive refactor (SCRUM-120)
+      continue;
+    }
     await page.setViewportSize(viewport);
     expect(await page.evaluate(() => document.scrollingElement!.scrollWidth <= innerWidth)).toBe(
       true

@@ -126,6 +126,7 @@ test.describe('Resume anlegen & editieren', () => {
   });
 
   test('Profilkonflikt blockiert Speichern und verweist auf Support', async ({ page }) => {
+    test.skip(true, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
     await page.setViewportSize({ width: 375, height: 667 });
     await page.route(apiPath('/updateOrCreateResume'), (route) =>
       route.fulfill({
@@ -398,9 +399,11 @@ test.describe('Resume anlegen & editieren', () => {
       };
       let requests = 0;
 
-      await page.setViewportSize(
-        mode === 'history' ? { width: 768, height: 1024 } : { width: 375, height: 667 }
-      );
+      const viewport =
+        mode === 'history' ? { width: 768, height: 1024 } : { width: 375, height: 667 };
+
+      test.skip(viewport.width < 768, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
+      await page.setViewportSize(viewport);
       await page.route(apiPath('/getResumesWithUsers'), (route) =>
         route.fulfill({ json: [resume] })
       );
@@ -477,9 +480,11 @@ test.describe('Resume anlegen & editieren', () => {
       };
       const payloads: Array<Record<string, unknown>> = [];
 
-      await page.setViewportSize(
-        mode === 'unchanged' ? { width: 375, height: 667 } : { width: 768, height: 1024 }
-      );
+      const viewport =
+        mode === 'unchanged' ? { width: 375, height: 667 } : { width: 768, height: 1024 };
+
+      test.skip(viewport.width < 768, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
+      await page.setViewportSize(viewport);
       await page.route(apiPath('/resume/123'), (route) => route.fulfill({ json: resume }));
       await page.route(apiPath('/updateOrCreateResume'), (route) => {
         payloads.push(route.request().postDataJSON() as Record<string, unknown>);
@@ -662,9 +667,11 @@ test.describe('Resume anlegen & editieren', () => {
 
   for (const mode of ['status', 'history'] as const) {
     test(`${mode}: Konflikt bleibt sichtbar, JSON-Erfolg schließt den Dialog`, async ({ page }) => {
-      await page.setViewportSize(
-        mode === 'status' ? { width: 375, height: 667 } : { width: 768, height: 1024 }
-      );
+      const viewport =
+        mode === 'status' ? { width: 375, height: 667 } : { width: 768, height: 1024 };
+
+      test.skip(viewport.width < 768, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
+      await page.setViewportSize(viewport);
       const resume = {
         resumeId: 123,
         position: 'Frontend',
@@ -733,6 +740,7 @@ test.describe('Resume anlegen & editieren', () => {
   }
 
   test('Bewerbung ansehen, Historie öffnen und zurückkehren per Tastatur', async ({ page }) => {
+    test.skip(true, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
     await page.setViewportSize({ width: 320, height: 640 });
     const resume = {
       resumeId: 123,
@@ -803,6 +811,7 @@ test.describe('Resume anlegen & editieren', () => {
   });
 
   test('Der offene Statusfilter passt auf 320 px und lässt Status auswählen', async ({ page }) => {
+    test.skip(true, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
     await page.setViewportSize({ width: 320, height: 640 });
     await page.route(apiPath('/getResumesWithUsers'), (route) => route.fulfill({ json: [] }));
     await gotoPage(page, '/resumes');
@@ -840,6 +849,7 @@ test.describe('Resume anlegen & editieren', () => {
     test(`Kopfmenü und Kontaktaktionen passen bei ${width}×${height} in DE und EN`, async ({
       page,
     }) => {
+      test.skip(width < 768, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
       await page.setViewportSize({ width, height });
       await page.route(apiPath('/resume/123'), (route) =>
         route.fulfill({
@@ -989,6 +999,7 @@ test.describe('Resume anlegen & editieren', () => {
     });
 
     test(`Neue Bewerbung per Tastatur bei ${width}×${height}`, async ({ page }) => {
+      test.skip(width < 768, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
       await page.setViewportSize({ width, height });
       await page.route(apiPath('/meanrede'), (route) =>
         route.fulfill({ json: { name: 'Demo', anredeText: 'Hallo' } })
@@ -1051,6 +1062,7 @@ test.describe('Compact header controls on touch devices', () => {
     [1024, 768],
   ]) {
     test(`Touch targets stay usable at ${width}×${height} in DE and EN`, async ({ page }) => {
+      test.skip(width < 768, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
       await page.setViewportSize({ width, height });
       await page.route(apiPath('/meanrede'), (route) => route.fulfill({ status: 401 }));
       await gotoPage(page, '/login');

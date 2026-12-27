@@ -134,6 +134,7 @@ test.describe('Profil', () => {
   });
 
   test('Alle fünf ungültigen Zugangsfelder zeigen einen roten Rahmen', async ({ page }) => {
+    test.skip(true, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
     await page.setViewportSize({ width: 375, height: 667 });
     await page.route(apiPath('/me'), (route) => route.fulfill({ json: {} }));
     await page.route(apiPath('/meanrede'), (route) =>

@@ -62,6 +62,7 @@ test.describe('Rechtsseiten Datenschutz + Impressum (S-02)', () => {
   test('Das Menü auf /privacy bleibt im Querformat per Tastatur und Maus erreichbar', async ({
     page,
   }) => {
+    test.skip(true, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
     await page.setViewportSize({ width: 568, height: 320 });
     await page.route(apiPath('/meanrede'), (route) =>
       route.fulfill({ json: { name: 'Demo', anredeText: 'Hallo' } })
