@@ -88,6 +88,12 @@ jobs:
             | mysql -h127.0.0.1 -uroot -proot
           mysql -h127.0.0.1 -uroot -proot -e "SHOW GRANTS FOR CURRENT_USER()"
 
+      - name: Read expected MySQL server UUID from service container
+        run: |
+          expected_uuid="$(docker exec '${{ job.services.mysql.id }}' mysql -uroot -proot -Nse 'SELECT @@server_uuid')"
+          test -n "$expected_uuid"
+          echo "EXPECTED_MYSQL_SERVER_UUID=$expected_uuid" >> "$GITHUB_ENV"
+
       - name: Run MySQL lock integration tests
         working-directory: backend-php
         env:
