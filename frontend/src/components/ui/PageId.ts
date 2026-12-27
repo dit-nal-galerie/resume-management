@@ -5,4 +5,5 @@ export enum PageId {
   ResumeEdit = 'resumeEdit',
   Legal = 'legal',
   Career = 'career',
+  Skills = 'skills',
 }

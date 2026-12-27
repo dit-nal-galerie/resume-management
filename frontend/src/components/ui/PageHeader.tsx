@@ -98,6 +98,16 @@ const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
                         {t('career.title')}
                       </MenuItem>
                     )}
+                    {pageId !== PageId.Skills && (
+                      <MenuItem
+                        as={Button}
+                        variant="ghost"
+                        className={menuItemClassName}
+                        onClick={() => navigate('/skills')}
+                      >
+                        {t('skills.title')}
+                      </MenuItem>
+                    )}
                     {pageId !== PageId.ResumeList && (
                       <MenuItem
                         as={Button}

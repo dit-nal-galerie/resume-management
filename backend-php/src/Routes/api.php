@@ -14,6 +14,7 @@ use App\Controllers\ConsentController;
 use App\Controllers\PhotoController;
 use App\Controllers\BiographyController;
 use App\Controllers\SkillController;
+use App\Controllers\SkillListController;
 use App\Config\ConfigLoader;
 use App\Config\DB;
 use App\Middleware\ExpectedLoginIdMiddleware;
@@ -47,6 +48,39 @@ return function (App $app) {
     ->add(new ExpectedLoginIdMiddleware());
   $app
     ->delete('/me/skills/{id}', [SkillController::class, 'delete'])
+    ->add(new ExpectedLoginIdMiddleware());
+  $app
+    ->get('/me/skill-lists', [SkillListController::class, 'lists'])
+    ->add(new ExpectedLoginIdMiddleware());
+  $app
+    ->get('/me/skill-level-preferences', [SkillListController::class, 'levelPreferences'])
+    ->add(new ExpectedLoginIdMiddleware());
+  $app
+    ->put('/me/skill-level-preferences', [SkillListController::class, 'updateLevelPreference'])
+    ->add(new ExpectedLoginIdMiddleware());
+  $app
+    ->post('/me/skill-lists', [SkillListController::class, 'createList'])
+    ->add(new ExpectedLoginIdMiddleware());
+  $app
+    ->put('/me/skill-lists/{id}', [SkillListController::class, 'updateList'])
+    ->add(new ExpectedLoginIdMiddleware());
+  $app
+    ->delete('/me/skill-lists/{id}', [SkillListController::class, 'deleteList'])
+    ->add(new ExpectedLoginIdMiddleware());
+  $app
+    ->get('/me/skill-lists/{listId}/items', [SkillListController::class, 'items'])
+    ->add(new ExpectedLoginIdMiddleware());
+  $app
+    ->post('/me/skill-lists/{listId}/items', [SkillListController::class, 'addItems'])
+    ->add(new ExpectedLoginIdMiddleware());
+  $app
+    ->post('/me/skill-lists/{listId}/items/batch', [SkillListController::class, 'addItems'])
+    ->add(new ExpectedLoginIdMiddleware());
+  $app
+    ->put('/me/skill-items/{id}', [SkillListController::class, 'updateItem'])
+    ->add(new ExpectedLoginIdMiddleware());
+  $app
+    ->delete('/me/skill-items/{id}', [SkillListController::class, 'deleteItem'])
     ->add(new ExpectedLoginIdMiddleware());
   $app
     ->map(['GET', 'POST'], '/me/{type:education|experience}', [

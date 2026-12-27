@@ -29,8 +29,8 @@ the list.
 
 ## ✨ Features
 
-- Private skills can be added and removed on the profile (`/profile`) and persist across reloads. The `GET/POST /me/skills` and `DELETE /me/skills/{id}` API manages them per user; names are unique per user, with level 1–5 and display order stored.
-- The Playwright test `profile-skills.spec.ts` uses a stateful mocked skills API to check additions, reload, removal, duplicates, errors and layouts at 320/375/768/1024 px; it does not need a database.
+- On `/skills`, users can manage lists in five categories and add comma-separated skills. Only Technical lists have an optional title. Level visibility is saved per category and disabling it preserves existing levels. Professional, Technical and Soft offer four proficiency levels, Languages offers A1–C2 and native speaker, and Other has no levels.
+- The previous `/me/skills` API and the new lists use separate data paths; migration of existing skills remains unresolved.
 - Individual applications can be read through `/getResumeById/{resumeId}` and `/resume/{resumeId}` only by their authenticated owner; another user's and missing entries both return 404.
 
 - Application history: read aliases including `/resume/{resumeId}/history` authorize the owner via `users.loginid` → `users.userid` → `resumes.ref`; request `ref`/`refId` values are not authorization. Foreign and missing applications return the same JSON 404; unauthenticated requests and missing profiles return 401, while an ambiguous login profile returns 409 with `backend.error.conflict.ambiguousProfile`.
@@ -194,7 +194,16 @@ const Component = () => {
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/012_career_entries.sql`
   - `db/migrations/013_user_skills.sql` (SCRUM-91, skills with level 1–5 and display order; apply after 012):
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/013_user_skills.sql`
-    MySQL/TiDB enforces per-`userid` skill-name uniqueness with `utf8mb4_unicode_ci` (a Unicode collation, not byte-exact Unicode casefolding). SQLite tests use `NOCASE`, which is case-insensitive only for ASCII; Unicode equivalence must be evaluated with MySQL/TiDB tests/review. Concurrent duplicate inserts are rejected by the unique key. Display order is not unique: ties are allowed and can be resolved by `id`.
+     MySQL/TiDB enforces per-`userid` skill-name uniqueness with `utf8mb4_unicode_ci` (a Unicode collation, not byte-exact Unicode casefolding). SQLite tests use `NOCASE`, which is case-insensitive only for ASCII; Unicode equivalence must be evaluated with MySQL/TiDB tests/review. Concurrent duplicate inserts are rejected by the unique key. Display order is not unique: ties are allowed and can be resolved by `id`.
+  - `db/migrations/014_skill_lists.sql` (SCRUM-118, categories, skill lists and items; after 013):
+    `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/014_skill_lists.sql`
+    The migration adds `skill_lists`/`skill_items` and leaves `user_skills` unchanged.
+    Migration 013 rollout and existing data are unverified; DevOps must inspect each target's
+    migration state and data before applying. No table replacement or data migration without
+    verified data freedom/backup and explicit approval.
+  - `db/migrations/015_skill_level_preferences.sql` (SCRUM-118, persisted level visibility per user and category; after 014):
+    `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/015_skill_level_preferences.sql`
+    `skill_level_preferences` stores exactly one Boolean setting per user and fixed category. A missing row means “show” by default for Professional/Technical/Soft/Languages and “hide” for Other; the backend materializes or updates these values. Level values remain backend-validated: skills use `basic`, `intermediate`, `advanced`, `expert`; Languages use `A1`–`C2` or `native`; Other has no level. List titles are allowed only for Technical. The existing `skill_items.show_level` column from 014 remains for compatibility but is no longer authoritative.
     Verify MySQL/TiDB compatibility and each target's migration state before rollout. This schema version does not create `users.bio`. Earlier/isolated variants of migration 012 might have added that column, so DevOps must inspect each actual target before rollout. If `users.bio` exists, removing it requires a separate versioned migration, a verified backup and explicit approval. Dropping it is irreversible and destroys stored content. This documentation does not claim that rollout has occurred.
 
 - **Production:** `api.itprofi-4u.de` runs separately and will be connected later

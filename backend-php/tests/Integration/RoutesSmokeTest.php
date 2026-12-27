@@ -103,6 +103,15 @@ class RoutesSmokeTest extends TestCase
     $this->assertRouteResolves('GET', '/me/skills');
     $this->assertRouteResolves('POST', '/me/skills');
     $this->assertRouteResolves('DELETE', '/me/skills/12');
+    $this->assertRouteResolves('GET', '/me/skill-lists');
+    $this->assertRouteResolves('POST', '/me/skill-lists');
+    $this->assertRouteResolves('PUT', '/me/skill-lists/12');
+    $this->assertRouteResolves('DELETE', '/me/skill-lists/12');
+    $this->assertRouteResolves('GET', '/me/skill-lists/12/items');
+    $this->assertRouteResolves('POST', '/me/skill-lists/12/items');
+    $this->assertRouteResolves('POST', '/me/skill-lists/12/items/batch');
+    $this->assertRouteResolves('PUT', '/me/skill-items/12');
+    $this->assertRouteResolves('DELETE', '/me/skill-items/12');
   }
 
   public function testUnknownRouteDoesNotResolve(): void

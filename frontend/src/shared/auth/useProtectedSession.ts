@@ -19,6 +19,7 @@ function isProtectedRoute(pathname: string, search: string): boolean {
       new URLSearchParams(search).get('isNew') !== 'true') ||
     Boolean(matchPath('/resumes', pathname)) ||
     Boolean(matchPath('/career', pathname)) ||
+    Boolean(matchPath('/skills', pathname)) ||
     Boolean(matchPath('/resume/:resumeId', pathname)) ||
     Boolean(matchPath('/changeaccess', pathname))
   );

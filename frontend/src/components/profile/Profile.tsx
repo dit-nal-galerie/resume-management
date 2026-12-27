@@ -13,7 +13,6 @@ import SectionCard from '../ui/SectionCard';
 import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import { User } from '../../../../interfaces';
 import { isEmailLike } from '../../utils/validation';
-import SkillsEditor from '../skills/SkillsEditor';
 
 const Profile = () => {
   const checkIsNew = () => {
@@ -210,7 +209,6 @@ const Profile = () => {
             </div>
           </form>
         </SectionCard>
-        {!isNew && <SkillsEditor />}
       </div>
     </div>
   );

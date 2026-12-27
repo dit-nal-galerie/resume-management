@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Controllers\SkillController;
+use App\Services\SkillListService;
 use App\Services\SkillService;
 use PHPUnit\Framework\TestCase;
 use Slim\Factory\AppFactory;
@@ -19,13 +20,19 @@ final class SkillControllerTest extends TestCase
     $this->db = new PDO('sqlite::memory:');
     $this->db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $this->db->exec('CREATE TABLE users (userid INTEGER PRIMARY KEY, loginid INTEGER NOT NULL)');
+    $this->db->exec("CREATE TABLE skill_lists (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, userid INTEGER NOT NULL,
+      category TEXT NOT NULL, title TEXT NULL, display_order INTEGER NOT NULL DEFAULT 0,
+      FOREIGN KEY(userid) REFERENCES users(userid) ON DELETE CASCADE
+    )");
+    $this->db->exec("CREATE TABLE skill_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, list_id INTEGER NOT NULL, userid INTEGER NOT NULL,
+      name TEXT NOT NULL, name_key BLOB NOT NULL, level TEXT NULL, show_level INTEGER NOT NULL DEFAULT 0,
+      display_order INTEGER NOT NULL DEFAULT 0, UNIQUE(userid, name_key),
+      FOREIGN KEY(list_id) REFERENCES skill_lists(id) ON DELETE CASCADE
+    )");
     $this->db->exec(
-      'CREATE TABLE user_skills (
-        id INTEGER PRIMARY KEY AUTOINCREMENT, userid INTEGER NOT NULL, skill_name VARCHAR(100) NOT NULL,
-        level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 5), display_order INTEGER NOT NULL DEFAULT 0,
-        CONSTRAINT uq_user_skills_user_name UNIQUE(userid, skill_name),
-        FOREIGN KEY(userid) REFERENCES users(userid) ON DELETE CASCADE
-      )',
+      'CREATE TABLE skill_level_preferences (userid INTEGER NOT NULL, category TEXT NOT NULL, show_level INTEGER NOT NULL, PRIMARY KEY(userid, category))',
     );
     $this->db->exec('INSERT INTO users (userid, loginid) VALUES (10, 1), (20, 2)');
     $this->controller = new SkillController(new SkillService($this->db));
@@ -34,7 +41,10 @@ final class SkillControllerTest extends TestCase
   public function testListsOnlyAuthenticatedOwnersSkillsAndForeignDeleteIsNotFound(): void
   {
     $this->db->exec(
-      "INSERT INTO user_skills (id, userid, skill_name) VALUES (1, 10, 'PHP'), (2, 20, 'Rust')",
+      "INSERT INTO skill_lists (id, userid, category, title) VALUES (1, 10, 'other', NULL), (2, 20, 'other', NULL)",
+    );
+    $this->db->exec(
+      "INSERT INTO skill_items (id, list_id, userid, name, name_key, level) VALUES (1, 1, 10, 'PHP', X'706870', '1'), (2, 2, 20, 'Rust', X'72757374', '1')",
     );
     $listed = $this->controller->list($this->makeAuthRequest(), $this->makeResponse());
     self::assertSame(
@@ -50,7 +60,7 @@ final class SkillControllerTest extends TestCase
     self::assertSame(404, $deleted->getStatusCode());
     self::assertSame(
       1,
-      (int) $this->db->query('SELECT COUNT(*) FROM user_skills WHERE id=2')->fetchColumn(),
+      (int) $this->db->query('SELECT COUNT(*) FROM skill_items WHERE id=2')->fetchColumn(),
     );
   }
 
@@ -60,6 +70,7 @@ final class SkillControllerTest extends TestCase
       [
         ['skillName' => '', 'level' => 1],
         ['skillName' => str_repeat('x', 101), 'level' => 1],
+        ['skillName' => str_repeat("\u{FDFA}", 13), 'level' => 1],
         ['skillName' => 'PHP', 'level' => 0],
         ['skillName' => 'PHP', 'level' => 6],
         ['skillName' => 'PHP', 'level' => '1'],
@@ -91,19 +102,60 @@ final class SkillControllerTest extends TestCase
 
   public function testDuplicateAndCaseCollisionReturnConflictWithoutRaceWindow(): void
   {
-    foreach (['Rust', 'rust'] as $name) {
-      $response = $this->controller->create(
-        $this->makeAuthRequest('POST', '/me/skills', ['skillName' => $name]),
-        $this->makeResponse(),
-      );
-      self::assertSame(201, $response->getStatusCode());
-    }
+    $first = $this->controller->create(
+      $this->makeAuthRequest('POST', '/me/skills', ['skillName' => 'Rust']),
+      $this->makeResponse(),
+    );
+    self::assertSame(201, $first->getStatusCode());
+    $caseCollision = $this->controller->create(
+      $this->makeAuthRequest('POST', '/me/skills', ['skillName' => 'rust']),
+      $this->makeResponse(),
+    );
+    self::assertSame(409, $caseCollision->getStatusCode());
     $duplicate = $this->controller->create(
       $this->makeAuthRequest('POST', '/me/skills', ['skillName' => 'Rust']),
       $this->makeResponse(),
     );
     self::assertSame(409, $duplicate->getStatusCode());
     self::assertSame('backend.error.conflict.skillExists', $this->jsonBody($duplicate)['error']);
+  }
+
+  public function testLegacyWritesUseDefaultOtherListAndAreVisibleWithSameItemId(): void
+  {
+    $created = $this->controller->create(
+      $this->makeAuthRequest('POST', '/me/skills', [
+        'skillName' => 'PHP',
+        'level' => 4,
+        'displayOrder' => 3,
+      ]),
+      $this->makeResponse(),
+    );
+    self::assertSame(201, $created->getStatusCode());
+    $legacy = $this->jsonBody($created)['skill'];
+    $lists = new SkillListService($this->db);
+    $ownerLists = $lists->lists(1);
+    self::assertCount(1, $ownerLists);
+    self::assertSame('other', $ownerLists[0]['category']);
+    self::assertNull($ownerLists[0]['title']);
+    $items = $lists->items(1, $ownerLists[0]['id']);
+    self::assertSame($legacy['id'], $items[0]['id']);
+    self::assertSame('PHP', $items[0]['name']);
+    self::assertSame('4', $items[0]['level']);
+
+    $createdViaLists = $lists->addItems(1, $ownerLists[0]['id'], [
+      [
+        'name' => 'php',
+        'level' => null,
+        'showLevel' => false,
+        'displayOrder' => 0,
+      ],
+    ]);
+    self::assertCount(1, $createdViaLists);
+    $legacyDuplicate = $this->controller->create(
+      $this->makeAuthRequest('POST', '/me/skills', ['skillName' => 'PHP']),
+      $this->makeResponse(),
+    );
+    self::assertSame(409, $legacyDuplicate->getStatusCode());
   }
 
   public function testUnauthenticatedRequestIsRejected(): void
@@ -115,7 +167,12 @@ final class SkillControllerTest extends TestCase
 
   public function testRegisteredSkillRoutesRejectMissingOrMismatchedIdentityWithoutMutation(): void
   {
-    $this->db->exec("INSERT INTO user_skills (id, userid, skill_name) VALUES (9, 20, 'Foreign')");
+    $this->db->exec(
+      "INSERT INTO skill_lists (id, userid, category, title) VALUES (9, 20, 'other', NULL)",
+    );
+    $this->db->exec(
+      "INSERT INTO skill_items (id, list_id, userid, name, name_key, level) VALUES (9, 9, 20, 'Foreign', X'666f726569676e', '1')",
+    );
     $app = AppFactory::create();
     $register = require __DIR__ . '/../../src/Routes/api.php';
     $register($app);
@@ -151,8 +208,19 @@ final class SkillControllerTest extends TestCase
     }
 
     self::assertSame(
-      [['id' => 9, 'userid' => 20, 'skill_name' => 'Foreign', 'level' => 1, 'display_order' => 0]],
-      $this->db->query('SELECT * FROM user_skills')->fetchAll(PDO::FETCH_ASSOC),
+      [
+        [
+          'id' => 9,
+          'list_id' => 9,
+          'userid' => 20,
+          'name' => 'Foreign',
+          'name_key' => 'foreign',
+          'level' => '1',
+          'show_level' => 0,
+          'display_order' => 0,
+        ],
+      ],
+      $this->db->query('SELECT * FROM skill_items')->fetchAll(PDO::FETCH_ASSOC),
     );
   }
 }

@@ -82,6 +82,8 @@ final class SkillController
         ['success' => false, 'error' => 'backend.error.conflict.skillExists'],
         409,
       );
+    } catch (\InvalidArgumentException) {
+      return $this->invalid($response);
     } catch (\OutOfBoundsException) {
       return $this->json(
         $response,

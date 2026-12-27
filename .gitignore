@@ -41,3 +41,6 @@ yarn-error.log*
 
 # lokale Tools (nicht Teil des Produkts)
 task-manager/
+
+# Lokale KI-Konfiguration
+/config/ki.json

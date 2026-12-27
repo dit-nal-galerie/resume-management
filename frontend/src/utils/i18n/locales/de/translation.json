@@ -1,4 +1,36 @@
 {
+  "skillLists": {
+    "levels": {
+      "basic": "Grundkenntnisse",
+      "intermediate": "Fortgeschritten",
+      "advanced": "Sehr fortgeschritten",
+      "expert": "Experte"
+    },
+    "categories": {
+      "professional": "Professional Skills",
+      "technical": "Technical Skills",
+      "soft": "Soft Skills",
+      "languages": "Sprachen",
+      "other": "Sonstige"
+    },
+    "addList": "Liste hinzufügen",
+    "error": "Die Fähigkeiten konnten nicht geladen oder gespeichert werden. Bitte versuchen Sie es erneut.",
+    "listTitle": "Listentitel (optional)",
+    "saveTitle": "Titel speichern",
+    "deleteList": "Liste löschen",
+    "confirmDeleteList": "Diese Liste und alle enthaltenen Fähigkeiten löschen?",
+    "names": "Fähigkeiten (durch Komma getrennt)",
+    "addSkills": "Fähigkeiten hinzufügen",
+    "invalidNames": "Bitte 1 bis 100 Fähigkeiten mit jeweils höchstens 100 Zeichen eingeben.",
+    "deleteItem": "Entfernen",
+    "deleteItemLabel": "Fähigkeit {{name}} entfernen",
+    "confirmDeleteItem": "Fähigkeit {{name}} löschen?",
+    "levelFor": "Level für {{name}}",
+    "noLevel": "Kein Level",
+    "native": "Muttersprache",
+    "showLevel": "Level anzeigen",
+    "saveItem": "Level speichern"
+  },
   "skills": {
     "title": "Fähigkeiten",
     "name": "Fähigkeit",

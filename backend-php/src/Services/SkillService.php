@@ -7,45 +7,50 @@ namespace App\Services;
 use PDO;
 use PDOException;
 
-/** Owner-scoped operations for profile skills. */
+/** Compatibility adapter for the original /me/skills contract. */
 final class SkillService
 {
   public function __construct(private PDO $db) {}
 
-  /** @return list<array{id: int, skillName: string, level: int, displayOrder: int}> */
+  /** @return list<array{id:int,skillName:string,level:int,displayOrder:int}> */
   public function listForLogin(int $loginid): array
   {
-    $userid = $this->userId($loginid);
+    $userId = $this->userId($loginid);
     $stmt = $this->db->prepare(
-      'SELECT id, skill_name, level, display_order FROM user_skills
-       WHERE userid = :userid ORDER BY display_order, id',
+      "SELECT i.id, i.name, i.level, i.display_order
+       FROM skill_items i JOIN skill_lists l ON l.id = i.list_id
+       WHERE i.userid = :userid AND l.category = 'other' AND l.title IS NULL
+       ORDER BY i.display_order, i.id",
     );
-    $stmt->execute(['userid' => $userid]);
+    $stmt->execute(['userid' => $userId]);
 
     return array_map(
       static fn(array $row): array => [
         'id' => (int) $row['id'],
-        'skillName' => $row['skill_name'],
-        'level' => (int) $row['level'],
+        'skillName' => $row['name'],
+        'level' => self::legacyLevel($row['level']),
         'displayOrder' => (int) $row['display_order'],
       ],
       $stmt->fetchAll(PDO::FETCH_ASSOC),
     );
   }
 
-  /** @return array{id: int, skillName: string, level: int, displayOrder: int} */
+  /** @return array{id:int,skillName:string,level:int,displayOrder:int} */
   public function add(int $loginid, string $name, int $level, int $order): array
   {
-    $userid = $this->userId($loginid);
+    $userId = $this->userId($loginid);
+    $listId = $this->defaultOtherList($userId);
     try {
       $stmt = $this->db->prepare(
-        'INSERT INTO user_skills (userid, skill_name, level, display_order)
-         VALUES (:userid, :name, :level, :display_order)',
+        'INSERT INTO skill_items (list_id, userid, name, name_key, level, show_level, display_order)
+         VALUES (:list_id, :userid, :name, :name_key, :level, 0, :display_order)',
       );
       $stmt->execute([
-        'userid' => $userid,
+        'list_id' => $listId,
+        'userid' => $userId,
         'name' => $name,
-        'level' => $level,
+        'name_key' => SkillListService::nameKey($name),
+        'level' => (string) $level,
         'display_order' => $order,
       ]);
     } catch (PDOException $error) {
@@ -65,9 +70,12 @@ final class SkillService
 
   public function delete(int $loginid, int $id): bool
   {
-    $userid = $this->userId($loginid);
-    $stmt = $this->db->prepare('DELETE FROM user_skills WHERE id = :id AND userid = :userid');
-    $stmt->execute(['id' => $id, 'userid' => $userid]);
+    $userId = $this->userId($loginid);
+    $stmt = $this->db->prepare(
+      "DELETE FROM skill_items WHERE id = :id AND userid = :userid
+       AND list_id IN (SELECT id FROM skill_lists WHERE userid = :userid AND category = 'other' AND title IS NULL)",
+    );
+    $stmt->execute(['id' => $id, 'userid' => $userId]);
 
     return $stmt->rowCount() > 0;
   }
@@ -76,26 +84,39 @@ final class SkillService
   {
     $stmt = $this->db->prepare('SELECT userid FROM users WHERE loginid = :loginid');
     $stmt->execute(['loginid' => $loginid]);
-    $ids = $stmt->fetchAll(PDO::FETCH_COLUMN);
-    if (count($ids) !== 1) {
+    $id = $stmt->fetchColumn();
+    if ($id === false) {
       throw new \OutOfBoundsException('User unavailable');
     }
+    return (int) $id;
+  }
 
-    return (int) $ids[0];
+  private function defaultOtherList(int $userId): int
+  {
+    $find = $this->db->prepare(
+      "SELECT id FROM skill_lists WHERE userid = :userid AND category = 'other' AND title IS NULL ORDER BY id LIMIT 1",
+    );
+    $find->execute(['userid' => $userId]);
+    $id = $find->fetchColumn();
+    if ($id !== false) {
+      return (int) $id;
+    }
+    $insert = $this->db->prepare(
+      "INSERT INTO skill_lists (userid, category, title, display_order) VALUES (:userid, 'other', NULL, 0)",
+    );
+    $insert->execute(['userid' => $userId]);
+    return (int) $this->db->lastInsertId();
+  }
+
+  private static function legacyLevel(mixed $level): int
+  {
+    return is_string($level) && preg_match('/^[1-5]$/D', $level) ? (int) $level : 1;
   }
 
   private function isUniqueViolation(PDOException $error): bool
   {
-    if ((string) $error->getCode() !== '23000' && (string) $error->getCode() !== '19') {
-      return false;
-    }
-    // Both SQLite and MySQL report unique-constraint details in driver text;
-    // do not convert FK/check/other integrity failures into duplicate errors.
     $message = strtolower($error->getMessage());
-
-    return str_contains($message, 'unique') ||
-      str_contains($message, 'duplicate entry') ||
-      str_contains($message, 'uq_user_skills_user_name');
+    return str_contains($message, 'unique') || str_contains($message, 'duplicate entry');
   }
 }
 
