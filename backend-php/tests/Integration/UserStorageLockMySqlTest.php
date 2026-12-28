@@ -2,6 +2,7 @@
 
 use App\Services\UploadQuotaService;
 use App\Services\UserStorageLock;
+use AppTests\Support\MySqlLockTestGuard;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -29,20 +30,19 @@ final class UserStorageLockMySqlTest extends TestCase
       $this->markTestSkipped('Set MYSQL_LOCK_TEST=1 to enable isolated MySQL lock tests.');
     }
 
-    if (!(getenv('DB_DATABASE') ?: false)) {
-      self::fail('MYSQL_LOCK_TEST=1 requires DB_DATABASE.');
-    }
-    if (getenv('DB_DATABASE') !== 'resume_test') {
-      self::fail('MYSQL_LOCK_TEST=1 is restricted to the isolated resume_test database.');
-    }
     if (!extension_loaded('pdo_mysql')) {
       self::fail('MYSQL_LOCK_TEST=1 requires the pdo_mysql extension.');
     }
 
-    $this->userOne = random_int(1000000000, 1999999999);
-    $this->userTwo = $this->userOne + 1;
     try {
       $this->pdo = $this->connect();
+      (new MySqlLockTestGuard())->assertSafe(
+        $this->pdo,
+        getenv('DB_DATABASE') ?: null,
+        getenv('EXPECTED_MYSQL_SERVER_UUID') ?: null,
+      );
+      $this->userOne = random_int(1000000000, 1999999999);
+      $this->userTwo = $this->userOne + 1;
       $this->assertCanObserveOtherTransactions();
       $documentsExists = (int) $this->pdo
         ->query(
