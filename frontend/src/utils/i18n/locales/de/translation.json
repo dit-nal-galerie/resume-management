@@ -1,4 +1,30 @@
 {
+  "profileKeywords": {
+    "menu": "Keywords",
+    "loadingProfile": "Schlüsselwörter werden geladen…",
+    "loadError": "Schlüsselwörter konnten nicht geladen werden. Schließen Sie das Fenster und versuchen Sie es erneut.",
+    "title": "Profil-Schlüsselwörter",
+    "label": "Schlüsselwörter",
+    "help": "Fügen Sie höchstens 20 Schlüsselwörter hinzu. Einzelne Wörter dürfen Buchstaben, Zahlen, +, #, Punkt und Bindestrich enthalten, aber keine Leerzeichen. Änderungen werden sofort gespeichert.",
+    "openAdd": "Schlüsselwort hinzufügen",
+    "newKeyword": "Neues Schlüsselwort",
+    "add": "Hinzufügen",
+    "cancel": "Abbrechen",
+    "delete": "{{keyword}} löschen",
+    "reorder": "{{keyword}} verschieben",
+    "reorderHelp": "Ziehen Sie den Griff zum Sortieren oder verwenden Sie die linke und rechte Pfeiltaste.",
+    "generate": "Schlüsselwörter generieren",
+    "save": "Schlüsselwörter speichern",
+    "loading": "Schlüsselwörter werden gespeichert…",
+    "generating": "Schlüsselwörter werden generiert und gespeichert…",
+    "generated": "Schlüsselwörter generiert und gespeichert.",
+    "saved": "Schlüsselwörter gespeichert.",
+    "tooMany": "Geben Sie höchstens 20 Schlüsselwörter ein.",
+    "invalid": "Die Schlüsselwörter wurden nicht gespeichert. Jedes Wort muss mit einem Buchstaben oder einer Zahl beginnen und darf höchstens 100 Zeichen enthalten. Danach sind Buchstaben, Zahlen, +, #, Punkt und Bindestrich erlaubt, aber keine Leerzeichen.",
+    "tooLong": "Die Schlüsselwörter wurden nicht gespeichert. Die Liste darf insgesamt höchstens 500 Zeichen enthalten.",
+    "saveError": "Die Schlüsselwörter konnten nicht gespeichert werden. Bitte versuchen Sie es erneut.",
+    "generateError": "Die Schlüsselwörter konnten nicht generiert werden. Bitte versuchen Sie es erneut."
+  },
   "skillLists": {
     "levels": {
       "basic": "Grundkenntnisse",

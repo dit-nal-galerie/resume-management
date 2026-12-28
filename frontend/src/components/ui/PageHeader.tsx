@@ -14,6 +14,7 @@ import { getUserAnredeAndName } from '../../shared/api/queries';
 import { useSessionIdentity } from '../../shared/auth/sessionIdentity';
 import { useLogoutAction } from '../../shared/auth/useLogoutAction';
 import { sessionGeneration, subscribeSessionChanges } from '../../shared/auth/sessionChanges';
+import KeywordsModal from '../profile/KeywordsModal';
 
 interface PageHeaderProps {
   pageTitle: string;
@@ -29,11 +30,15 @@ const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
   const { status: logoutStatus, hasFailure: logoutFailed, performLogout } = useLogoutAction();
   const sessionIdentity = useSessionIdentity();
   const [storedUser, setStoredUser] = useState<{ name: string; anredeText: string } | null>(null);
+  const [isKeywordsOpen, setIsKeywordsOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
     const generation = sessionGeneration();
-    const unsubscribe = subscribeSessionChanges(() => setStoredUser(null));
+    const unsubscribe = subscribeSessionChanges(() => {
+      setStoredUser(null);
+      setIsKeywordsOpen(false);
+    });
 
     getUserAnredeAndName()
       .then((user) => {
@@ -108,6 +113,14 @@ const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
                         {t('skills.title')}
                       </MenuItem>
                     )}
+                    <MenuItem
+                      as={Button}
+                      variant="ghost"
+                      className={menuItemClassName}
+                      onClick={() => setIsKeywordsOpen(true)}
+                    >
+                      {t('profileKeywords.menu')}
+                    </MenuItem>
                     {pageId !== PageId.ResumeList && (
                       <MenuItem
                         as={Button}
@@ -179,6 +192,9 @@ const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
         </div>
       )}
       <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
+      {isKeywordsOpen && showAccountActions && (
+        <KeywordsModal onClose={() => setIsKeywordsOpen(false)} />
+      )}
     </>
   );
 };

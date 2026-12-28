@@ -13,4 +13,5 @@ export interface User {
   phone?: string;
   mobile?: string;
   isNew?: boolean;
+  keywords?: string | null;
 }

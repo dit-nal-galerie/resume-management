@@ -34,7 +34,8 @@ CREATE INDEX IF NOT EXISTS idx_authentification_loginname
 CREATE TABLE IF NOT EXISTS users (
     userid INTEGER PRIMARY KEY AUTOINCREMENT,
     loginid INTEGER NOT NULL,
-    photo BLOB DEFAULT NULL
+    photo BLOB DEFAULT NULL,
+    keywords VARCHAR(500) NULL CHECK (keywords IS NULL OR length(keywords) <= 500)
 );
 
 CREATE TABLE IF NOT EXISTS user_education (

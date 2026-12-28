@@ -73,6 +73,7 @@ the list.
 ### 👤 User Profile
 
 - View & edit user data (name, address, contact)
+- Signed-in users manage profile keywords as chips in the Keywords menu dialog: use plus and confirm to add, X to remove, and the handle to reorder. Each change is saved immediately via `PUT /me/keywords` (up to 20 lowercase terms). Each term starts with a letter or number and cannot contain spaces; subsequent characters may include letters, numbers, `+`, `#`, dots and hyphens (100 characters per term, 500 total). Invalid input is checked and preserved; server errors are reported.
 - Manage entries under Career (`/career`) in School, Studies, Work and Further training. Profile and registration have no free-text biography field; existing biography text is preserved when saving the profile.
 - Career requests bind the server-verified user identity using `X-Expected-Login-Id`; session changes hide private data and trigger identity verification. If cross-tab notifications are unavailable, verification runs on focus.
 - Where Web Locks are available, an abandoned sign-in or sign-out is detected on focus and the session is verified again before private content returns. Without Web Locks an unfinished signalled transition remains blocked until reload.
@@ -194,7 +195,7 @@ const Component = () => {
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/012_career_entries.sql`
   - `db/migrations/013_user_skills.sql` (SCRUM-91, skills with level 1–5 and display order; apply after 012):
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/013_user_skills.sql`
-     MySQL/TiDB enforces per-`userid` skill-name uniqueness with `utf8mb4_unicode_ci` (a Unicode collation, not byte-exact Unicode casefolding). SQLite tests use `NOCASE`, which is case-insensitive only for ASCII; Unicode equivalence must be evaluated with MySQL/TiDB tests/review. Concurrent duplicate inserts are rejected by the unique key. Display order is not unique: ties are allowed and can be resolved by `id`.
+    MySQL/TiDB enforces per-`userid` skill-name uniqueness with `utf8mb4_unicode_ci` (a Unicode collation, not byte-exact Unicode casefolding). SQLite tests use `NOCASE`, which is case-insensitive only for ASCII; Unicode equivalence must be evaluated with MySQL/TiDB tests/review. Concurrent duplicate inserts are rejected by the unique key. Display order is not unique: ties are allowed and can be resolved by `id`.
   - `db/migrations/014_skill_lists.sql` (SCRUM-118, categories, skill lists and items; after 013):
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/014_skill_lists.sql`
     The migration adds `skill_lists`/`skill_items` and leaves `user_skills` unchanged.
@@ -204,7 +205,9 @@ const Component = () => {
   - `db/migrations/015_skill_level_preferences.sql` (SCRUM-118, persisted level visibility per user and category; after 014):
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/015_skill_level_preferences.sql`
     `skill_level_preferences` stores exactly one Boolean setting per user and fixed category. A missing row means “show” by default for Professional/Technical/Soft/Languages and “hide” for Other; the backend materializes or updates these values. Level values remain backend-validated: skills use `basic`, `intermediate`, `advanced`, `expert`; Languages use `A1`–`C2` or `native`; Other has no level. List titles are allowed only for Technical. The existing `skill_items.show_level` column from 014 remains for compatibility but is no longer authoritative.
-    Verify MySQL/TiDB compatibility and each target's migration state before rollout. This schema version does not create `users.bio`. Earlier/isolated variants of migration 012 might have added that column, so DevOps must inspect each actual target before rollout. If `users.bio` exists, removing it requires a separate versioned migration, a verified backup and explicit approval. Dropping it is irreversible and destroys stored content. This documentation does not claim that rollout has occurred.
+    Verify MySQL/TiDB compatibility and each target's migration state before manual application; DevOps coordinates rollout. This documentation does not claim that rollout has occurred.
+  - `db/migrations/016_user_keywords.sql` (SCRUM-39, nullable `users.keywords VARCHAR(500)`; up to 20 comma-separated lowercase keywords):
+    `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/016_user_keywords.sql`
 
 - **Production:** `api.itprofi-4u.de` runs separately and will be connected later
 

@@ -217,6 +217,38 @@ export async function getUserProfile(): Promise<User> {
   });
 }
 
+export async function generateProfileKeywords(): Promise<string[]> {
+  const result = await apiRequest<{ success: true; keywords: string[] }>('/me/generate-keywords', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({}),
+  });
+
+  return readProfileKeywords(result);
+}
+
+function readProfileKeywords(result: { success: true; keywords: string[] }): string[] {
+  if (
+    !result ||
+    result.success !== true ||
+    !Array.isArray(result.keywords) ||
+    !result.keywords.every((keyword) => typeof keyword === 'string')
+  ) {
+    throw new ApiError(200, 'api.error.server');
+  }
+  return result.keywords;
+}
+
+export async function saveProfileKeywords(keywords: string[]): Promise<string[]> {
+  const result = await apiRequest<{ success: true; keywords: string[] }>('/me/keywords', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ keywords }),
+  });
+
+  return readProfileKeywords(result);
+}
+
 export async function getProfilePhoto(): Promise<Blob | null> {
   try {
     return await apiRequest<Blob>('/me/photo', { responseType: 'blob' });
