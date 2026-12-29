@@ -255,6 +255,10 @@
 #### S-10 · Storybook — FE · `[ ]` — Jira: [SCRUM-17](https://resume-management.atlassian.net/browse/SCRUM-17) · Sprint 5 · 3 SP · Low
 - [ ] Добавить Storybook; специальные элементы проекта должны иметь соответствующие разделы/stories.
 
+#### CH-01 · GitHub Actions auf Node 24 heben — CI · `[ ]` · ~0.5 дн · Low · kein Jira (Backlog-Chore)
+- [ ] `actions/checkout@v4`, `actions/setup-node@v4`, `actions/upload-artifact@v4`, `actions/download-artifact@v4` in `.github/workflows/test.yml` auf Node-24-kompatible Major-Versionen aktualisieren — Deprecation-Annotations „Node.js 20“ in CI-Run [52491379385](https://github.com/dit-nal-galerie/resume-management/actions/runs/52491379385) (2026-12-29).
+- **Kriterien:** separater kleiner PR, CI auf Head und nach Merge auf `main` grün; kein Release-Blocker.
+
 ---
 
 ## Фаза 2 — Высокий приоритет (~53 дня)
