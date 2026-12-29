@@ -74,6 +74,7 @@ Liste nicht ausgegeben.
 ### 👤 Benutzerprofil
 
 - Anzeigen & Bearbeiten von Benutzerdaten (Name, Adresse, Kontakt)
+- Angemeldete Nutzer verwalten Profil-Keywords im Menü „Keywords“ als Chips: Über Plus und Bestätigen lassen sich Wörter hinzufügen, über das X entfernen und über den Griff sortieren. Jede Änderung wird sofort über `PUT /me/keywords` gespeichert (maximal 20, kleingeschrieben). Einzelne Keywords beginnen mit einem Buchstaben oder einer Zahl und enthalten keine Leerzeichen; danach sind Buchstaben, Zahlen, `+`, `#`, Punkt und Bindestrich erlaubt (je 100, insgesamt 500 Zeichen). Ungültige Eingaben werden geprüft und bleiben erhalten; Serverfehler werden angezeigt.
 - Unter „Lebenslauf“ (`/career`) Stationen in Schule, Studium, Arbeit und Weiterbildung verwalten. Profil und Registrierung enthalten kein Biografie-Freitextfeld; gespeicherter Biografie-Freitext bleibt beim Speichern des Profils erhalten.
 - Career-Anfragen binden die vom Server geprüfte Benutzerkennung über `X-Expected-Login-Id`; bei Sitzungswechseln werden private Daten ausgeblendet und die Identität erneut geprüft. Bei nicht verfügbaren Tab-Signalen erfolgt die erneute Prüfung beim Fokus.
 - Wenn Web Locks verfügbar sind, wird ein abgebrochener An- oder Abmeldevorgang beim Fokus erkannt und die Sitzung vor der Anzeige privater Inhalte erneut geprüft. Ohne Web Locks bleibt ein unvollständig signalisierter Vorgang bis zum Neuladen gesperrt.
@@ -195,7 +196,7 @@ const Component = () => {
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/012_career_entries.sql`
   - `db/migrations/013_user_skills.sql` (SCRUM-91, Kompetenzen mit Level 1–5 und Sortierreihenfolge; nach 012):
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/013_user_skills.sql`
-     MySQL/TiDB erzwingt eindeutige Kompetenznamen je `userid` über `utf8mb4_unicode_ci` (Unicode-Collation, nicht bytegenaues Unicode-casefolding). SQLite-Tests nutzen `NOCASE`, das nur ASCII case-insensitiv behandelt; Unicode-Äquivalenz muss in MySQL/TiDB-Tests/Reviews bewertet werden. Gleichzeitige Duplikat-Inserts werden durch den Unique-Key abgewiesen. Reihenfolge ist nicht eindeutig: gleiche `display_order`-Werte sind erlaubt und werden stabil mit `id` aufgelöst.
+    MySQL/TiDB erzwingt eindeutige Kompetenznamen je `userid` über `utf8mb4_unicode_ci` (Unicode-Collation, nicht bytegenaues Unicode-casefolding). SQLite-Tests nutzen `NOCASE`, das nur ASCII case-insensitiv behandelt; Unicode-Äquivalenz muss in MySQL/TiDB-Tests/Reviews bewertet werden. Gleichzeitige Duplikat-Inserts werden durch den Unique-Key abgewiesen. Reihenfolge ist nicht eindeutig: gleiche `display_order`-Werte sind erlaubt und werden stabil mit `id` aufgelöst.
   - `db/migrations/014_skill_lists.sql` (SCRUM-118, Kategorien, Skill-Listen und Einträge; nach 013):
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/014_skill_lists.sql`
     Die Migration ergänzt `skill_lists`/`skill_items` und erhält `user_skills` unverändert.
@@ -205,7 +206,9 @@ const Component = () => {
   - `db/migrations/015_skill_level_preferences.sql` (SCRUM-118, persistente Level-Anzeige je Nutzer und Kategorie; nach 014):
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/015_skill_level_preferences.sql`
     `skill_level_preferences` speichert genau eine Boolean-Einstellung je Nutzer und fester Kategorie. Fehlende Zeile bedeutet Standard „anzeigen“ für Professional/Technical/Soft/Languages und „nicht anzeigen“ für Other; Backend materialisiert bzw. aktualisiert diese Werte. Level-Werte bleiben fachlich backend-validiert: Skills verwenden `basic`, `intermediate`, `advanced`, `expert`; Languages `A1`–`C2` oder `native`; Other hat kein Level. Listentitel sind nur für Technical zulässig. Die bestehende `skill_items.show_level`-Spalte aus 014 bleibt aus Kompatibilitätsgründen bestehen, ist aber nicht mehr maßgeblich.
-    Vor manueller Anwendung MySQL-/TiDB-Kompatibilität und Migrationsstand jeder Zielumgebung prüfen. `users.bio` wird in dieser Version des Schemas nicht angelegt. Da frühere/isolierte Varianten von 012 eine Biografie-Spalte angelegt haben könnten, muss DevOps vor Rollout die tatsächlichen Zielsysteme prüfen; falls dort `users.bio` vorhanden ist, ist dafür eine separate, versionierte Migration mit bestätigter Sicherung und ausdrücklicher Freigabe erforderlich. Das Löschen der Spalte ist irreversibel und vernichtet gespeicherte Inhalte. Diese Änderungen behaupten keinen erfolgten Rollout.
+    Vor manueller Anwendung MySQL-/TiDB-Kompatibilität und Migrationsstand jeder Zielumgebung prüfen; DevOps koordiniert den Rollout. Diese Dokumentation behauptet keinen erfolgten Rollout.
+    - `db/migrations/016_user_keywords.sql` (SCRUM-39, `users.keywords VARCHAR(500) NULL`; maximal 20 kommagetrennte Kleinbuchstaben-Keywords):
+      `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/016_user_keywords.sql`
 
 - **Produktion:** `api.itprofi-4u.de` läuft separat und wird später angebunden
 

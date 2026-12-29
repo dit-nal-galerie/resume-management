@@ -15,6 +15,7 @@ use App\Controllers\PhotoController;
 use App\Controllers\BiographyController;
 use App\Controllers\SkillController;
 use App\Controllers\SkillListController;
+use App\Controllers\ProfileKeywordController;
 use App\Config\ConfigLoader;
 use App\Config\DB;
 use App\Middleware\ExpectedLoginIdMiddleware;
@@ -36,6 +37,8 @@ return function (App $app) {
   $app->post('/login', [UserController::class, 'login']);
   $app->post('/logout', [UserController::class, 'logout']);
   $app->get('/me', [UserController::class, 'getUserProfile']);
+  $app->post('/me/generate-keywords', [ProfileKeywordController::class, 'generate']);
+  $app->put('/me/keywords', [ProfileKeywordController::class, 'save']);
   $app->get('/meanrede', [UserController::class, 'getUserAnredeAndName']);
   $app->get('/getAnrede', [UserController::class, 'getAnrede']);
   $app->post('/changeAccessData', [UserController::class, 'changeAccessData']);

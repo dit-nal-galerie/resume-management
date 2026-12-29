@@ -2,7 +2,7 @@
 // Logout failures remain visible on the current route; success navigates to login.
 
 import React from 'react';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
@@ -10,11 +10,12 @@ import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-rou
 import PageHeader from '../PageHeader';
 import { PageId } from '../PageId';
 import i18n from 'utils/i18n/i18n';
-import { getUserAnredeAndName, logout } from '../../../shared/api/queries';
+import { getUserAnredeAndName, getUserProfile, logout } from '../../../shared/api/queries';
 
 jest.mock('../../../shared/api/queries', () => ({
   __esModule: true,
   getUserAnredeAndName: jest.fn(),
+  getUserProfile: jest.fn(),
   logout: jest.fn(),
 }));
 jest.mock('../LanguageSwitcher', () => () => null);
@@ -132,6 +133,32 @@ describe('PageHeader Logout (H-25, ts:S9383)', () => {
     expect(names.indexOf(i18n.t('career.title'))).toBe(
       names.indexOf(i18n.t('resumeList.newResume')) + 1
     );
+  });
+
+  it('opens the authenticated keyword editor with the saved literal values', async () => {
+    jest.mocked(getUserProfile).mockResolvedValue({ keywords: 'react, menu' } as never);
+    renderHeader();
+    const user = userEvent.setup();
+
+    await screen.findByText(/Test\s*-\s*Demo/);
+    await user.click(screen.getByRole('button', { name: i18n.t('resumeList.menu') }));
+    await user.click(screen.getByRole('menuitem', { name: i18n.t('profileKeywords.menu') }));
+    expect(
+      await screen.findByRole('dialog', { name: i18n.t('profileKeywords.title') })
+    ).toBeVisible();
+    const list = await screen.findByRole('list', { name: i18n.t('profileKeywords.label') });
+
+    expect(within(list).getByText('react')).toBeVisible();
+    expect(within(list).getByText('menu')).toBeVisible();
+  });
+
+  it('hides keywords without an authenticated session', async () => {
+    mockGetUserAnredeAndName.mockRejectedValue(new Error('unauthorized'));
+    renderHeader();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: i18n.t('resumeList.menu') }));
+    expect(screen.queryByRole('menuitem', { name: i18n.t('profileKeywords.menu') })).toBeNull();
   });
 
   it('keeps authenticated navigation when the greeting request fails', async () => {

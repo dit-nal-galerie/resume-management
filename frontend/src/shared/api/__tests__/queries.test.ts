@@ -37,6 +37,17 @@ const json = (body: unknown, init: Omit<FakeInit, 'body' | 'text'> = {}): Respon
 const raw = (text: string, ok = true, status = ok ? 200 : 500): Response =>
   fakeResponse({ text, ok, status });
 
+test('keyword save uses PUT and rejects a successful HTTP response without a success envelope', async () => {
+  fetchMock.mockResolvedValueOnce(json({ success: false, keywords: ['react'] }));
+  await expect(api.saveProfileKeywords(['React'])).rejects.toMatchObject({
+    messageKey: 'api.error.server',
+  });
+  expect(fetchMock).toHaveBeenCalledWith(
+    expect.stringContaining('/me/keywords'),
+    expect.objectContaining({ method: 'PUT', body: JSON.stringify({ keywords: ['React'] }) })
+  );
+});
+
 beforeEach(() => {
   fetchMock.mockReset();
   Object.defineProperty(globalThis, 'fetch', {

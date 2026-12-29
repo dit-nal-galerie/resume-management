@@ -48,6 +48,8 @@ CREATE TABLE users (
     phone VARCHAR(20),
     mobile VARCHAR(20),
     photo MEDIUMBLOB NULL,
+    -- Bis zu 20 kommaseparierte Keywords; Werte muessen kleingeschrieben sein.
+    keywords VARCHAR(500) NULL,
     FOREIGN KEY (loginid) REFERENCES authentification(id) ON DELETE CASCADE,
     FOREIGN KEY (anrede) REFERENCES anrede(id) ON DELETE CASCADE
 ); 

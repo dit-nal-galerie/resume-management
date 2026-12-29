@@ -19,6 +19,7 @@ class Users {
     +phone : VARCHAR(20)
     +mobile : VARCHAR(20)
     +photo : MEDIUMBLOB [NULL, max. 5 MB upload]
+    +keywords : VARCHAR(500) [NULL, max. 20 comma-separated lowercase values]
 }
 
 class User_education {

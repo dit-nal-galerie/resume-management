@@ -41,5 +41,8 @@
     "slim"
   ],
   "author": "Ihr Name oder Team",
-  "license": "ISC"
+  "license": "ISC",
+  "dependencies": {
+    "@fortawesome/free-regular-svg-icons": "^7.3.1"
+  }
 }

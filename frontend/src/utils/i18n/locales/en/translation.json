@@ -1,4 +1,30 @@
 {
+  "profileKeywords": {
+    "menu": "Keywords",
+    "loadingProfile": "Loading keywords…",
+    "loadError": "Could not load keywords. Close the dialog and try again.",
+    "title": "Profile keywords",
+    "label": "Keywords",
+    "help": "Add up to 20 keywords. Each word may contain letters, numbers, +, #, dots and hyphens, but no spaces. Changes save immediately.",
+    "openAdd": "Add keyword",
+    "newKeyword": "New keyword",
+    "add": "Add",
+    "cancel": "Cancel",
+    "delete": "Delete {{keyword}}",
+    "reorder": "Reorder {{keyword}}",
+    "reorderHelp": "Drag the handle to reorder, or use the left and right arrow keys.",
+    "generate": "Generate keywords",
+    "save": "Save keywords",
+    "loading": "Saving keywords…",
+    "generating": "Generating and saving keywords…",
+    "generated": "Keywords generated and saved.",
+    "saved": "Keywords saved.",
+    "tooMany": "Enter no more than 20 keywords.",
+    "invalid": "Keywords were not saved. Each word must start with a letter or number and contain at most 100 characters. After that, letters, numbers, +, #, dots and hyphens are allowed, but no spaces.",
+    "tooLong": "Keywords were not saved. The list may contain at most 500 characters in total.",
+    "saveError": "Keywords could not be saved. Please try again.",
+    "generateError": "Keywords could not be generated. Please try again."
+  },
   "skillLists": {
     "levels": {
       "basic": "Basic",
