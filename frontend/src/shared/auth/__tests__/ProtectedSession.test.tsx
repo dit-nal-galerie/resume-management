@@ -111,25 +111,34 @@ describe('protected session', () => {
     expect(client.getQueryData(['private'])).toBeUndefined();
   });
 
-  it('shows a non-401 error and retries the check without losing the session', async () => {
+  it('clears private cache on a non-401 error and requires a successful check before retrying', async () => {
     getProfile.mockRejectedValueOnce(new ApiError(503, 'api.error.network'));
-    const { clear } = renderPage('/profile');
+    let resolve!: (value: object) => void;
+
+    getProfile.mockReturnValueOnce(new Promise((done) => (resolve = done)));
+    const { clear, client } = renderPage('/profile');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('api.error.network');
     expect(screen.queryByText('Page content')).not.toBeInTheDocument();
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(client.getQueryData(['private'])).toBeUndefined();
     fireEvent.click(screen.getByRole('button', { name: 'errorBoundary.retry' }));
+    expect(screen.queryByText('Page content')).not.toBeInTheDocument();
+    await act(async () => resolve({ loginid: 2 }));
     expect(await screen.findByText('Page content')).toBeInTheDocument();
     expect(getProfile).toHaveBeenCalledTimes(2);
-    expect(clear).not.toHaveBeenCalled();
+    expect(client.getQueryData(['private'])).toBeUndefined();
     expect(screen.getByTestId('location')).toHaveTextContent('/profile');
   });
 
   it('uses the server error fallback for unexpected check failures', async () => {
     getProfile.mockRejectedValueOnce(new Error('unexpected'));
-    const { clear } = renderPage('/resumes');
+    const { clear, client } = renderPage('/resumes');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('api.error.server');
-    expect(clear).not.toHaveBeenCalled();
+    expect(screen.queryByText('Page content')).not.toBeInTheDocument();
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(client.getQueryData(['private'])).toBeUndefined();
     expect(screen.getByTestId('location')).toHaveTextContent('/resumes');
   });
 

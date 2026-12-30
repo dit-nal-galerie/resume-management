@@ -22,6 +22,12 @@ class BiographyController
     if (!$loginid) {
       return $this->error($response, 'backend.error.auth.unauthorized', 401);
     }
+    if (
+      in_array($request->getMethod(), ['POST', 'PUT', 'DELETE'], true) &&
+      !AuthService::expectedSessionMatches($request)
+    ) {
+      return $this->error($response, 'backend.error.conflict.sessionChanged', 409);
+    }
     $type = $args['type'];
     $id = $args['id'] ?? null;
     if ($id !== null && (!ctype_digit((string) $id) || (int) $id < 1)) {

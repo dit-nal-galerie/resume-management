@@ -57,7 +57,7 @@ for (const viewport of [
     test.skip(viewport.width < 768, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
     await page.setViewportSize(viewport);
     await page.route(apiPath('/me'), (route) =>
-      route.fulfill({ json: { loginid: 1, loginname: 'demo' } })
+      route.fulfill({ json: { loginid: 1, loginname: 'demo', sid: 'a'.repeat(43) } })
     );
     await page.route(apiPath('/meanrede'), (route) =>
       route.fulfill({ json: { name: 'Demo', anredeText: '' } })
@@ -65,6 +65,11 @@ for (const viewport of [
     const data: Record<string, Array<Record<string, unknown>>> = { education: [], experience: [] };
     let nextId = 1;
 
+    await page.route(
+      (url) =>
+        url.origin !== DEV_ORIGIN && /\/me\/(education|experience)\/\d+\/files$/.test(url.pathname),
+      (route) => route.fulfill({ json: { success: true, files: [] } })
+    );
     await page.route(
       (url) =>
         url.origin !== DEV_ORIGIN && /\/me\/(education|experience)(\/\d+)?$/.test(url.pathname),
@@ -84,7 +89,10 @@ for (const viewport of [
           json:
             method === 'GET'
               ? { success: true, entries: data[type] }
-              : { success: true, entry: data[type][0] },
+              : {
+                  success: true,
+                  entry: data[type].find((entry) => entry.id === (id || nextId - 1)),
+                },
         });
       }
     );
@@ -103,26 +111,26 @@ for (const viewport of [
 
       await section.getByRole('button', { name: 'Hinzufügen' }).click();
       await checkResponsiveLayout(page, viewport.width);
-      await section.getByRole('button', { name: 'Speichern' }).click();
-      const requiredField = section.getByLabel(first);
+      const dialog = page.getByRole('dialog');
+
+      await dialog.getByRole('button', { name: 'Speichern' }).click();
+      const requiredField = dialog.getByLabel(first);
 
       await expect(requiredField).toHaveAttribute('aria-invalid', 'true');
       const errorId = await requiredField.getAttribute('aria-describedby');
 
       expect(errorId).toBeTruthy();
-      await expect(section.locator(`[id="${errorId}"]`)).toHaveText(
-        'Dieses Feld ist erforderlich.'
-      );
-      await section.getByLabel(first).fill('Original');
+      await expect(dialog.locator(`[id="${errorId}"]`)).toHaveText('Dieses Feld ist erforderlich.');
+      await dialog.getByLabel(first).fill('Original');
       await expect(requiredField).toHaveAttribute('aria-invalid', 'false');
-      await section.getByLabel(second).fill('Test');
-      await section.getByLabel(third).fill('Test');
-      await section.getByLabel('Startdatum').fill('2020-01-01');
-      await section.getByRole('button', { name: 'Speichern' }).click();
+      await dialog.getByLabel(second).fill('Test');
+      await dialog.getByLabel(third).fill('Test');
+      await dialog.getByLabel('Startdatum').fill('2020-01-01');
+      await dialog.getByRole('button', { name: 'Speichern' }).click();
       await expect(section.getByText('Original')).toBeVisible();
       await section.getByRole('button', { name: 'Bearbeiten Original' }).click();
-      await section.getByLabel(first).fill('Geändert');
-      await section.getByRole('button', { name: 'Speichern' }).click();
+      await dialog.getByLabel(first).fill('Geändert');
+      await dialog.getByRole('button', { name: 'Speichern' }).click();
       await expect(section.getByText('Geändert')).toBeVisible();
       await checkResponsiveLayout(page, viewport.width);
     }
@@ -140,16 +148,15 @@ for (const viewport of [
         .filter({ has: page.getByRole('heading', { name: heading, exact: true }) });
 
       await expect(section.getByText('Geändert')).toBeVisible();
-      await section.getByRole('button', { name: 'Bearbeiten Geändert' }).click();
       page.once('dialog', (dialog) => dialog.accept());
       await section.getByRole('button', { name: 'Löschen Geändert' }).click();
       await expect(section.getByText('Noch keine Einträge.')).toBeVisible();
-      await expect(section.locator('form')).toHaveCount(0);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
       await section.getByRole('button', { name: 'Hinzufügen' }).click();
       await expect(
-        section.getByLabel(heading === 'Arbeit' ? 'Arbeitgeber' : 'Institution')
+        page.getByRole('dialog').getByLabel(heading === 'Arbeit' ? 'Arbeitgeber' : 'Institution')
       ).toHaveValue('');
-      await section.getByRole('button', { name: 'Abbrechen' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Abbrechen' }).click();
     }
     await checkResponsiveLayout(page, viewport.width);
   });
@@ -167,7 +174,9 @@ test('a second tab login hides old career data and reloads with the verified ide
   const careerHeaders: string[] = [];
 
   await context.route(apiPath('/me'), (route) =>
-    route.fulfill({ json: { loginid: identity, loginname: `user${identity}` } })
+    route.fulfill({
+      json: { loginid: identity, loginname: `user${identity}`, sid: 'a'.repeat(43) },
+    })
   );
   await context.route(apiPath('/login'), async (route) => {
     await loginHeld;
@@ -236,7 +245,9 @@ test('a stale career mutation is rejected and never replayed after identity chan
   const mutations: string[] = [];
 
   await page.route(apiPath('/me'), (route) =>
-    route.fulfill({ json: { loginid: identity, loginname: `user${identity}` } })
+    route.fulfill({
+      json: { loginid: identity, loginname: `user${identity}`, sid: 'a'.repeat(43) },
+    })
   );
   await page.route(apiPath('/meanrede'), (route) =>
     route.fulfill({ json: { name: 'User', anredeText: '' } })
@@ -282,12 +293,14 @@ test('a stale career mutation is rejected and never replayed after identity chan
   });
 
   await school.getByRole('button', { name: 'Hinzufügen' }).click();
-  await school.getByLabel('Institution').fill('Private draft');
-  await school.getByLabel('Studienfach').fill('Field');
-  await school.getByLabel('Abschluss').fill('Degree');
-  await school.getByLabel('Startdatum').fill('2020-01-01');
+  const editor = page.getByRole('dialog');
+
+  await editor.getByLabel('Institution').fill('Private draft');
+  await editor.getByLabel('Studienfach').fill('Field');
+  await editor.getByLabel('Abschluss').fill('Degree');
+  await editor.getByLabel('Startdatum').fill('2020-01-01');
   identity = 2; // The cross-tab notification is deliberately lost.
-  await school.getByRole('button', { name: 'Speichern' }).click();
+  await editor.getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByText('School 1')).toHaveCount(0);
   await expect(page.getByText('School 2')).toBeVisible();
   expect(mutations).toEqual(['1']);
@@ -378,7 +391,9 @@ test('without Web Locks an unfinished signal stays closed until reload and verif
   await page.route(apiPath('/me'), async (route) => {
     profileChecks++;
     if (holdProfile) await profileGate;
-    await route.fulfill({ json: { loginid: identity, loginname: `user${identity}` } });
+    await route.fulfill({
+      json: { loginid: identity, loginname: `user${identity}`, sid: 'a'.repeat(43) },
+    });
   });
   await context.route(apiPath('/meanrede'), (route) =>
     route.fulfill({ status: 401, json: { error: 'backend.error.auth.unauthorized' } })
@@ -424,15 +439,17 @@ test('without Web Locks an unfinished signal stays closed until reload and verif
   });
 
   await school.getByRole('button', { name: 'Hinzufügen' }).click();
-  await school.getByLabel('Institution').fill('Private draft');
-  await school.getByLabel('Studienfach').fill('Field');
-  await school.getByLabel('Abschluss').fill('Degree');
-  await school.getByLabel('Startdatum').fill('2020-01-01');
+  const editor = page.getByRole('dialog');
+
+  await editor.getByLabel('Institution').fill('Private draft');
+  await editor.getByLabel('Studienfach').fill('Field');
+  await editor.getByLabel('Abschluss').fill('Degree');
+  await editor.getByLabel('Startdatum').fill('2020-01-01');
   const sent = page.waitForRequest(
     (request) => apiPath('/me/education')(new URL(request.url())) && request.method() === 'POST'
   );
 
-  await school.getByRole('button', { name: 'Speichern' }).click();
+  await editor.getByRole('button', { name: 'Speichern' }).click();
   await sent;
   const other = await context.newPage();
 
@@ -481,7 +498,7 @@ test('without crypto sign-out signals other tabs to hide private data and warns 
   let logoutRequests = 0;
 
   await context.route(apiPath('/me'), (route) =>
-    route.fulfill({ json: { loginid: 1, loginname: 'user1' } })
+    route.fulfill({ json: { loginid: 1, loginname: 'user1', sid: 'a'.repeat(43) } })
   );
   await context.route(apiPath('/meanrede'), (route) =>
     route.fulfill({ json: { name: 'User', anredeText: '' } })
@@ -646,7 +663,7 @@ test('with crypto but no transport neither login nor logout is sent and an old m
   });
 
   await context.route(apiPath('/me'), (route) =>
-    route.fulfill({ json: { loginid: 1, loginname: 'user1' } })
+    route.fulfill({ json: { loginid: 1, loginname: 'user1', sid: 'a'.repeat(43) } })
   );
   await context.route(apiPath('/meanrede'), (route) =>
     route.fulfill({ json: { name: 'User', anredeText: '' } })
@@ -705,15 +722,17 @@ test('with crypto but no transport neither login nor logout is sent and an old m
   });
 
   await school.getByRole('button', { name: 'Hinzufügen' }).click();
-  await school.getByLabel('Institution').fill('Private draft');
-  await school.getByLabel('Studienfach').fill('Field');
-  await school.getByLabel('Abschluss').fill('Degree');
-  await school.getByLabel('Startdatum').fill('2020-01-01');
+  const editor = page.getByRole('dialog');
+
+  await editor.getByLabel('Institution').fill('Private draft');
+  await editor.getByLabel('Studienfach').fill('Field');
+  await editor.getByLabel('Abschluss').fill('Degree');
+  await editor.getByLabel('Startdatum').fill('2020-01-01');
   const request = page.waitForRequest(
     (req) => apiPath('/me/education')(new URL(req.url())) && req.method() === 'POST'
   );
 
-  await school.getByRole('button', { name: 'Speichern' }).click();
+  await editor.getByRole('button', { name: 'Speichern' }).click();
   await request;
   await page.getByRole('button', { name: 'Menü' }).click();
   await page.getByRole('menuitem', { name: /Ausloggen/i }).click();

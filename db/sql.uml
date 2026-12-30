@@ -31,6 +31,7 @@ class User_education {
     +institution : VARCHAR(255)
     +field_of_study : VARCHAR(255)
     +qualification : VARCHAR(255)
+    +UNIQUE (id, userid) : composite owner key for files
 }
 
 class User_experience {
@@ -42,6 +43,23 @@ class User_experience {
     +employer : VARCHAR(255)
     +position : VARCHAR(255)
     +responsibilities : TEXT
+    +UNIQUE (id, userid) : composite owner key for files
+}
+
+class Career_entry_files {
+    +id : INT {PK}
+    +userid : INT {FK}
+    +education_id : INT {FK, NULL}
+    +experience_id : INT {FK, NULL}
+    +file_name : VARCHAR(255)
+    +mime_type : VARCHAR(127)
+    +file_size : INT UNSIGNED [1..5242880]
+    +display_order : INT [default 0]
+    +revision : INT UNSIGNED [default 1]
+    +content : MEDIUMBLOB
+    +created_at : TIMESTAMP
+    +updated_at : TIMESTAMP
+    +CHECK exactly one parent is set
 }
 
 class Skill_lists {
@@ -143,6 +161,8 @@ class Audit_log {
 Users "1" --> "1" Authentification : loginid
 Users "1" --> "0..*" User_education : userid
 Users "1" --> "0..*" User_experience : userid
+User_education "1" --> "0..*" Career_entry_files : education_id + userid; ON DELETE CASCADE
+User_experience "1" --> "0..*" Career_entry_files : experience_id + userid; ON DELETE CASCADE
 Users "1" --> "0..*" Skill_lists : userid
 Skill_lists "1" --> "0..*" Skill_items : (id, userid) owner-matched
 Users "1" --> "0..*" Skill_level_preferences : userid; unique per category

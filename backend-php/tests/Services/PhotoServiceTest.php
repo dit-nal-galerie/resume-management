@@ -12,10 +12,23 @@ class PhotoServiceTest extends TestCase
   protected function setUp(): void
   {
     $this->db = new PDO('sqlite::memory:');
-    $this->db->exec('CREATE TABLE users (loginid INTEGER PRIMARY KEY, photo BLOB NULL)');
+    $this->db->exec(
+      'CREATE TABLE users (loginid INTEGER PRIMARY KEY, userid INTEGER, photo BLOB NULL)',
+    );
     $this->db->exec('CREATE TABLE documents (loginid INTEGER, content BLOB)');
-    $this->db->exec('INSERT INTO users (loginid) VALUES (1), (2)');
+    $this->db->exec('CREATE TABLE career_entry_files (userid INTEGER, file_size INTEGER)');
+    $this->db->exec('INSERT INTO users (loginid, userid) VALUES (1, 1), (2, 2)');
     $this->service = new PhotoService($this->db, new FileStorageService());
+  }
+
+  public function testPhotoQuotaIncludesCareerEntryFiles(): void
+  {
+    $this->db->exec('INSERT INTO career_entry_files VALUES (1, ' . 50 * 1024 * 1024 . ')');
+    $png = base64_decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=',
+    );
+    $this->expectException(\App\Services\UploadException::class);
+    $this->service->save(1, 'profile.png', 'image/png', $png);
   }
 
   public function testPhotoIsStoredAndReadOnlyForRequestedOwner(): void

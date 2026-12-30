@@ -29,6 +29,37 @@ Liste nicht ausgegeben.
 
 ## ✨ Features
 
+Session-aware career file mutations: each successful login token has a fresh opaque `sid`, returned only by authenticated `/me`. Clients may send `X-Expected-Session-Id` on career-file requests; the server compares it only to the verified JWT claim. Omitting the header remains compatible, including legacy tokens. This is an optimistic stale-session guard, not server-side token revocation; concurrent requests already accepted cannot be recalled.
+
+Der separate Real-Stack-Karrieretest (`frontend/playwright.real-stack.config.ts`) startet eigene
+Frontend- und PHP-Prozesse auf localhost, prüft vor jeder Backend-Anfrage die tatsächlich
+verbundene Datenbank `bewerbungs_test` und verändert nur zufällig markierte Karrieredaten.
+Er verwendet keine bestehenden Server und darf nur mit einer dafür freigegebenen lokalen
+Testdatenbank ausgeführt werden. Anmeldung kann Audit- und Consent-Daten schreiben.
+Vor einem manuellen Lauf MAMP und den konfigurierten Port prüfen und `REAL_STACK_PHP`
+(absoluter Pfad zur MAMP-PHP-CLI), `REAL_STACK_DB_PORT`, `REAL_STACK_DB_USER`,
+`REAL_STACK_DB_PASSWORD`, `REAL_STACK_DB_SERVER_UUID`, `REAL_STACK_LOGIN` und `REAL_STACK_PASSWORD` ausschließlich über
+die Umgebung setzen. Start: `cd frontend && npx playwright test -c playwright.real-stack.config.ts`.
+`REAL_STACK_DB_SERVER_UUID` muss die zuvor unabhängig bestätigte MySQL-Server-UUID des
+freigegebenen lokalen Testservers enthalten; bei fehlender, ungültiger, nicht lesbarer oder
+abweichender UUID wird jede Backend-Anfrage abgewiesen. Den Wert nicht in Logs oder Dateien ablegen.
+Bei abruptem Abbruch kann ein markierter Testeintrag verbleiben; den im Fehler genannten Marker
+vor manueller Bereinigung prüfen. Ports 43177 und 43178 müssen frei sein.
+
+Profilfoto und Lebenslauf-Anhänge verwenden denselben barrierefrei beschrifteten Datei-Upload:
+ein Profilfoto bzw. mehrere Anhänge je gespeichertem Eintrag. Das Profilfoto wird lokal
+vorgemerkt und erst mit „Speichern“ im Profil übertragen oder gelöscht. Profil und Foto
+werden nacheinander, nicht atomar gespeichert; bei einem Fotofehler bleibt die Auswahl
+für einen erneuten Versuch erhalten. Lebenslauf-Anhänge werden weiterhin separat bestätigt.
+Ein zusätzlicher
+Dateititel wird nicht gespeichert, da das aktuelle Datenmodell keinen Titel vorsieht.
+
+- Bildungs- und Berufsstationen unterstützen mehrere Anhänge (PDF, JPEG, PNG, WebP). Im Dialog werden Felder und Dateiauswahl, Entfernen und Sortieren zunächst lokal vorgemerkt, auch für neue Stationen; Abbrechen vor dem Speichern verwirft diese Änderungen. Speichern führt mehrere Schritte nacheinander aus und ist nicht atomar. Bei Fehlern zeigt der Dialog bestätigte Schritte und warnt bei unbekanntem Ergebnis oder Konflikten vor einem erneuten Versuch. Download und Vorschau bleiben in der Liste verfügbar. Das Profilfoto bleibt getrennt.
+- In der Listenansicht löschen die Schaltflächen an gespeicherten Miniaturen einzelne Dateien sofort oder verschieben sie nach links und rechts. Bei einem Konflikt oder unklarem Ergebnis wird die Liste erneut geladen; falls das nicht gelingt, sind Änderungen bis zum erneuten Laden gesperrt.
+- Bei einem fehlgeschlagenen Speicherschritt wird zusätzlich der nicht bestätigte Schritt angezeigt; bekannte Größen- und Quotenablehnungen werden konkret benannt. Ein unbekanntes Ergebnis bleibt gegen erneutes Speichern gesperrt.
+- Karriere-Dateien können weiterhin per Legacy-DELETE einzeln gelöscht werden. Clients, die gegen einen gelesenen Listenstand löschen, senden zusätzlich `files: [{id, revision}, ...]`; die API prüft die vollständige Liste unter dem User-Storage-Lock und antwortet bei hinzugefügten, gelöschten oder neu sortierten/geänderten Dateien mit HTTP 409.
+- Gespeicherte Bilder und PDFs lassen sich über die Dateikarte bei Bedarf in einer Vorschau öffnen.
+- Bei Karriere-Anhängen werden das Limit von 5 MiB je Datei und die gemeinsame Speicherquote von 50 MiB getrennt gemeldet; der Server prüft beide Grenzen weiterhin.
 - Unter `/skills` lassen sich Fähigkeiten in fünf Kategorien und Listen verwalten und per Komma-Eingabe hinzufügen. Nur Technical-Listen haben einen optionalen Titel. Die Levelanzeige wird je Kategorie gespeichert; vorhandene Level bleiben beim Ausschalten erhalten. Professional, Technical und Soft bieten vier Kompetenzstufen, Languages A1–C2 und Muttersprache; Other hat keine Level.
 - Die bisherige `/me/skills`-API und die neuen Listen verwenden getrennte Datenpfade; eine Übernahme vorhandener Fähigkeiten ist noch ungeklärt.
 - Einzelne Bewerbungen sind über `/getResumeById/{resumeId}` und `/resume/{resumeId}` nur authentifiziert für den Eigentümer lesbar; fremde und fehlende Einträge liefern gleichermaßen 404.
@@ -77,6 +108,10 @@ Liste nicht ausgegeben.
 - Angemeldete Nutzer verwalten Profil-Keywords im Menü „Keywords“ als Chips: Über Plus und Bestätigen lassen sich Wörter hinzufügen, über das X entfernen und über den Griff sortieren. Jede Änderung wird sofort über `PUT /me/keywords` gespeichert (maximal 20, kleingeschrieben). Einzelne Keywords beginnen mit einem Buchstaben oder einer Zahl und enthalten keine Leerzeichen; danach sind Buchstaben, Zahlen, `+`, `#`, Punkt und Bindestrich erlaubt (je 100, insgesamt 500 Zeichen). Ungültige Eingaben werden geprüft und bleiben erhalten; Serverfehler werden angezeigt.
 - Unter „Lebenslauf“ (`/career`) Stationen in Schule, Studium, Arbeit und Weiterbildung verwalten. Profil und Registrierung enthalten kein Biografie-Freitextfeld; gespeicherter Biografie-Freitext bleibt beim Speichern des Profils erhalten.
 - Career-Anfragen binden die vom Server geprüfte Benutzerkennung über `X-Expected-Login-Id`; bei Sitzungswechseln werden private Daten ausgeblendet und die Identität erneut geprüft. Bei nicht verfügbaren Tab-Signalen erfolgt die erneute Prüfung beim Fokus.
+- Im Karriere-Editor erscheinen gespeicherte Bilder als Miniaturen; Dateiauswahl, Reihenfolge und Löschen bleiben bis zum Speichern vorgemerkt. Bildabrufe sind an die überprüfte Sitzung gebunden.
+- Ausnahme im Karriere-Editor: Ein Fokus nach dem lokalen Dateiauswahldialog löst einmalig keine Sitzungsprüfung aus. Das Merkmal endet spätestens nach 60 Sekunden, nach Auswahl/Abbruch spätestens nach 500 ms und bei einem empfangenen Sitzungssignal sofort. Wenn ein Sitzungswechsel währenddessen nicht gemeldet wird, kann der alte Entwurf vorübergehend sichtbar bleiben; Schreibzugriffe des Entwurfs bleiben an die ursprüngliche Sitzungs-ID gebunden.
+- Für den Karriere-Editor ist zusätzlich eine gültige Sitzungskennung erforderlich. Fehlt sie bei einer älteren Sitzung, bitte abmelden und erneut anmelden; bestehende Anhänge werden nur beim Bearbeiten eines vorhandenen Eintrags geladen.
+- Karriere-Entwürfe bleiben bei der Fokusprüfung nur für dieselbe verifizierte Sitzungs-ID erhalten. Schreibzugriffe des Entwurfs senden diese ursprüngliche ID als `X-Expected-Session-Id`; ein Sitzungswechsel führt serverseitig zu HTTP 409.
 - Wenn Web Locks verfügbar sind, wird ein abgebrochener An- oder Abmeldevorgang beim Fokus erkannt und die Sitzung vor der Anzeige privater Inhalte erneut geprüft. Ohne Web Locks bleibt ein unvollständig signalisierter Vorgang bis zum Neuladen gesperrt.
 - Für An- und Abmeldung ist eine sichere Zufallsquelle erforderlich. Ist sie nicht verfügbar, wird die Anfrage nicht gesendet; nach einem fehlgeschlagenen Abmeldeversuch warnt die aktuelle Seite, dass die Sitzung noch aktiv sein kann, und ermöglicht einen erneuten Versuch.
 - Ist keine sichere Zufallsquelle verfügbar, sendet die App über BroadcastChannel und Storage ein festes, nicht geheimes Sperrsignal: Empfangende Tabs verbergen private Inhalte bis zum Neuladen und erneuter Prüfung. Sind beide Übertragungswege nicht verfügbar, können andere Tabs nicht benachrichtigt werden; es wird keine Authentifizierungsanfrage gesendet und deren bestehende Sitzung bleibt unverändert.
@@ -209,6 +244,9 @@ const Component = () => {
     Vor manueller Anwendung MySQL-/TiDB-Kompatibilität und Migrationsstand jeder Zielumgebung prüfen; DevOps koordiniert den Rollout. Diese Dokumentation behauptet keinen erfolgten Rollout.
     - `db/migrations/016_user_keywords.sql` (SCRUM-39, `users.keywords VARCHAR(500) NULL`; maximal 20 kommagetrennte Kleinbuchstaben-Keywords):
       `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/016_user_keywords.sql`
+  - `db/migrations/017_career_entry_files.sql` (SCRUM-41, geordnete BLOB-Dateien an Ausbildungs-/Berufseinträgen, maximal 5 MB je Datei; nach 012):
+    `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/017_career_entry_files.sql`
+    Jede Datei referenziert genau einen Eintrag mit zusammengesetztem Owner-FK; Eintragslöschung entfernt Dateien per Cascade. Die `revision`-Spalte wird bei Datei-Neusortierung als aktive optimistische Konfliktprüfung verwendet. Die gemeinsame Upload-Quota von 50 MiB je Nutzer wird für Foto, Dokumente und Karriere-Dateien serverseitig geprüft; Karriere-Dateien sind BLOBs. Agent 7 prüft Migrationsstand und MySQL/TiDB-Kompatibilität vor Rollout; Anwendung hier nicht behauptet.
 
 - **Produktion:** `api.itprofi-4u.de` läuft separat und wird später angebunden
 
@@ -247,6 +285,9 @@ const Component = () => {
   für den Layouttest, `npm run test:e2e -- --workers=1` für die gesamte Suite. Falls
   eine PowerShell-Umgebung Optionen verschluckt, denselben Befehl mit `cmd /c "..."` ausführen.
 - Mit `E2E_PORT=3100` läuft Playwright auf einem isolierten Vite-Port.
+- `node frontend/tests/diagnostics/career-session.cjs` prüft Karriere-Speichern,
+  Session-Header, 401-Anmeldung und die Breiten 375/768 isoliert mit gemockter API
+  auf den lokalen Ports 49218/49219; es wird keine Datenbank benötigt.
 - Schema-Änderungen: Update-Skript in `db/migrations/` **und** Ergänzung des
   Install-Skripts `db/schema.sql`
 

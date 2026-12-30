@@ -217,10 +217,12 @@ class UserService
       return ['success' => false, 'error' => 'backend.error.notFound.userInfoNotFound'];
     }
 
+    $sid = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
     $payload = [
       'loginid' => $user['loginid'],
       'loginname' => $user['loginname'],
       'userid' => $user['userid'],
+      'sid' => $sid,
       'exp' => time() + 2 * 60 * 60,
     ];
 

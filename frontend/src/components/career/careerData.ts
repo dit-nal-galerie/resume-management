@@ -19,7 +19,9 @@ export function entriesForCategory(
   entries: CareerEntry[],
   category: CareerCategory
 ): CareerEntry[] {
-  return entries.filter((entry) => entry.category === category);
+  return entries
+    .filter((entry) => entry.category === category)
+    .sort((a, b) => (b.start_date ?? '').localeCompare(a.start_date ?? ''));
 }
 
 export const fields: Record<CareerType, Exclude<keyof CareerValues, 'category'>[]> = {
@@ -103,13 +105,23 @@ export async function saveCareer(
   type: CareerType,
   values: CareerValues,
   id: number | undefined,
-  identity: number
-): Promise<void> {
-  await apiRequest(`/me/${type}${id === undefined ? '' : `/${id}`}`, {
-    method: id === undefined ? 'POST' : 'PUT',
-    headers: { 'Content-Type': 'application/json', 'X-Expected-Login-Id': String(identity) },
-    body: JSON.stringify(values),
-  });
+  identity: number,
+  sid?: string
+): Promise<CareerEntry> {
+  const result = await apiRequest<{ entry: CareerEntry }>(
+    `/me/${type}${id === undefined ? '' : `/${id}`}`,
+    {
+      method: id === undefined ? 'POST' : 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Expected-Login-Id': String(identity),
+        ...(sid ? { 'X-Expected-Session-Id': sid } : {}),
+      },
+      body: JSON.stringify(values),
+    }
+  );
+
+  return result.entry;
 }
 
 export async function deleteCareer(type: CareerType, id: number, identity: number): Promise<void> {

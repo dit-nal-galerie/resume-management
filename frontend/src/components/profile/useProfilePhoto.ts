@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { deleteProfilePhoto, getProfilePhoto, uploadProfilePhoto } from '../../shared/api/queries';
 
-export function useProfilePhoto() {
+export function useProfilePhoto(enabled = true) {
   const [photo, setPhoto] = useState<Blob | null>(null);
+  const [staged, setStaged] = useState<File | 'delete' | null>(null);
   const [url, setUrl] = useState<string | null>(null);
-  const [busy, setBusy] = useState(true);
+  const [busy, setBusy] = useState(enabled);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!enabled) return;
     let active = true;
 
     getProfilePhoto()
@@ -24,22 +26,24 @@ export function useProfilePhoto() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [enabled]);
 
   useEffect(() => {
-    if (!photo) {
+    const displayed = staged === 'delete' ? null : staged || photo;
+
+    if (!displayed) {
       setUrl(null);
 
       return;
     }
-    const objectUrl = URL.createObjectURL(photo);
+    const objectUrl = URL.createObjectURL(displayed);
 
     setUrl(objectUrl);
 
     return () => URL.revokeObjectURL(objectUrl);
-  }, [photo]);
+  }, [photo, staged]);
 
-  const upload = async (file: File) => {
+  const upload = (file: File) => {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       setError('profilePhoto.invalidType');
 
@@ -50,30 +54,36 @@ export function useProfilePhoto() {
 
       return;
     }
-    setBusy(true);
     setError(null);
-    try {
-      await uploadProfilePhoto(file);
-      setPhoto(file);
-    } catch {
-      setError('profilePhoto.uploadError');
-    } finally {
-      setBusy(false);
-    }
+    setStaged(file);
   };
 
-  const remove = async () => {
-    setBusy(true);
+  const remove = () => {
+    setStaged(photo ? 'delete' : null);
     setError(null);
-    try {
+  };
+
+  const save = async () => {
+    if (!staged) return;
+    if (staged === 'delete') {
       await deleteProfilePhoto();
       setPhoto(null);
-    } catch {
-      setError('profilePhoto.deleteError');
-    } finally {
-      setBusy(false);
+    } else {
+      await uploadProfilePhoto(staged);
+      setPhoto(staged);
     }
+    setStaged(null);
   };
 
-  return { url, busy, error, upload, remove };
+  const displayed = staged === 'delete' ? null : staged || photo;
+
+  return {
+    url,
+    name: displayed instanceof File ? displayed.name : null,
+    busy,
+    error,
+    upload,
+    remove,
+    save,
+  };
 }

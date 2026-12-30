@@ -232,6 +232,10 @@ VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalC
       return $response->withStatus(404)->withHeader('Content-Type', 'application/json');
     }
 
+    $sid = AuthService::getSessionIdFromToken($request);
+    if ($sid !== null) {
+      $row['sid'] = $sid;
+    }
     $response->getBody()->write(json_encode($row));
     return $response->withHeader('Content-Type', 'application/json');
   }
@@ -269,6 +273,10 @@ VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalC
 
     // Photo bytes are served separately by /me/photo and are not JSON-safe.
     unset($row['photo']);
+    $sid = AuthService::getSessionIdFromToken($request);
+    if ($sid !== null) {
+      $row['sid'] = $sid;
+    }
     $response->getBody()->write(json_encode($row));
     return $response->withHeader('Content-Type', 'application/json');
   }
@@ -382,10 +390,12 @@ VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalC
     }
 
     // 4) Генерируем JWT
+    $sid = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
     $payloadToken = [
       'loginid' => $user['loginid'],
       'loginname' => $user['loginname'],
       'userId' => $user['userid'],
+      'sid' => $sid,
       'exp' => time() + 2 * 60 * 60,
     ];
     $secret = $_ENV['JWT_SECRET'] ?? 'default_jwt_secret';

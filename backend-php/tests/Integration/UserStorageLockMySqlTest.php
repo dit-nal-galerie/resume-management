@@ -1,6 +1,8 @@
 <?php
 
 use App\Services\UploadQuotaService;
+use App\Services\CareerEntryFileService;
+use App\Services\FileStorageService;
 use App\Services\UserStorageLock;
 use AppTests\Support\MySqlLockTestGuard;
 use PHPUnit\Framework\TestCase;
@@ -62,6 +64,16 @@ final class UserStorageLockMySqlTest extends TestCase
         CONSTRAINT fk_quota_photo_documents_user FOREIGN KEY (loginid) REFERENCES authentification (id) ON DELETE CASCADE
       ) ENGINE=InnoDB');
       $this->createdDocumentsTable = true;
+      $careerTables = (int) $this->pdo
+        ->query(
+          "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN ('user_education', 'career_entry_files')",
+        )
+        ->fetchColumn();
+      if ($careerTables !== 2) {
+        self::fail(
+          'Career quota integration test requires the installed user_education and career_entry_files tables.',
+        );
+      }
       $auth = $this->pdo->prepare(
         'INSERT INTO authentification (id, loginname, password) VALUES (?, ?, ?)',
       );
@@ -154,6 +166,72 @@ final class UserStorageLockMySqlTest extends TestCase
     );
   }
 
+  public function testConcurrentCareerUploadRechecksPhotoQuotaAndRollsBackWhenOverLimit(): void
+  {
+    $this->setPhotoBytes($this->userOne, FileStorageService::MAX_FILE_SIZE);
+    $this->insertDocument(
+      $this->userOne,
+      UploadQuotaService::QUOTA_BYTES - FileStorageService::MAX_FILE_SIZE - 1,
+    );
+    $entry = $this->insertEducation($this->userOne);
+    $first = $this->connect();
+    $first->beginTransaction();
+    $this->lockUser($first, $this->userOne);
+    $holderConnectionId = (int) $first->query('SELECT CONNECTION_ID()')->fetchColumn();
+
+    $resultFile = $this->tempFile();
+    $readyFile = $this->tempFile();
+    $childPid = $this->spawnCareerAdd($this->userOne, $entry, $readyFile, $resultFile);
+    try {
+      $this->waitForReadyWorker($readyFile, $resultFile, $childPid);
+      $this->waitForLockWait(
+        (int) file_get_contents($readyFile),
+        $holderConnectionId,
+        $resultFile,
+        $childPid,
+      );
+      // Commit photo usage after the child has started its actual service call.
+      $this->insertDocument($this->userOne, 1, $first);
+      $first->commit();
+      $this->waitForChild($childPid);
+      $result = json_decode((string) file_get_contents($resultFile), true);
+      $this->assertSame('rejected', $result['status'] ?? null);
+      $this->assertSame(
+        UploadQuotaService::QUOTA_BYTES,
+        $this->photoUsage($this->userOne) + $this->documentUsage($this->userOne),
+      );
+      $this->assertSame(0, $this->careerFileUsage($this->userOne));
+
+      // A direct service attempt over 50 MiB must also roll back and release its lock.
+      try {
+        (new CareerEntryFileService($this->pdo, new FileStorageService()))->add(
+          'education',
+          $this->userOne,
+          $entry,
+          'too-large.pdf',
+          'application/pdf',
+          "%PDF-1.4\n" . str_repeat('x', 1024),
+        );
+        self::fail('Expected shared photo quota rejection');
+      } catch (\App\Services\UploadException $error) {
+        $this->assertSame('backend.error.validation.quotaExceeded', $error->getMessage());
+      }
+      $this->assertSame(0, $this->careerFileUsage($this->userOne));
+      (new UserStorageLock())->run(
+        $this->connect(),
+        $this->userOne,
+        fn() => $this->assertSame(1, (int) $this->pdo->query('SELECT 1')->fetchColumn()),
+      );
+    } finally {
+      if ($first->inTransaction()) {
+        $first->rollBack();
+      }
+      $this->cleanupProcess($childPid);
+      @unlink($resultFile);
+      @unlink($readyFile);
+    }
+  }
+
   public function testDifferentUsersCanProceedWhileFirstUserIsLocked(): void
   {
     $first = $this->connect();
@@ -191,9 +269,9 @@ final class UserStorageLockMySqlTest extends TestCase
     $this->assertSame($id, (int) $stmt->fetchColumn());
   }
 
-  private function insertDocument(int $id, int $bytes): void
+  private function insertDocument(int $id, int $bytes, ?PDO $db = null): void
   {
-    $stmt = $this->pdo->prepare('INSERT INTO documents (loginid, content) VALUES (?, ?)');
+    $stmt = ($db ?? $this->pdo)->prepare('INSERT INTO documents (loginid, content) VALUES (?, ?)');
     while ($bytes > 0) {
       // Match the application's 5 MiB per-file limit and MEDIUMBLOB schema.
       $chunk = min($bytes, 5 * 1024 * 1024);
@@ -201,6 +279,108 @@ final class UserStorageLockMySqlTest extends TestCase
       $stmt->bindValue(2, str_repeat('x', $chunk), PDO::PARAM_LOB);
       $stmt->execute();
       $bytes -= $chunk;
+    }
+  }
+
+  private function setPhotoBytes(int $id, int $bytes): void
+  {
+    $stmt = $this->pdo->prepare('UPDATE users SET photo = ? WHERE loginid = ?');
+    $stmt->bindValue(1, str_repeat('x', $bytes), PDO::PARAM_LOB);
+    $stmt->bindValue(2, $id, PDO::PARAM_INT);
+    $stmt->execute();
+  }
+
+  private function photoUsage(int $id): int
+  {
+    $stmt = $this->pdo->prepare('SELECT COALESCE(LENGTH(photo), 0) FROM users WHERE loginid = ?');
+    $stmt->execute([$id]);
+    return (int) $stmt->fetchColumn();
+  }
+
+  private function careerFileUsage(int $id): int
+  {
+    $stmt = $this->pdo->prepare(
+      'SELECT COALESCE(SUM(file_size), 0) FROM career_entry_files WHERE userid = ?',
+    );
+    $stmt->execute([$id]);
+    return (int) $stmt->fetchColumn();
+  }
+
+  private function insertEducation(int $loginid): int
+  {
+    $stmt = $this->pdo->prepare('SELECT userid FROM users WHERE loginid = ?');
+    $stmt->execute([$loginid]);
+    $userId = (int) $stmt->fetchColumn();
+    $insert = $this->pdo->prepare(
+      "INSERT INTO user_education (userid, start_date, institution, field_of_study, qualification) VALUES (?, '2020-01-01', 'Quota test', 'Test', 'Test')",
+    );
+    $insert->execute([$userId]);
+    return (int) $this->pdo->lastInsertId();
+  }
+
+  private function spawnCareerAdd(int $loginid, int $entryId, string $ready, string $result): int
+  {
+    $script = <<<'PHP'
+    <?php
+    require $argv[1] . '/vendor/autoload.php';
+    use App\Services\CareerEntryFileService;
+    use App\Services\FileStorageService;
+    $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s', getenv('DB_HOST') ?: '127.0.0.1', getenv('DB_PORT') ?: '3306', getenv('DB_DATABASE'));
+    $db = new PDO($dsn, getenv('DB_USERNAME') ?: null, getenv('DB_PASSWORD') ?: null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    file_put_contents($argv[4], (string)$db->query('SELECT CONNECTION_ID()')->fetchColumn(), LOCK_EX);
+    try {
+      $content = "%PDF-1.4\n" . str_repeat('x', 1024);
+      (new CareerEntryFileService($db, new FileStorageService()))->add('education', (int)$argv[2], (int)$argv[3], 'career.pdf', 'application/pdf', $content);
+      file_put_contents($argv[5], json_encode(['status' => 'accepted']));
+    } catch (App\Services\UploadException $e) {
+      file_put_contents($argv[5], json_encode(['status' => 'rejected']));
+    } catch (Throwable $e) {
+      file_put_contents($argv[5], json_encode(['status' => 'error', 'message' => $e->getMessage()]));
+      exit(1);
+    }
+    PHP;
+    $scriptFile = tempnam(sys_get_temp_dir(), 'career-quota-worker-');
+    if ($scriptFile === false) {
+      throw new RuntimeException('Unable to allocate worker script.');
+    }
+    file_put_contents($scriptFile, $script);
+    $command = [
+      PHP_BINARY,
+      $scriptFile,
+      dirname(__DIR__, 2),
+      (string) $loginid,
+      (string) $entryId,
+      $ready,
+      $result,
+    ];
+    try {
+      $nullDevice = PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
+      $process = proc_open(
+        $command,
+        [0 => ['pipe', 'r'], 1 => ['file', $nullDevice, 'w'], 2 => ['file', $nullDevice, 'w']],
+        $pipes,
+      );
+      if (!is_resource($process)) {
+        throw new RuntimeException('Unable to start career upload worker.');
+      }
+      $status = proc_get_status($process);
+      if (!isset($status['pid']) || $status['pid'] < 1) {
+        proc_close($process);
+        throw new RuntimeException('Career worker did not expose a PID.');
+      }
+      if (isset($pipes[0]) && is_resource($pipes[0])) {
+        fclose($pipes[0]);
+      }
+      $pid = $status['pid'];
+      $this->workerResources[$pid] = [
+        'process' => $process,
+        'script' => $scriptFile,
+        'exitCode' => null,
+      ];
+      return $pid;
+    } catch (Throwable $error) {
+      @unlink($scriptFile);
+      throw $error;
     }
   }
 

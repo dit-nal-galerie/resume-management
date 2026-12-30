@@ -33,6 +33,7 @@ jest.mock('../shared/api/queries', () => ({
     houseNumber: '',
     postalCode: '',
   }),
+  getProfilePhoto: jest.fn().mockResolvedValue(null),
   updateUserData: jest.fn().mockResolvedValue({}),
   requestPasswordReset: jest.fn().mockResolvedValue({ success: true }),
   resetPassword: jest.fn().mockResolvedValue({ success: true }),
@@ -69,7 +70,7 @@ const renderApp = () => {
 };
 
 it('starts query devtools closed so they do not obscure the application', () => {
-  window.history.pushState({}, '', '/privacy');
+  window.history.pushState({}, '', '/');
   const { unmount } = renderApp();
 
   expect(ReactQueryDevtools).toHaveBeenCalledWith(
@@ -90,9 +91,13 @@ const goto = async (path: string) => {
 
 /** Prueft, dass die (ggf. lazy geladene) Seite ihre Ueberschrift rendert. */
 const expectHeading = async (expected: string) => {
-  const headings = await screen.findAllByRole('heading', { level: 2 });
+  await waitFor(() => {
+    const headings = screen.queryAllByRole('heading', { level: 2 });
 
-  expect(headings.some((h) => (h.textContent ?? '').trim().startsWith(expected.trim()))).toBe(true);
+    expect(headings.some((h) => (h.textContent ?? '').trim().startsWith(expected.trim()))).toBe(
+      true
+    );
+  });
 };
 
 describe('App (S-05 Code-Splitting)', () => {
@@ -108,11 +113,14 @@ describe('App (S-05 Code-Splitting)', () => {
   });
 
   it('laedt alle lazy Routen ueber Suspense', async () => {
+    // Start outside Login so its session probe cannot redirect during route navigation.
+    window.history.pushState({}, '', '/privacy');
     renderApp();
 
     // Profil (lazy)
     await goto('/profile');
     await expectHeading(`${i18n.t('profile.title')} ${i18n.t('common.edit')}`);
+    expect(await screen.findByDisplayValue('Demo')).toBeInTheDocument();
 
     // Resumeliste (lazy)
     await goto('/resumes');

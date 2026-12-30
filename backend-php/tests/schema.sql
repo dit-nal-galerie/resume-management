@@ -49,6 +49,7 @@ CREATE TABLE IF NOT EXISTS user_education (
     field_of_study TEXT NOT NULL CHECK (length(field_of_study) <= 255),
     qualification TEXT NOT NULL CHECK (length(qualification) <= 255),
     CHECK (end_date IS NULL OR end_date >= start_date),
+    UNIQUE (id, userid),
     FOREIGN KEY (userid) REFERENCES users(userid) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_education_user_start ON user_education (userid, start_date);
@@ -63,9 +64,35 @@ CREATE TABLE IF NOT EXISTS user_experience (
     position TEXT NOT NULL CHECK (length(position) <= 255),
     responsibilities TEXT NOT NULL,
     CHECK (end_date IS NULL OR end_date >= start_date),
+    UNIQUE (id, userid),
     FOREIGN KEY (userid) REFERENCES users(userid) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_experience_user_start ON user_experience (userid, start_date);
+
+-- SCRUM-41: exactly one career parent; composite FK preserves parent ownership.
+CREATE TABLE IF NOT EXISTS career_entry_files (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    userid INTEGER NOT NULL,
+    education_id INTEGER NULL,
+    experience_id INTEGER NULL,
+    file_name TEXT NOT NULL CHECK (length(file_name) <= 255),
+    mime_type TEXT NOT NULL CHECK (length(mime_type) <= 127),
+    file_size INTEGER NOT NULL CHECK (file_size BETWEEN 1 AND 5242880),
+    display_order INTEGER NOT NULL DEFAULT 0,
+    revision INTEGER NOT NULL DEFAULT 1 CHECK (revision >= 1),
+    content BLOB NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CHECK ((education_id IS NOT NULL AND experience_id IS NULL)
+        OR (education_id IS NULL AND experience_id IS NOT NULL)),
+    FOREIGN KEY (education_id, userid) REFERENCES user_education (id, userid) ON DELETE CASCADE,
+    FOREIGN KEY (experience_id, userid) REFERENCES user_experience (id, userid) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_career_files_education_order
+    ON career_entry_files (education_id, display_order, id);
+CREATE INDEX IF NOT EXISTS idx_career_files_experience_order
+    ON career_entry_files (experience_id, display_order, id);
+CREATE INDEX IF NOT EXISTS idx_career_files_user ON career_entry_files (userid);
 
 -- SCRUM-118 categorized lists.
 -- SQLite BLOB key equality is byte-exact. Unlike MySQL/TiDB collations it does

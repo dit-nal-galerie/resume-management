@@ -116,3 +116,18 @@ it('uses the career API contract', async () => {
     headers: { 'X-Expected-Login-Id': '42' },
   });
 });
+
+it.each(['education', 'experience'] as const)(
+  'sends the original session id when saving %s',
+  async (type) => {
+    request.mockClear();
+    request.mockResolvedValue({ entry: { ...education, id: 7 } });
+    const sid = 'a'.repeat(43);
+
+    await saveCareer(type, education, undefined, 42, sid);
+    await saveCareer(type, education, 7, 42, sid);
+    for (const [, options] of request.mock.calls) {
+      expect(options.headers['X-Expected-Session-Id']).toBe(sid);
+    }
+  }
+);

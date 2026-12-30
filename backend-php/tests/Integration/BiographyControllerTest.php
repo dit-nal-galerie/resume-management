@@ -29,16 +29,82 @@ final class BiographyControllerTest extends TestCase
     array $body = [],
     ?int $id = null,
     ?string $token = null,
+    ?string $expectedSid = null,
   ): \Psr\Http\Message\ResponseInterface {
     $args = ['type' => $type];
     if ($id !== null) {
       $args['id'] = (string) $id;
     }
-    return $this->controller->handle(
-      $this->makeRequest($method, '/me/' . $type, $body, [], $token),
-      $this->makeResponse(),
-      $args,
-    );
+    $request = $this->makeRequest($method, '/me/' . $type, $body, [], $token);
+    if ($expectedSid !== null) {
+      $request = $request->withHeader('X-Expected-Session-Id', $expectedSid);
+    }
+    return $this->controller->handle($request, $this->makeResponse(), $args);
+  }
+
+  public function testSessionGuardCoversCreateUpdateAndDeleteForBothCareerTypes(): void
+  {
+    foreach (['education', 'experience'] as $type) {
+      $fields =
+        $type === 'education'
+          ? [
+            'category' => 'Studium',
+            'institution' => 'Uni',
+            'field_of_study' => 'Math',
+            'qualification' => 'MSc',
+          ]
+          : [
+            'category' => 'Arbeit',
+            'employer' => 'ACME',
+            'position' => 'Dev',
+            'responsibilities' => 'Code',
+          ];
+      $body = $fields + ['start_date' => '2020-01-01', 'end_date' => null];
+      $sid = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+      $token = $this->makeToken(['sid' => $sid]);
+
+      $mismatch = $this->callApi('POST', $type, $body, null, $token, str_repeat('x', 43));
+      self::assertSame(409, $mismatch->getStatusCode());
+      self::assertSame(
+        'backend.error.conflict.sessionChanged',
+        $this->jsonBody($mismatch)['error'],
+      );
+      self::assertSame(0, (int) $this->db->query("SELECT COUNT(*) FROM user_$type")->fetchColumn());
+
+      $created = $this->callApi('POST', $type, $body, null, $token, $sid);
+      self::assertSame(201, $created->getStatusCode());
+      $id = (int) $this->jsonBody($created)['entry']['id'];
+      self::assertSame(
+        409,
+        $this->callApi('PUT', $type, $body, $id, $token, str_repeat('x', 43))->getStatusCode(),
+      );
+      self::assertSame(
+        409,
+        $this->callApi('DELETE', $type, [], $id, $token, str_repeat('x', 43))->getStatusCode(),
+      );
+      self::assertSame(
+        200,
+        $this->callApi('PUT', $type, $body, $id, $token, $sid)->getStatusCode(),
+      );
+      self::assertSame(
+        200,
+        $this->callApi('DELETE', $type, [], $id, $token, $sid)->getStatusCode(),
+      );
+
+      // Legacy token and omitted header preserve the existing endpoint contract.
+      $legacy = $this->makeToken();
+      $legacyEntry = $this->callApi('POST', $type, $body, null, $legacy);
+      self::assertSame(201, $legacyEntry->getStatusCode());
+      $legacyId = (int) $this->jsonBody($legacyEntry)['entry']['id'];
+      self::assertSame(
+        200,
+        $this->callApi('PUT', $type, $body, $legacyId, $legacy)->getStatusCode(),
+      );
+      self::assertSame(
+        200,
+        $this->callApi('DELETE', $type, [], $legacyId, $legacy)->getStatusCode(),
+      );
+    }
   }
 
   public function testCrudAndOwnershipForBothTypes(): void

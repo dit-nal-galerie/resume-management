@@ -9,12 +9,19 @@ import { MemoryRouter } from 'react-router-dom';
 
 import Profile from '../Profile';
 import i18n from 'utils/i18n/i18n';
-import { getAnrede, getUserProfile, updateUserData } from '../../../shared/api/queries';
+import {
+  getAnrede,
+  getUserProfile,
+  updateUserData,
+  uploadProfilePhoto,
+} from '../../../shared/api/queries';
 
 jest.mock('../../../shared/api/queries', () => ({
   __esModule: true,
   getUserProfile: jest.fn(),
   getProfilePhoto: jest.fn().mockResolvedValue(null),
+  uploadProfilePhoto: jest.fn(),
+  deleteProfilePhoto: jest.fn(),
   updateUserData: jest.fn().mockResolvedValue({}),
   getAnrede: jest.fn(),
   getStates: jest.fn().mockResolvedValue([]),
@@ -45,6 +52,9 @@ describe('Profile (S-05 Dictionary-Cache)', () => {
   });
 
   beforeEach(() => {
+    jest.clearAllMocks();
+    URL.createObjectURL = jest.fn(() => 'blob:photo');
+    URL.revokeObjectURL = jest.fn();
     mockGetUserProfile.mockResolvedValue({
       loginid: 1,
       loginname: 'demo',
@@ -60,6 +70,29 @@ describe('Profile (S-05 Dictionary-Cache)', () => {
       { id: 1, text: 'db.salutation.mr' },
       { id: 2, text: 'db.salutation.mrs' },
     ]);
+  });
+
+  it('retains the staged photo after partial failure and retries only the photo', async () => {
+    (uploadProfilePhoto as jest.Mock)
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(undefined);
+    const { container } = renderProfile();
+
+    await screen.findByDisplayValue('demo');
+    const input = screen.getByLabelText('Profilfoto auswählen');
+
+    await waitFor(() => expect(input).not.toBeDisabled());
+    fireEvent.change(screen.getByLabelText(/passwort/i), { target: { value: 'password' } });
+    const file = new File(['x'], 'photo.png', { type: 'image/png' });
+
+    fireEvent.change(input, { target: { files: [file] } });
+    expect(uploadProfilePhoto).not.toHaveBeenCalled();
+    fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Profil wurde gespeichert');
+    expect(screen.getByText('photo.png')).toBeInTheDocument();
+    fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+    await waitFor(() => expect(uploadProfilePhoto).toHaveBeenCalledTimes(2));
+    expect(updateUserData).toHaveBeenCalledTimes(1);
   });
 
   it('rendert das Profil und füllt die Anrede-Optionen aus dem Cache', async () => {

@@ -1,11 +1,20 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Modal from '../ui/Modal';
+import FileUpload from '../ui/FileUpload';
 import { useProfilePhoto } from './useProfilePhoto';
 
-export default function ProfilePhoto() {
+type PhotoState = ReturnType<typeof useProfilePhoto>;
+
+export default function ProfilePhoto({
+  photo,
+  disabled = false,
+}: {
+  photo: PhotoState;
+  disabled?: boolean;
+}) {
   const { t } = useTranslation();
-  const { url, busy, error, upload, remove } = useProfilePhoto();
+  const { url, name, busy, error, upload, remove } = photo;
   const [previewOpen, setPreviewOpen] = useState(false);
 
   return (
@@ -13,19 +22,43 @@ export default function ProfilePhoto() {
       <h2 id="photo-title" className="mb-3 text-lg font-semibold">
         {t('profilePhoto.title')}
       </h2>
-      {url ? (
-        <>
+      {!url && <p className="mb-3">{t('profilePhoto.empty')}</p>}
+      <p id="photo-help" className="mb-2 text-sm">
+        {t('profilePhoto.help')}
+      </p>
+      <FileUpload
+        label={t('profilePhoto.choose')}
+        accept="image/jpeg,image/png,image/webp"
+        describedBy="photo-help"
+        disabled={busy || disabled}
+        staging
+        onChange={([file]) => upload(file)}
+      />
+      {url && (
+        <div className="mt-2 flex min-w-0 items-center gap-2 rounded border p-2">
           <button
             type="button"
-            className="mb-3 block rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+            className="block min-h-11 min-w-11 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
             aria-label={t('profilePhoto.openPreview')}
             onClick={() => setPreviewOpen(true)}
           >
             <img
               src={url}
               alt={t('profilePhoto.alt')}
-              className="h-32 w-32 max-w-full rounded object-cover"
+              className="h-12 w-12 max-w-full rounded object-cover"
             />
+          </button>
+          <span className="min-w-0 flex-1 break-words text-sm">
+            {name ?? t('profilePhoto.title')}
+          </span>
+          <button
+            type="button"
+            className="min-h-11 min-w-11 rounded"
+            disabled={busy || disabled}
+            onClick={remove}
+            aria-label={t('profilePhoto.delete')}
+          >
+            <span aria-hidden="true">×</span>
           </button>
           <Modal
             isOpen={previewOpen}
@@ -39,39 +72,7 @@ export default function ProfilePhoto() {
               className="mx-auto max-h-[60vh] max-w-full object-contain"
             />
           </Modal>
-        </>
-      ) : (
-        <p className="mb-3">{t('profilePhoto.empty')}</p>
-      )}
-      <p id="photo-help" className="mb-2 text-sm">
-        {t('profilePhoto.help')}
-      </p>
-      <label htmlFor="profile-photo" className="block font-medium">
-        {t('profilePhoto.choose')}
-      </label>
-      <input
-        id="profile-photo"
-        className="my-2 block min-h-11 w-full max-w-full text-sm"
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        aria-describedby="photo-help"
-        disabled={busy}
-        onChange={(event) => {
-          const file = event.currentTarget.files?.[0];
-
-          event.currentTarget.value = '';
-          if (file) void upload(file);
-        }}
-      />
-      {url && (
-        <button
-          type="button"
-          className="min-h-11 rounded border px-4"
-          disabled={busy}
-          onClick={() => void remove()}
-        >
-          {t('profilePhoto.delete')}
-        </button>
+        </div>
       )}
       {busy && <p role="status">{t('common.loading')}</p>}
       {error && (

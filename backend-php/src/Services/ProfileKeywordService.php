@@ -11,8 +11,82 @@ final class ProfileKeywordService
 {
   private const MAX_KEYWORDS = 20;
   private const STOPWORDS = [
-    'de' => ['aber', 'alle', 'als', 'also', 'am', 'an', 'auch', 'auf', 'aus', 'bei', 'bin', 'bis', 'das', 'dass', 'dem', 'den', 'der', 'des', 'die', 'dies', 'doch', 'ein', 'eine', 'einem', 'einen', 'einer', 'eines', 'er', 'es', 'für', 'hat', 'ich', 'im', 'in', 'ist', 'mit', 'nicht', 'oder', 'sein', 'sich', 'sie', 'und', 'von', 'war', 'wie', 'zu'],
-    'en' => ['a', 'about', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'for', 'from', 'has', 'have', 'in', 'is', 'it', 'of', 'on', 'or', 'that', 'the', 'this', 'to', 'was', 'were', 'with'],
+    'de' => [
+      'aber',
+      'alle',
+      'als',
+      'also',
+      'am',
+      'an',
+      'auch',
+      'auf',
+      'aus',
+      'bei',
+      'bin',
+      'bis',
+      'das',
+      'dass',
+      'dem',
+      'den',
+      'der',
+      'des',
+      'die',
+      'dies',
+      'doch',
+      'ein',
+      'eine',
+      'einem',
+      'einen',
+      'einer',
+      'eines',
+      'er',
+      'es',
+      'für',
+      'hat',
+      'ich',
+      'im',
+      'in',
+      'ist',
+      'mit',
+      'nicht',
+      'oder',
+      'sein',
+      'sich',
+      'sie',
+      'und',
+      'von',
+      'war',
+      'wie',
+      'zu',
+    ],
+    'en' => [
+      'a',
+      'about',
+      'an',
+      'and',
+      'are',
+      'as',
+      'at',
+      'be',
+      'by',
+      'for',
+      'from',
+      'has',
+      'have',
+      'in',
+      'is',
+      'it',
+      'of',
+      'on',
+      'or',
+      'that',
+      'the',
+      'this',
+      'to',
+      'was',
+      'were',
+      'with',
+    ],
   ];
 
   public function __construct(private PDO $db) {}
@@ -56,7 +130,11 @@ final class ProfileKeywordService
       preg_match_all('/[\p{L}\p{N}][\p{L}\p{N}\p{M}+#.-]*/u', mb_strtolower($source), $matches);
       foreach ($matches[0] as $term) {
         $term = trim($term, '.-');
-        if (mb_strlen($term) < 2 || in_array($term, self::STOPWORDS['de'], true) || in_array($term, self::STOPWORDS['en'], true)) {
+        if (
+          mb_strlen($term) < 2 ||
+          in_array($term, self::STOPWORDS['de'], true) ||
+          in_array($term, self::STOPWORDS['en'], true)
+        ) {
           continue;
         }
         if (!array_key_exists($term, $counts)) {
@@ -66,7 +144,11 @@ final class ProfileKeywordService
         $counts[$term]++;
       }
     }
-    uksort($counts, static fn(string $a, string $b): int => ($counts[$b] <=> $counts[$a]) ?: ($order[$a] <=> $order[$b]));
+    uksort(
+      $counts,
+      static fn(string $a, string $b): int => $counts[$b] <=> $counts[$a] ?:
+      $order[$a] <=> $order[$b],
+    );
     $keywords = array_slice(array_keys($counts), 0, $limit);
     $this->save($loginid, $keywords);
     return $keywords;
