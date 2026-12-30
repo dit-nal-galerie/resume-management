@@ -292,7 +292,7 @@ test('a stale career mutation is rejected and never replayed after identity chan
     has: page.getByRole('heading', { name: 'Schule', exact: true }),
   });
 
-  await school.getByRole('button', { name: 'Hinzufügen' }).click();
+  await school.getByRole('button', { name: 'Hinzufügen Schule', exact: true }).click();
   const editor = page.getByRole('dialog');
 
   await editor.getByLabel('Institution').fill('Private draft');
@@ -438,7 +438,7 @@ test('without Web Locks an unfinished signal stays closed until reload and verif
     has: page.getByRole('heading', { name: 'Schule', exact: true }),
   });
 
-  await school.getByRole('button', { name: 'Hinzufügen' }).click();
+  await school.getByRole('button', { name: 'Hinzufügen Schule', exact: true }).click();
   const editor = page.getByRole('dialog');
 
   await editor.getByLabel('Institution').fill('Private draft');
@@ -721,7 +721,7 @@ test('with crypto but no transport neither login nor logout is sent and an old m
     has: page.getByRole('heading', { name: 'Schule', exact: true }),
   });
 
-  await school.getByRole('button', { name: 'Hinzufügen' }).click();
+  await school.getByRole('button', { name: 'Hinzufügen Schule', exact: true }).click();
   const editor = page.getByRole('dialog');
 
   await editor.getByLabel('Institution').fill('Private draft');

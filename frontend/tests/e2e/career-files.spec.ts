@@ -440,7 +440,10 @@ test('attachment preview, mouse and keyboard ordering, persistence and conflict 
 
   await expect(list).toHaveCount(3);
   const download = page.waitForResponse(
-    (response) => apiPath('/me/education/7/files/11')(new URL(response.url())) && response.ok()
+    (response) =>
+      apiPath('/me/education/7/files/11')(new URL(response.url())) &&
+      response.request().method() === 'GET' &&
+      response.ok()
   );
 
   await section.getByRole('button', { name: `${labels.preview} first.pdf` }).click();

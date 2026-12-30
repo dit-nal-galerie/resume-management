@@ -71,7 +71,7 @@ export function useProtectedSession() {
         preserved.current = null;
         queryClient.clear();
         setCheck({ route: '', status: 'loading' });
-        setMountKey((value) => value + 1);
+        if (protectedRoute) setMountKey((value) => value + 1);
       }
       setAttempt((value) => value + 1);
     };

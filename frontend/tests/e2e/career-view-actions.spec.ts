@@ -148,6 +148,8 @@ for (const touch of [false, true]) {
 
         expect(left!.x + left!.width).toBeLessThanOrEqual(right!.x);
         expect(size!.y + size!.height).toBeLessThanOrEqual(right!.y);
+        // The item moved; a fine pointer must first enter its new thumbnail.
+        await preview.hover();
         await remove.click();
         await expect(preview).toHaveCount(0);
         expect(mutations).toBe(2);
