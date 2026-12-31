@@ -66,3 +66,36 @@ it('does not create an object URL when the request resolves after unmount', asyn
   await Promise.resolve();
   expect(URL.createObjectURL).not.toHaveBeenCalled();
 });
+
+it('shows a labelled PDF action and loads the file only when opened', async () => {
+  (downloadCareerFile as jest.Mock).mockClear().mockResolvedValue(new Blob(['pdf']));
+  URL.createObjectURL = jest.fn(() => 'blob:pdf');
+  URL.revokeObjectURL = jest.fn();
+  render(
+    <CareerFilePreview
+      file={{
+        id: 3,
+        name: 'file.pdf',
+        mime: 'application/pdf',
+        size: 5,
+        revision: 1,
+        displayOrder: 0,
+      }}
+      type="education"
+      entryId={7}
+      identity={1}
+      sid="session"
+      inline
+    />
+  );
+  const action = screen.getByRole('button', { name: 'careerFiles.preview file.pdf' });
+
+  expect(action).toHaveTextContent('careerFiles.preview');
+  expect(action.querySelector('[data-icon="file-lines"]')).toBeInTheDocument();
+  expect(downloadCareerFile).not.toHaveBeenCalled();
+  fireEvent.click(action);
+  expect(await screen.findByTitle('file.pdf')).toHaveAttribute('src', 'blob:pdf');
+  expect(downloadCareerFile).toHaveBeenCalledWith('education', 7, 3, 1, 'session');
+  fireEvent.click(action);
+  expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:pdf');
+});

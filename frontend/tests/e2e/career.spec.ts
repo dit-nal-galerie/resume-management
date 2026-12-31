@@ -302,6 +302,10 @@ test('a stale career mutation is rejected and never replayed after identity chan
   identity = 2; // The cross-tab notification is deliberately lost.
   await editor.getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByText('School 1')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByText('Private draft')).toHaveCount(0);
+  expect(mutations).toEqual(['1']);
+  await gotoPage(page, '/career');
   await expect(page.getByText('School 2')).toBeVisible();
   expect(mutations).toEqual(['1']);
   await expect(page.getByText('Private draft')).toHaveCount(0);
@@ -634,7 +638,7 @@ test('without either transport or crypto no auth request is sent and the other t
   expect(expectedIdentities.every((identity) => identity === '1')).toBe(true);
 });
 
-test('with crypto but no transport neither login nor logout is sent and an old mutation is not replayed', async ({
+test('with crypto but no transport logout is refused and the current session remains', async ({
   page,
   context,
 }) => {
@@ -654,13 +658,7 @@ test('with crypto but no transport neither login nor logout is sent and an old m
       return setItem.call(this, key, value);
     };
   });
-  let logins = 0;
   let logouts = 0;
-  let writes = 0;
-  let releaseWrite!: () => void;
-  const writeGate = new Promise<void>((resolve) => {
-    releaseWrite = resolve;
-  });
 
   await context.route(apiPath('/me'), (route) =>
     route.fulfill({ json: { loginid: 1, loginname: 'user1', sid: 'a'.repeat(43) } })
@@ -668,11 +666,6 @@ test('with crypto but no transport neither login nor logout is sent and an old m
   await context.route(apiPath('/meanrede'), (route) =>
     route.fulfill({ json: { name: 'User', anredeText: '' } })
   );
-  await context.route(apiPath('/login'), (route) => {
-    logins++;
-
-    return route.fulfill({ json: { success: true } });
-  });
   await context.route(apiPath('/logout'), (route) => {
     logouts++;
 
@@ -681,13 +674,7 @@ test('with crypto but no transport neither login nor logout is sent and an old m
   for (const type of ['education', 'experience']) {
     await context.route(apiPath(`/me/${type}`), async (route) => {
       expect(route.request().headers()['x-expected-login-id']).toBe('1');
-      if (route.request().method() !== 'GET') {
-        writes++;
-        await writeGate;
-        await route.fulfill({ json: { success: true } }).catch(() => undefined);
-
-        return;
-      }
+      expect(route.request().method()).toBe('GET');
       await route.fulfill({
         json: {
           success: true,
@@ -717,23 +704,7 @@ test('with crypto but no transport neither login nor logout is sent and an old m
 
   await gotoPage(peer, '/career');
   await expect(peer.getByText('Private school')).toBeVisible();
-  const school = page.locator('section').filter({
-    has: page.getByRole('heading', { name: 'Schule', exact: true }),
-  });
-
-  await school.getByRole('button', { name: 'Hinzufügen Schule', exact: true }).click();
-  const editor = page.getByRole('dialog');
-
-  await editor.getByLabel('Institution').fill('Private draft');
-  await editor.getByLabel('Studienfach').fill('Field');
-  await editor.getByLabel('Abschluss').fill('Degree');
-  await editor.getByLabel('Startdatum').fill('2020-01-01');
-  const request = page.waitForRequest(
-    (req) => apiPath('/me/education')(new URL(req.url())) && req.method() === 'POST'
-  );
-
-  await editor.getByRole('button', { name: 'Speichern' }).click();
-  await request;
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button', { name: 'Menü' }).click();
   await page.getByRole('menuitem', { name: /Ausloggen/i }).click();
   await expect(page.getByText(/Ihre Sitzung ist möglicherweise noch aktiv/)).toBeVisible();
@@ -757,13 +728,10 @@ test('with crypto but no transport neither login nor logout is sent and an old m
     expect(retry?.height).toBeGreaterThanOrEqual(44);
     expect(retry?.width).toBeGreaterThanOrEqual(44);
   }
-  releaseWrite();
   await page.goBack();
   await expect(page).toHaveURL(/\/career$/);
   await expect(page.getByText(/Ihre Sitzung ist möglicherweise noch aktiv/)).toBeVisible();
-  expect(logins).toBe(0);
   expect(logouts).toBe(0);
-  expect(writes).toBe(1);
   await expect(peer.getByText('Private school')).toBeVisible();
   await page.evaluate(() =>
     (window as unknown as { __restoreStorage: () => void }).__restoreStorage()
@@ -771,5 +739,130 @@ test('with crypto but no transport neither login nor logout is sent and an old m
   await page.getByRole('button', { name: 'Abmeldung erneut versuchen' }).click();
   await expect(page).toHaveURL(/\/login$/);
   expect(logouts).toBe(1);
-  expect(writes).toBe(1);
+});
+
+test('a peer logout hides a pending career draft and does not replay its mutations', async ({
+  page,
+  context,
+}) => {
+  let identity = 1;
+  const mutations: string[] = [];
+  let releaseSave!: () => void;
+  let releaseLogout!: () => void;
+  const saveGate = new Promise<void>((resolve) => {
+    releaseSave = resolve;
+  });
+  const logoutGate = new Promise<void>((resolve) => {
+    releaseLogout = resolve;
+  });
+
+  await context.route(apiPath('/me'), (route) =>
+    route.fulfill({
+      json: { loginid: identity, loginname: `user${identity}`, sid: String(identity).repeat(43) },
+    })
+  );
+  await context.route(apiPath('/meanrede'), (route) =>
+    route.fulfill({ json: { name: 'User', anredeText: '' } })
+  );
+  await context.route(apiPath('/logout'), async (route) => {
+    await logoutGate;
+    identity = 2;
+    await route.fulfill({ json: { success: true } });
+  });
+  for (const type of ['education', 'experience']) {
+    await context.route(apiPath(`/me/${type}`), async (route) => {
+      if (route.request().method() !== 'GET') {
+        mutations.push(
+          `${route.request().method()}:${route.request().headers()['x-expected-login-id']}`
+        );
+        await saveGate;
+        await route.fulfill({ json: { success: true, entry: { id: 42 } } }).catch(() => undefined);
+
+        return;
+      }
+      await route.fulfill({ json: { success: true, entries: [] } });
+    });
+  }
+  await context.route('**/me/education/42/files**', (route) => {
+    mutations.push(
+      `${route.request().method()}:${route.request().headers()['x-expected-login-id']}`
+    );
+
+    return route.fulfill({ json: { success: true, files: [] } });
+  });
+
+  try {
+    await gotoPage(page, '/career');
+    const peer = await context.newPage();
+
+    await gotoPage(peer, '/career');
+    await page.evaluate(() => {
+      (window as unknown as { receivedSessionStart: boolean }).receivedSessionStart = false;
+      window.addEventListener('storage', (event) => {
+        if (event.key === 'resume-session-change' && event.newValue) {
+          const message = JSON.parse(event.newValue) as { phase?: string };
+
+          if (message.phase === 'start') {
+            (window as unknown as { receivedSessionStart: boolean }).receivedSessionStart = true;
+          }
+        }
+      });
+    });
+    const school = page.locator('section').filter({
+      has: page.getByRole('heading', { name: 'Schule', exact: true }),
+    });
+
+    await school.getByRole('button', { name: 'Hinzufügen Schule', exact: true }).click();
+    const editor = page.getByRole('dialog');
+
+    await editor.getByLabel('Institution').fill('Private draft');
+    await editor.getByLabel('Studienfach').fill('Field');
+    await editor.getByLabel('Abschluss').fill('Degree');
+    await editor.getByLabel('Startdatum').fill('2020-01-01');
+    await editor.locator('input[type=file]').setInputFiles({
+      name: 'private.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4\n%%EOF'),
+    });
+    const sent = page.waitForRequest(
+      (request) => apiPath('/me/education')(new URL(request.url())) && request.method() === 'POST'
+    );
+
+    await editor.getByRole('button', { name: 'Speichern' }).click();
+    await sent;
+    await peer.getByRole('button', { name: 'Menü' }).click();
+    const logoutSent = peer.waitForRequest(
+      (request) => apiPath('/logout')(new URL(request.url())) && request.method() === 'POST'
+    );
+
+    await peer.getByRole('menuitem', { name: /Ausloggen/i }).click();
+    await logoutSent;
+    // The peer's genuine start notification must reach this tab while logout is held.
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window as unknown as { receivedSessionStart: boolean }).receivedSessionStart
+        )
+      )
+      .toBe(true);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByText('Private draft')).toHaveCount(0);
+    const savedResponse = page.waitForResponse(
+      (response) =>
+        apiPath('/me/education')(new URL(response.url())) && response.request().method() === 'POST'
+    );
+
+    releaseSave();
+    await savedResponse;
+    releaseLogout();
+    await expect(peer).toHaveURL(/\/login$/);
+    await expect(page.getByRole('heading', { name: 'Schule', exact: true })).toBeVisible();
+    await expect(page.getByText('Private draft')).toHaveCount(0);
+    await school.getByRole('button', { name: 'Hinzufügen Schule', exact: true }).click();
+    await expect(page.getByRole('dialog').getByLabel('Institution')).toHaveValue('');
+    expect(mutations).toEqual(['POST:1']);
+  } finally {
+    releaseSave();
+    releaseLogout();
+  }
 });

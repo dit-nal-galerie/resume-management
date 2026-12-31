@@ -58,6 +58,8 @@ An extra file title is not persisted because the current data model does not pro
 - Career files can still be deleted individually through the legacy DELETE contract. Clients deleting against a previously read list may additionally send `files: [{id, revision}, ...]`; the API checks the complete list under the user-storage lock and returns HTTP 409 if files were added, deleted, reordered, or otherwise changed.
 - Saved images and PDFs can be opened on demand in a preview from their file card.
 - Career attachments report the 5 MiB per-file limit and shared 50 MiB storage quota separately; both limits remain enforced by the server.
+- PDF attachments have a visible preview button; saved and staged PDFs can be viewed in the career editor before saving.
+- In the career editor, saved and staged image thumbnails toggle an inline preview, including by keyboard.
 - On `/skills`, users can manage lists in five categories and add comma-separated skills. Only Technical lists have an optional title. Level visibility is saved per category and disabling it preserves existing levels. Professional, Technical and Soft offer four proficiency levels, Languages offers A1–C2 and native speaker, and Other has no levels.
 - The previous `/me/skills` API and the new lists use separate data paths; migration of existing skills remains unresolved.
 - Individual applications can be read through `/getResumeById/{resumeId}` and `/resume/{resumeId}` only by their authenticated owner; another user's and missing entries both return 404.

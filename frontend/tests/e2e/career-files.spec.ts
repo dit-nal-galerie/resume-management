@@ -127,14 +127,23 @@ test('multiple career attachments are sent separately', async ({ page }) => {
   expect(uploaded).toHaveLength(2);
   await dialog.getByRole('button', { name: 'Speichern' }).click();
   await expect(dialog.getByRole('alert')).toContainText(labels.quotaExceeded);
-  await expect(dialog.getByRole('alert')).toContainText(translations.careerDraft.rejected);
+  await expect(dialog.getByRole('alert')).toContainText(translations.careerDraft.rejectedBlocked);
   await expect(dialog.getByRole('alert')).toContainText('nicht atomar');
   await expect(dialog.getByText('saved.pdf')).toBeVisible();
   expect(uploaded).toHaveLength(4);
   expect(uploaded[2]).toContain('saved.pdf');
   expect(uploaded[3]).toContain('failed.pdf');
   await expect(dialog.getByText('skipped.pdf')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Speichern' })).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(section.getByRole('button', { name: `${labels.preview} saved.pdf` })).toBeVisible();
   failSecond = false;
+  await section.getByRole('button', { name: 'Bearbeiten Test school' }).click();
+  await dialog.locator('input[type=file]').setInputFiles([
+    { name: 'failed.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') },
+    { name: 'skipped.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') },
+  ]);
   await dialog.getByRole('button', { name: 'Speichern' }).click();
   await expect(dialog).toHaveCount(0);
   expect(uploaded).toHaveLength(6);
@@ -447,8 +456,15 @@ test('attachment preview, mouse and keyboard ordering, persistence and conflict 
   );
 
   await section.getByRole('button', { name: `${labels.preview} first.pdf` }).click();
-  expect(await (await download).body()).toEqual(Buffer.from('%PDF-1.4 test'));
-  await expect(page.getByRole('dialog', { name: 'first.pdf' }).locator('iframe')).toBeVisible();
+  await download;
+  const frame = page.getByRole('dialog', { name: 'first.pdf' }).locator('iframe');
+
+  await expect(frame).toBeVisible();
+  const bytes = await frame.evaluate(async (element: HTMLIFrameElement) =>
+    Array.from(new Uint8Array(await (await fetch(element.src)).arrayBuffer()))
+  );
+
+  expect(bytes).toEqual(Array.from(Buffer.from('%PDF-1.4 test')));
   await page.keyboard.press('Escape');
 
   const right = section.getByRole('button', { name: `${labels.moveRight} first.pdf` });

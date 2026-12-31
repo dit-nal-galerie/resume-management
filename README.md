@@ -60,6 +60,8 @@ Dateititel wird nicht gespeichert, da das aktuelle Datenmodell keinen Titel vors
 - Karriere-Dateien können weiterhin per Legacy-DELETE einzeln gelöscht werden. Clients, die gegen einen gelesenen Listenstand löschen, senden zusätzlich `files: [{id, revision}, ...]`; die API prüft die vollständige Liste unter dem User-Storage-Lock und antwortet bei hinzugefügten, gelöschten oder neu sortierten/geänderten Dateien mit HTTP 409.
 - Gespeicherte Bilder und PDFs lassen sich über die Dateikarte bei Bedarf in einer Vorschau öffnen.
 - Bei Karriere-Anhängen werden das Limit von 5 MiB je Datei und die gemeinsame Speicherquote von 50 MiB getrennt gemeldet; der Server prüft beide Grenzen weiterhin.
+- PDF-Anhänge besitzen eine sichtbare Vorschau-Schaltfläche; im Karriere-Editor können gespeicherte und vorgemerkte PDFs vor dem Speichern angezeigt werden.
+- Im Karriere-Editor öffnen Bildminiaturen für gespeicherte und vorgemerkte Bilder eine einblendbare Vorschau, auch per Tastatur.
 - Unter `/skills` lassen sich Fähigkeiten in fünf Kategorien und Listen verwalten und per Komma-Eingabe hinzufügen. Nur Technical-Listen haben einen optionalen Titel. Die Levelanzeige wird je Kategorie gespeichert; vorhandene Level bleiben beim Ausschalten erhalten. Professional, Technical und Soft bieten vier Kompetenzstufen, Languages A1–C2 und Muttersprache; Other hat keine Level.
 - Die bisherige `/me/skills`-API und die neuen Listen verwenden getrennte Datenpfade; eine Übernahme vorhandener Fähigkeiten ist noch ungeklärt.
 - Einzelne Bewerbungen sind über `/getResumeById/{resumeId}` und `/resume/{resumeId}` nur authentifiziert für den Eigentümer lesbar; fremde und fehlende Einträge liefern gleichermaßen 404.

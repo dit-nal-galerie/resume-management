@@ -95,6 +95,8 @@ for (const touch of [false, true]) {
         });
 
         await page.mouse.move(0, 0);
+        await expect(preview.locator('svg[data-icon="file-lines"]')).toBeVisible();
+        await expect(preview.getByText(translations.careerFiles.preview)).toBeVisible();
         const previewBox = await preview.boundingBox();
 
         expect(previewBox!.width).toBeLessThanOrEqual(touch ? 288 : 144);
@@ -115,7 +117,8 @@ for (const touch of [false, true]) {
         await preview.hover();
         await expect(firstRemove).toHaveCSS('opacity', '1');
         expect(mutations).toBe(0);
-        await preview.click();
+        await preview.focus();
+        await page.keyboard.press('Enter');
         await expect(page.getByRole('dialog', { name: 'one.pdf' })).toBeVisible();
         await page.keyboard.press('Escape');
         const move = page.getByRole('button', {

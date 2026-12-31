@@ -11,12 +11,13 @@ import {
   useVerifiedSessionGeneration,
 } from '../../shared/auth/sessionIdentity';
 import { recheckSession, sessionGeneration } from '../../shared/auth/sessionChanges';
-import FileUpload, { FilePreview } from '../ui/FileUpload';
+import FileUpload from '../ui/FileUpload';
 import InputGroup from '../ui/InputGroup';
 import Modal from '../ui/Modal';
 import { CareerCategory, CareerEntry, CareerType, careerErrors, fields } from './careerData';
 import { CareerDraft } from './careerDraft';
-import SavedCareerThumbnail from './SavedCareerThumbnail';
+import CareerFilePreview from './CareerFilePreview';
+import StagedFilePreview from './StagedFilePreview';
 
 const button = 'min-h-11 rounded border px-3 py-2 text-sm disabled:opacity-50';
 
@@ -289,22 +290,22 @@ export default function CareerEditor({
           <ul className="space-y-2">
             {draft.files.map((item, index, all) => (
               <li key={item.key} className="min-w-0 rounded border p-2">
-                {item.kind === 'new' && <FilePreview file={item.file} />}
+                {item.kind === 'new' && !sessionChanged && <StagedFilePreview file={item.file} />}
                 {item.kind === 'existing' &&
-                  item.file.mime.startsWith('image/') &&
                   draft.id !== undefined &&
                   identity !== undefined &&
                   sid &&
                   sid === draftSid.current &&
                   !sessionChanged &&
                   verifiedGeneration === generation.current && (
-                    <SavedCareerThumbnail
+                    <CareerFilePreview
                       file={item.file}
                       type={type}
                       entryId={draft.id}
                       identity={identity}
                       sid={sid}
                       generation={generation.current}
+                      inline
                     />
                   )}
                 <p className="break-all">{item.file.name}</p>

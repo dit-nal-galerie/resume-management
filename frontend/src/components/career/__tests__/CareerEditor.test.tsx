@@ -89,6 +89,53 @@ it('reports failure to load existing attachments without opening an incomplete d
   expect(saveCareer).not.toHaveBeenCalled();
 });
 
+it('shows preview buttons for saved and newly staged PDFs in the editor', async () => {
+  render(<CareerEditor type="education" category="Schule" entry={entry} onClose={close} />);
+  expect(await screen.findByRole('button', { name: 'careerFiles.preview 1.pdf' })).toBeVisible();
+  fireEvent.change(screen.getByLabelText('careerFiles.upload'), {
+    target: { files: [new File(['pdf'], 'new.pdf', { type: 'application/pdf' })] },
+  });
+  expect(screen.getByRole('button', { name: 'careerFiles.preview new.pdf' })).toBeVisible();
+  expect(downloadCareerFile).not.toHaveBeenCalled();
+  expect(uploadCareerFile).not.toHaveBeenCalled();
+});
+
+it('opens and closes saved and staged image previews without persisting changes', async () => {
+  const create = URL.createObjectURL;
+  const revoke = URL.revokeObjectURL;
+
+  URL.createObjectURL = jest.fn(() => 'blob:preview');
+  URL.revokeObjectURL = jest.fn();
+  (listCareerFiles as jest.Mock).mockResolvedValue([
+    { ...file(1), name: 'saved.png', mime: 'image/png' },
+  ]);
+  (downloadCareerFile as jest.Mock).mockResolvedValue(new Blob(['image']));
+  const view = render(
+    <CareerEditor type="education" category="Schule" entry={entry} onClose={close} />
+  );
+  const saved = await screen.findByRole('button', { name: 'careerFiles.preview saved.png' });
+
+  fireEvent.click(saved);
+  expect(await screen.findByAltText('saved.png')).toBeVisible();
+  fireEvent.click(saved);
+  expect(screen.queryByAltText('saved.png')).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('careerFiles.upload'), {
+    target: { files: [new File(['image'], 'new.png', { type: 'image/png' })] },
+  });
+  const staged = screen.getByRole('button', { name: 'careerFiles.preview new.png' });
+
+  fireEvent.click(staged);
+  expect(screen.getByAltText('new.png')).toBeVisible();
+  fireEvent.click(staged);
+  expect(screen.queryByAltText('new.png')).not.toBeInTheDocument();
+  expect(uploadCareerFile).not.toHaveBeenCalled();
+  expect(deleteCareerFile).not.toHaveBeenCalled();
+  view.unmount();
+  expect(URL.revokeObjectURL).toHaveBeenCalled();
+  URL.createObjectURL = create;
+  URL.revokeObjectURL = revoke;
+});
+
 it('stages selection, removal and sorting until cancel', async () => {
   render(<CareerEditor type="education" category="Schule" entry={entry} onClose={close} />);
   await screen.findByText('1.pdf');
@@ -238,7 +285,9 @@ it('previews staged images and revokes their object URL on cancel', async () => 
   fireEvent.change(screen.getByLabelText('careerFiles.upload'), {
     target: { files: [new File(['image'], 'photo.png', { type: 'image/png' })] },
   });
-  expect(await screen.findByAltText('fileUpload.preview')).toHaveAttribute('src', 'blob:preview');
+  expect(
+    screen.getByRole('button', { name: 'careerFiles.preview photo.png' }).querySelector('img')
+  ).toHaveAttribute('src', 'blob:preview');
   expect(screen.getByText('photo.png')).toBeInTheDocument();
   expect(saveCareer).not.toHaveBeenCalled();
   expect(uploadCareerFile).not.toHaveBeenCalled();
@@ -265,7 +314,11 @@ it('loads a saved image with the verified session and releases it on removal', a
     <CareerEditor type="education" category="Schule" entry={entry} onClose={close} />
   );
 
-  expect(await screen.findByAltText('saved.png')).toHaveAttribute('src', 'blob:saved');
+  await waitFor(() =>
+    expect(
+      screen.getByRole('button', { name: 'careerFiles.preview saved.png' }).querySelector('img')
+    ).toHaveAttribute('src', 'blob:saved')
+  );
   expect(downloadCareerFile).toHaveBeenCalledWith('education', 8, 1, 5, 'a'.repeat(43));
   expect(URL.createObjectURL).toHaveBeenCalledWith(blob);
   const remove = screen.getByRole('button', { name: 'careerFiles.delete saved.png' });

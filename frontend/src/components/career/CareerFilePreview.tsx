@@ -4,6 +4,8 @@ import { CareerFile, CareerFileType, downloadCareerFile } from '../../shared/api
 import Modal from '../ui/Modal';
 import { recheckSession, sessionGeneration } from '../../shared/auth/sessionChanges';
 import { ApiError } from '../../shared/api/apiRequest';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faFileLines } from '@fortawesome/free-regular-svg-icons';
 
 export default function CareerFilePreview({
   file,
@@ -12,6 +14,7 @@ export default function CareerFilePreview({
   identity,
   sid,
   generation,
+  inline = false,
 }: {
   file: CareerFile;
   type: CareerFileType;
@@ -19,6 +22,7 @@ export default function CareerFilePreview({
   identity: number;
   sid?: string;
   generation?: number;
+  inline?: boolean;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -65,9 +69,10 @@ export default function CareerFilePreview({
     <>
       <button
         type="button"
-        className="career-thumbnail-preview flex h-36 w-36 max-w-full items-center justify-center rounded border p-1 text-sm focus-visible:outline focus-visible:outline-2"
+        className="career-thumbnail-preview flex h-36 w-36 max-w-full flex-col items-center justify-center gap-2 rounded border p-1 text-sm focus-visible:outline focus-visible:outline-2"
         aria-label={`${t('careerFiles.preview')} ${file.name}`}
-        onClick={() => setOpen(true)}
+        onClick={() => setOpen((value) => (inline ? !value : true))}
+        aria-expanded={inline ? open : undefined}
       >
         {isImage && url ? (
           <img src={url} alt="" className="career-thumbnail-image h-16 w-16 object-cover" />
@@ -76,26 +81,47 @@ export default function CareerFilePreview({
         ) : isImage ? (
           <span>{t('careerFiles.error')}</span>
         ) : (
-          <span aria-hidden="true">📄 PDF</span>
+          <>
+            <FontAwesomeIcon icon={faFileLines} className="text-3xl" aria-hidden="true" />
+            <span>{t('careerFiles.preview')}</span>
+          </>
         )}
       </button>
-      <Modal isOpen={open} onClose={() => setOpen(false)} title={file.name} size="lg">
-        {error ? (
-          <p role="alert">{t('careerFiles.error')}</p>
-        ) : url ? (
-          file.mime === 'application/pdf' ? (
-            <iframe title={file.name} src={url} className="h-[60vh] w-full" />
+      {inline ? (
+        open && (
+          <div className="mt-2 min-w-0">
+            {error ? (
+              <p role="alert">{t('careerFiles.error')}</p>
+            ) : url ? (
+              isImage ? (
+                <img src={url} alt={file.name} className="max-h-[40vh] max-w-full object-contain" />
+              ) : (
+                <iframe title={file.name} src={url} className="h-[40vh] w-full" />
+              )
+            ) : (
+              <p role="status">{t('careerFiles.loading')}</p>
+            )}
+          </div>
+        )
+      ) : (
+        <Modal isOpen={open} onClose={() => setOpen(false)} title={file.name} size="lg">
+          {error ? (
+            <p role="alert">{t('careerFiles.error')}</p>
+          ) : url ? (
+            file.mime === 'application/pdf' ? (
+              <iframe title={file.name} src={url} className="h-[60vh] w-full" />
+            ) : (
+              <img
+                src={url}
+                alt={file.name}
+                className="mx-auto max-h-[60vh] max-w-full object-contain"
+              />
+            )
           ) : (
-            <img
-              src={url}
-              alt={file.name}
-              className="mx-auto max-h-[60vh] max-w-full object-contain"
-            />
-          )
-        ) : (
-          <p role="status">{t('careerFiles.loading')}</p>
-        )}
-      </Modal>
+            <p role="status">{t('careerFiles.loading')}</p>
+          )}
+        </Modal>
+      )}
     </>
   );
 }
