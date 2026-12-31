@@ -187,7 +187,18 @@ try {
     $status,
   );
   $diagnosticLog = getenv('REAL_STACK_DIAGNOSTIC_LOG');
-  if (is_string($diagnosticLog) && $diagnosticLog !== '') {
+  $diagnosticDirectory = is_string($diagnosticLog) ? realpath(dirname($diagnosticLog)) : false;
+  $tempDirectory = realpath(sys_get_temp_dir());
+  if (
+    is_string($diagnosticLog) &&
+    is_string($diagnosticDirectory) &&
+    is_string($tempDirectory) &&
+    basename($diagnosticDirectory) !== '' &&
+    str_starts_with(basename($diagnosticDirectory), 'opencode-real-stack-') &&
+    dirname($diagnosticDirectory) === $tempDirectory &&
+    basename($diagnosticLog) === 'diagnostic.log' &&
+    is_file($diagnosticLog)
+  ) {
     @file_put_contents(
       $diagnosticLog,
       gmdate('c') . ' ' . $diagnostic . PHP_EOL,

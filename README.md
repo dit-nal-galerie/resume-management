@@ -34,16 +34,26 @@ Session-aware career file mutations: each successful login token has a fresh opa
 Der separate Real-Stack-Karrieretest (`frontend/playwright.real-stack.config.ts`) startet eigene
 Frontend- und PHP-Prozesse auf localhost, prüft vor jeder Backend-Anfrage die tatsächlich
 verbundene Datenbank `bewerbungs_test` und verändert nur zufällig markierte Karrieredaten.
-Er verwendet keine bestehenden Server und darf nur mit einer dafür freigegebenen lokalen
-Testdatenbank ausgeführt werden. Anmeldung kann Audit- und Consent-Daten schreiben.
-Vor einem manuellen Lauf MAMP und den konfigurierten Port prüfen und `REAL_STACK_PHP`
-(absoluter Pfad zur MAMP-PHP-CLI), `REAL_STACK_DB_PORT`, `REAL_STACK_DB_USER`,
-`REAL_STACK_DB_PASSWORD`, `REAL_STACK_DB_SERVER_UUID`, `REAL_STACK_LOGIN` und `REAL_STACK_PASSWORD` ausschließlich über
-die Umgebung setzen. Start: `cd frontend && npx playwright test -c playwright.real-stack.config.ts`.
+Er verwendet keine bestehenden Server und darf nur mit einer ausdrücklich freigegebenen,
+isolierten lokalen Testdatenbank (`bewerbungs_test`) ausgeführt werden. Der Test läuft
+API-only (Playwright `request`, kein Browser); er registriert bei jedem Lauf einen neuen
+zufälligen Benutzer und überschreibt deshalb `REAL_STACK_LOGIN`/`REAL_STACK_PASSWORD`
+mit generierten Zugangsdaten. Diese beiden Variablen nicht als Eingabe setzen. Er legt
+Bildungsstation und PDF-Anhang an; Anmeldung/Consent-Synchronisierung kann zusätzlich
+Audit- und Consent-Daten schreiben. Diese Datensätze bleiben nach dem Lauf bestehen:
+es gibt keinen Reset und keine automatische Bereinigung. Nur ausdrücklich autorisierte
+Testdatenbank verwenden und verbleibende markierte Datensätze nur nach Prüfung des Markers
+manuell bereinigen. Vor einem Lauf MAMP, effektive Konfiguration und den exakten DB-Zielnamen
+prüfen. Erforderlich sind `REAL_STACK_PHP` (absoluter Pfad zur MAMP-PHP-CLI),
+`REAL_STACK_DB_PORT`, `REAL_STACK_DB_USER`, `REAL_STACK_DB_PASSWORD` und
+`REAL_STACK_DB_SERVER_UUID` als Umgebungseinstellungen. Start:
+`cd frontend && npx playwright test -c playwright.real-stack.config.ts`.
 `REAL_STACK_DB_SERVER_UUID` muss die zuvor unabhängig bestätigte MySQL-Server-UUID des
 freigegebenen lokalen Testservers enthalten; bei fehlender, ungültiger, nicht lesbarer oder
 abweichender UUID wird jede Backend-Anfrage abgewiesen. Den Wert nicht in Logs oder Dateien ablegen.
-Bei abruptem Abbruch kann ein markierter Testeintrag verbleiben; den im Fehler genannten Marker
+`REAL_STACK_DB_SERVER_UUID` muss die unabhängig bestätigte MySQL-Server-UUID des freigegebenen
+Testservers sein; jede Anfrage prüft UUID und tatsächlich verbundene Datenbank. Bei Abbruch
+können Benutzer-, Bildungs-, Datei-, Audit- und Consent-Datensätze verbleiben; den Marker
 vor manueller Bereinigung prüfen. Ports 43177 und 43178 müssen frei sein.
 
 Profilfoto und Lebenslauf-Anhänge verwenden denselben barrierefrei beschrifteten Datei-Upload:

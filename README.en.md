@@ -34,15 +34,23 @@ Session-aware career file mutations: each successful login token has a fresh opa
 The separate real-stack career test (`frontend/playwright.real-stack.config.ts`) starts its own
 frontend and PHP processes on localhost, checks the actually connected `bewerbungs_test` database
 before every backend request, and only mutates randomly marked career data. It never reuses
-servers and must run only against an approved local test database. Login may write audit and
-consent data. Before a manual run, check MAMP and its configured port and set `REAL_STACK_PHP`
-(absolute path to MAMP PHP CLI), `REAL_STACK_DB_PORT`, `REAL_STACK_DB_USER`,
-`REAL_STACK_DB_PASSWORD`, `REAL_STACK_DB_SERVER_UUID`, `REAL_STACK_LOGIN`, and `REAL_STACK_PASSWORD` through the environment
-only. Run `cd frontend && npx playwright test -c playwright.real-stack.config.ts`.
+servers and must run only against an explicitly authorized, isolated local test database
+(`bewerbungs_test`). It is API-only (Playwright `request`; no browser). Each run registers a
+new random user, so it overwrites `REAL_STACK_LOGIN` and `REAL_STACK_PASSWORD` with generated
+credentials; do not provide these as inputs. It creates an education record and PDF attachment.
+Login/consent synchronization may also write audit and consent data. These records persist
+after the run: there is no reset or automatic cleanup. Use only an authorized test database;
+manually clean marked records only after checking the marker. Before running, verify MAMP,
+effective configuration, and the exact database target. Required environment settings are
+`REAL_STACK_PHP` (absolute path to MAMP PHP CLI), `REAL_STACK_DB_PORT`, `REAL_STACK_DB_USER`,
+`REAL_STACK_DB_PASSWORD`, and `REAL_STACK_DB_SERVER_UUID`. Run
+`cd frontend && npx playwright test -c playwright.real-stack.config.ts`.
 `REAL_STACK_DB_SERVER_UUID` must be the independently verified MySQL server UUID of the approved
 local test server; missing, malformed, unreadable, or mismatching identity rejects every backend
 request. Do not put the value in logs or files.
-An abrupt interruption can leave a marked test entry; verify the marker before manual cleanup.
+The independently verified MySQL server UUID and the actually connected database are checked
+for every request. An interruption can leave user, education, file, audit, and consent records;
+verify the marker before manual cleanup.
 Ports 43177 and 43178 must be free.
 
 Profile photos and career attachments share an accessible file uploader: one profile photo

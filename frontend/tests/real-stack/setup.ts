@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { spawn, ChildProcess } from 'node:child_process';
-import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -64,13 +64,9 @@ export default async function setup() {
   }
 
   const instance = randomBytes(32).toString('hex');
-  const diagnosticDirectory = path.join(os.tmpdir(), 'opencode');
-  mkdirSync(diagnosticDirectory, { recursive: true, mode: 0o700 });
-  chmodSync(diagnosticDirectory, 0o700);
-  const diagnosticLog = path.join(
-    diagnosticDirectory,
-    `real-stack-${randomBytes(16).toString('hex')}.log`
-  );
+  // Create a private run-owned directory; never chmod a shared/caller-owned path.
+  const diagnosticDirectory = mkdtempSync(path.join(os.tmpdir(), 'opencode-real-stack-'));
+  const diagnosticLog = path.join(diagnosticDirectory, 'diagnostic.log');
   writeFileSync(diagnosticLog, '', { flag: 'wx', mode: 0o600 });
   const marker = `realstack-${randomBytes(16).toString('hex')}`;
   const login = `rs_${randomBytes(16).toString('hex')}`;
