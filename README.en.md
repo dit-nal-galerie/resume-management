@@ -137,6 +137,19 @@ An extra file title is not persisted because the current data model does not pro
 - Status tracking for every application (e.g. "created", "sent", "read", "rejected")
 - History visible per application
 
+### 🤖 AI API
+
+- `POST /ai/complete` requires authentication via the JWT HttpOnly cookie and a
+  JSON body `{"prompt":"…"}` (1–20,000 characters). Success returns HTTP 200 with
+  `{"success":true,"content":"…"}`; invalid input returns 400, missing
+  authentication 401, unavailable configuration 503, and provider failures 502
+  (each as JSON with `success:false` and `error`).
+- There is no separate AI-consent switch. The existing consent covers analytics
+  and does not constitute AI consent.
+- `GET /ai/health` reports local configuration readiness as
+  `{"success":true,"available":true|false}`; missing or invalid configuration
+  returns HTTP 503 with `available:false`. It does not call the provider.
+
 ### 🌐 Internationalization
 
 - Multilingualism prepared (German/English)
@@ -287,6 +300,19 @@ const Component = () => {
 
 ## ⚠️ Development Notes
 
+- AI requests are made only by the PHP backend. `AI_BASE_URL`,
+  `AI_ALLOWED_HOSTS` (comma-separated exact hostname allowlist), `AI_API_KEY`,
+  `AI_MODEL`, and `AI_TIMEOUT_SECONDS` are backend configuration (timeout: 1–120
+  seconds, default 30); environment variables override `config/{APP_ENV}.json`.
+  Locally, keep credentials only in an untracked, ignored configuration such as
+  `config/ki.json` or in the local environment. Never put keys in frontend
+  variables (`VITE_*`), source code, README files, logs, or Git. In production,
+  configure the key only as a protected backend deployment secret and restrict
+  access to it. `AI_BASE_URL` is accepted only when its host exactly matches
+  `AI_ALLOWED_HOSTS` and resolves to public addresses; private, loopback,
+  link-local, and reserved addresses are blocked. Redirects are not followed.
+  There is no separate AI consent; the existing analytics consent does not
+  authorize AI requests.
 - Pay attention to `loginid` and the `authentification` table (login data kept separate)
 - `changeAccessData` uses two tables: `users` + `authentification`
 - For `updateUser`: if `loginid > 0`, only `users` is updated

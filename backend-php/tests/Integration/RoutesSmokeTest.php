@@ -84,6 +84,12 @@ class RoutesSmokeTest extends TestCase
     $this->assertRouteResolves('POST', '/db-check');
   }
 
+  public function testAiRoutes(): void
+  {
+    $this->assertRouteResolves('POST', '/ai/complete');
+    $this->assertRouteResolves('GET', '/ai/health');
+  }
+
   public function testConsentRoutes(): void
   {
     $this->assertRouteResolves('GET', '/me/consent');

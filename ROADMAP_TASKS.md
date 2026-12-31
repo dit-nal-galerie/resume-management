@@ -474,9 +474,11 @@ Stand nach jedem Fix in dieser Tabelle aktualisieren.
 - **Draft PR и E2E:** [PR #83](https://github.com/dit-nal-galerie/resume-management/pull/83), Jira `In Arbeit`. Изолированный локальный mock E2E: 95 passed / 8 failed / 54 skipped; backend и DB он не проверял. После анализа исправлены сброс сообщения login и четыре тестовых сценария; 27 целевых Jest-тестов прошли, но повторного результата E2E для исправлений нет. Для готовности к merge необходимы успешный E2E, полный Jest, QA на актуальном commit, зелёный CI и ручное подтверждение владельца. Старую защищённую `bewerbungs1` не изменять.
 - **Обновление проверок:** CI и QA-review кода PR head `6ffa131` прошли; Jest 73 suites / 494 tests. После исправления PDF-теста четыре изменённых mock E2E-файла прошли: 22 passed / 0 failed / 3 skipped; пропуски относятся к responsive-сценариям SCRUM-120. Это не полный набор E2E и не проверка реального backend. Владелец сообщил об успешной ручной проверке на полном экране; размеры 375/768 не подтверждены.
 - **Real-stack API smoke:** тестовый harness успешно проверил регистрацию, вход, `/me`, создание education, загрузку, список и скачивание файла с проверкой содержимого в `bewerbungs_test`. Это API smoke, не браузерный UI E2E. С разрешения владельца оставлены помеченная тестовая учётная запись, education и вложение; после предыдущих неудачных попыток также остались две тестовые учётные записи с audit-входами. Другие базы не использовались. Автоматическую атомарную очистку отмеченных тестовых данных спланировать отдельно: текущий старый cleanup может блокироваться, и не должен применяться без исправления и проверки.
+- **Merge и локальный rollout:** PR #83 смёржен в `800d8e6`, CI на main зелёный, Jira `SCRUM-41` подтвердила `Fertig`; ветки SCRUM-41 удалены. Полный mock E2E: 105 passed / 54 skipped / 0 failed; responsive mock-проверки 375×667 и 768×1024 прошли. По решению владельца миграция 017 вручную применена к `bewerbungs1`; read-only проверка подтвердила целевую базу, UUID, колонки, индексы, оба FK и оба CHECK. Backup структурно проверен, restore не проверен.
+- **Последующие действия:** `[ ]` подготовить и протестировать надёжный повторно используемый rollout-preflight для будущих миграций (ранее созданный `.deploy/preflight-017.ps1` не проверен и не использовать); `[ ]` согласовать восстановление временной локальной `.htaccess` и проверить фактическую цель приложения. Автоматическую атомарную очистку отмеченных real-stack тестовых данных спланировать отдельно.
 
-#### H-12 · Множественная загрузка — FE, BE, UT · ~1.5 дн. `[ ]` — `POST /me/documents/batch` с частичным успехом `{uploaded, failed[{name, reason}]}`, `<multiple>` + dropzone + прогресс, квота после каждого файла. — Jira: [SCRUM-42](https://resume-management.atlassian.net/browse/SCRUM-42) · Jira Sprint 4 · 2 SP · High
-- [ ] Каждый файл пакета отдельно проверяется на максимум 5 MiB (5 242 880 байт); слишком большой файл попадает в `failed`, остальные допустимые файлы обрабатываются. Граничные случаи покрыты тестами.
+#### H-12 · Множественная загрузка — покрыто SCRUM-41 · `[x]` — Jira: [SCRUM-42](https://resume-management.atlassian.net/browse/SCRUM-42) · Done
+- **Решение владельца:** вариант В — отдельный endpoint `/me/documents/batch` и отдельная реализация не нужны; требуемый сценарий множественного добавления файлов покрывается SCRUM-41 через файлы записей Lebenslauf. SCRUM-41 смёржен в PR #83 (`800d8e6`), CI на main зелёный (по текущей записи backlog). Jira SCRUM-42 подтверждена в `Fertig`; ссылку blocks SCRUM-41 сверить при следующем Jira-графе.
 
 #### H-13 · Многостраничный PDF — FE, UT · ~2 дн. `[ ]` — `react-pdf`, `PdfPreview` (страница N из M, zoom, lazy), UT с моком pdfjs. — Jira: [SCRUM-43](https://resume-management.atlassian.net/browse/SCRUM-43) · Sprint 7 · 3 SP · High
 
@@ -622,6 +624,16 @@ Stand nach jedem Fix in dieser Tabelle aktualisieren.
 - [x] OpenCode agent/default/model configuration in PR #55 reviewed, merged, and CI verified.
 - **Criteria**: settings changes stay in this Epic; each child task follows the Jira assignment/Done rules.
 
+#### P-06 · Optimierung der KI-Funktionen und Task-Lifecycle — [SCRUM-122](https://resume-management.atlassian.net/browse/SCRUM-122) `[~]` · Roadmap Sprint 4 · Highest · Dimitri Tarnoruzki
+- Laufzeiten, redundante Requests sowie Token- und Kostenverbrauch der KI-Funktionen analysieren und ohne Qualitätsverlust optimieren.
+- Timeouts, Fehlerbehandlung, Wiederholungen und einheitliches Verhalten der KI-Aufrufe prüfen; sensible Konfiguration bleibt ausschließlich im Backend.
+- **Hauptaufgabe (PR #84):** wiederverwendbaren Skill `.opencode/skills/project-task-lifecycle/SKILL.md` für den vollständigen Jira/Git/MAMP/DB/QA/PR/Merge-Lifecycle hinzufügen.
+- **Scope-Entscheidung (2026-12-31, владелец):** отдельный `ai`-consent не входит в SCRUM-122; текущая схема поддерживает только analytics consent. Отдельный AI-consent требует самостоятельной DB/BE/FE-задачи.
+- **Schritt 1 (in Umsetzung, PR #84):** `AiClient` für OpenAI-kompatible Chat-Completions, zentralisierte AI-Konfiguration sowie `POST /ai/complete` und `GET /ai/health`; Provider-Details und API-Schlüssel bleiben hinter dem Backend.
+- **Schritt 2 (offen):** reale Laufzeiten und redundante Aufrufe messen, Retry-/Caching-Entscheidung treffen und die bestehende KI-Funktionalität darauf aufbauend optimieren.
+- **Kriterien**: messbare Optimierung oder dokumentierte Begründung; keine Regression bestehender KI-Funktionen; relevante Tests und CI grün; Dokumentation aktualisiert.
+- **Status**: Jira `In Arbeit`; исполнитель Dimitri Tarnoruzki подтверждён.
+
 #### P-03 - Jira backlog synchronization - [SCRUM-70](https://resume-management.atlassian.net/browse/SCRUM-70) [x]
 - [x] Task created under SCRUM-5, assigned to the project owner, and moved to In Progress.
 - [x] PR #53 merged; historical Jira counts and P-01 criteria remain accurate.
@@ -702,7 +714,7 @@ L-11 ─┬─ L-12 (H-19+H-21) · L-13 (H-17) · L-14 (H-10)
 | ID | Источник | Severity | Описание | Статус | Регресс-тест |
 |---|---|---|---|---|---|
 | B-01 | User-Report (2026-12-05) | **High** | Spracherkennung beim ersten Laden: Seite wurde als Englisch erkannt / falsche Sprache. Причины: `fallbackLng: 'de'` без `supportedLngs` (ru-RU/fr-FR → Deutsch statt Englisch, `i18n.language` = `de-DE` не совпадал с `<option>` LanguageSwitcher), статический `<html lang="en">` в `index.html`. Фикс: `supportedLngs: ['de','en']` + `fallbackLng: 'en'` + динамический `document.documentElement.lang` при `languageChanged`; `index.html` → `lang="de"` (JS перезаписывает). | `[x]` (2026-12-05) | `frontend/src/utils/i18n/__tests__/languageDetection.test.ts` (6 UT: de-DE→de, en-US→en, ru-RU/fr-FR→en, gespeicherte Wahl gewinnt, kein `de-DE`) |
-| B-02 | User-Report PR #78 (2026-12-27) | **High** | Profilfoto-Upload funktioniert laut Nutzer nicht; Ursache und Zusammenhang mit SCRUM-118 ungeklärt. Separater Jira-Task [SCRUM-119](https://resume-management.atlassian.net/browse/SCRUM-119), da Jira keinen Bug-Typ anbietet; existierende Foto-Subtasks SCRUM-80/81/82 bei Untersuchung beachten. | `[ ]` To Do, unzugewiesen | UT + E2E für gültigen Upload/Reload/Löschen und Fehlerfälle bei Umsetzung |
+| B-02 | User-Report PR #78 (2026-12-27) | **High** | Profilfoto-Upload: владелец подтвердил, что ошибка исчезла после изменений SCRUM-41. В diff SCRUM-41 есть staging-поведение выбора фото и E2E-регрессия; отдельное исправление не потребовалось. | `[x]` Jira SCRUM-119 → `Fertig` (transition confirmed) after merge SCRUM-41 (PR #83, `800d8e6`) and green CI on main | `profile-photo.spec.ts` в SCRUM-41: staging, сохранение/удаление и responsive viewports; обязательные проверки SCRUM-41 подтверждены в записи merge выше |
 
 ## Definition of Done (каждая задача)
 

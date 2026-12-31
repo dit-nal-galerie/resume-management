@@ -16,6 +16,7 @@ use App\Controllers\BiographyController;
 use App\Controllers\SkillController;
 use App\Controllers\SkillListController;
 use App\Controllers\ProfileKeywordController;
+use App\Controllers\AiController;
 use App\Controllers\CareerEntryFileController;
 use App\Config\ConfigLoader;
 use App\Config\DB;
@@ -30,6 +31,8 @@ return function (App $app) {
     $response->getBody()->write(json_encode(['status' => 'ok']));
     return $response->withHeader('Content-Type', 'application/json');
   });
+  $app->post('/ai/complete', [AiController::class, 'complete']);
+  $app->get('/ai/health', [AiController::class, 'health']);
 
   //
   // 1. User / Auth

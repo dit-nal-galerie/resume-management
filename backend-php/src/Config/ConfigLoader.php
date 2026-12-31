@@ -45,6 +45,11 @@ class ConfigLoader
       'RESET_PASSWORD_URL' => ['RESET_PASSWORD_URL'],
       'TOKEN_LENGTH' => ['TOKEN_LENGTH'],
       'TOKEN_EXPIRY_MINUTES' => ['TOKEN_EXPIRY_MINUTES'],
+      'AI_BASE_URL' => ['AI_BASE_URL'],
+      'AI_ALLOWED_HOSTS' => ['AI_ALLOWED_HOSTS'],
+      'AI_API_KEY' => ['AI_API_KEY'],
+      'AI_MODEL' => ['AI_MODEL'],
+      'AI_TIMEOUT_SECONDS' => ['AI_TIMEOUT_SECONDS'],
     ];
 
     foreach ($map as $target => $sources) {
