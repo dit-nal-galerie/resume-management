@@ -47,7 +47,9 @@ it.each(['Schule', 'Arbeit'])(
     const input = await dialog.findByLabelText('careerFiles.upload');
 
     expect(input).toBeEnabled();
-    fireEvent.change(input, { target: { files: [new File(['a'], 'attachment.pdf')] } });
+    fireEvent.change(input, {
+      target: { files: [new File(['%PDF-1.4'], 'attachment.pdf', { type: 'application/pdf' })] },
+    });
     expect(dialog.getByText('attachment.pdf')).toBeInTheDocument();
     expect(saveCareer).not.toHaveBeenCalled();
     fireEvent.click(dialog.getByRole('button', { name: 'career.cancel' }));

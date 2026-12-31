@@ -18,6 +18,7 @@ import { CareerCategory, CareerEntry, CareerType, careerErrors, fields } from '.
 import { CareerDraft } from './careerDraft';
 import CareerFilePreview from './CareerFilePreview';
 import StagedFilePreview from './StagedFilePreview';
+import { previewType } from './previewTypes';
 
 const button = 'min-h-11 rounded border px-3 py-2 text-sm disabled:opacity-50';
 
@@ -41,6 +42,7 @@ export default function CareerEditor({
   const [saving, setSaving] = useState(false);
   const [started, setStarted] = useState(false);
   const [invalid, setInvalid] = useState(false);
+  const [invalidFileType, setInvalidFileType] = useState(false);
   const [discarded, setDiscarded] = useState(false);
   const [, render] = useState(0);
   const lock = useRef(false);
@@ -282,11 +284,18 @@ export default function CareerEditor({
             accept=".pdf,.jpg,.jpeg,.png,.webp"
             disabled={disabled}
             onChange={(files) => {
+              if (files.some((file) => !previewType(file.type))) {
+                setInvalidFileType(true);
+
+                return;
+              }
+              setInvalidFileType(false);
               if (generation.current !== sessionGeneration()) pendingFiles.current.push(...files);
               else files.forEach((file) => draft.add(file));
               refresh();
             }}
           />
+          {invalidFileType && <p role="alert">{t('careerFiles.invalidType')}</p>}
           <ul className="space-y-2">
             {draft.files.map((item, index, all) => (
               <li key={item.key} className="min-w-0 rounded border p-2">

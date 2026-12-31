@@ -77,7 +77,10 @@ it.each(['education', 'experience'] as const)(
 
     render(<CareerEditor type={type} category={entry.category} entry={entry} onClose={close} />);
     const input = await screen.findByLabelText('careerFiles.upload');
-    const files = [new File(['a'], 'a.pdf'), new File(['b'], 'b.pdf')];
+    const files = [
+      new File(['a'], 'a.pdf', { type: 'application/pdf' }),
+      new File(['b'], 'b.pdf', { type: 'application/pdf' }),
+    ];
 
     expect(input).toHaveAttribute('multiple');
     fireEvent.change(input, { target: { files } });
@@ -107,7 +110,7 @@ it('cancels without upload or removing existing files', async () => {
   render(<CareerEditor type="education" category="Schule" entry={entry} onClose={close} />);
   fireEvent.click(await screen.findByRole('button', { name: 'careerFiles.delete existing.pdf' }));
   fireEvent.change(screen.getByLabelText('careerFiles.upload'), {
-    target: { files: [new File(['a'], 'a.pdf')] },
+    target: { files: [new File(['a'], 'a.pdf', { type: 'application/pdf' })] },
   });
   fireEvent.click(screen.getByRole('button', { name: 'career.cancel' }));
   expect(close).toHaveBeenCalledTimes(1);

@@ -4,6 +4,34 @@ import { apiPath, gotoPage } from './support';
 
 const labels = (translations as unknown as { careerFiles: Record<string, string> }).careerFiles;
 
+// A one-page PDF with a black square on a white page; offsets are byte offsets in the PDF.
+function previewPdf(): Buffer {
+  const content = '0 0 0 rg\n25 25 50 50 re f\n';
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Contents 4 0 R >>',
+    `<< /Length ${Buffer.byteLength(content)} >>\nstream\n${content}endstream`,
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+
+  objects.forEach((object, index) => {
+    offsets.push(Buffer.byteLength(pdf));
+    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+  });
+  const xref = Buffer.byteLength(pdf);
+
+  pdf += `xref\n0 ${offsets.length}\n0000000000 65535 f \n`;
+  pdf += offsets
+    .slice(1)
+    .map((offset) => `${String(offset).padStart(10, '0')} 00000 n \n`)
+    .join('');
+  pdf += `trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+
+  return Buffer.from(pdf);
+}
+
 test('multiple career attachments are sent separately', async ({ page }) => {
   await page.route(apiPath('/me'), (route) =>
     route.fulfill({ json: { loginid: 1, loginname: 'demo', sid: 'a'.repeat(43) } })
@@ -436,7 +464,7 @@ test('attachment preview, mouse and keyboard ordering, persistence and conflict 
     await route.fulfill({ json: { success: true, files } });
   });
   await page.route(apiPath('/me/education/7/files/11'), (route) =>
-    route.fulfill({ contentType: 'application/pdf', body: '%PDF-1.4 test' })
+    route.fulfill({ contentType: 'application/pdf', body: previewPdf() })
   );
   await gotoPage(page, '/career');
   const section = page.locator('section').filter({
@@ -457,14 +485,29 @@ test('attachment preview, mouse and keyboard ordering, persistence and conflict 
 
   await section.getByRole('button', { name: `${labels.preview} first.pdf` }).click();
   await download;
-  const frame = page.getByRole('dialog', { name: 'first.pdf' }).locator('iframe');
+  const dialog = page.getByRole('dialog', { name: 'first.pdf' });
+  const canvas = dialog.locator('canvas[aria-label="first.pdf"]');
 
-  await expect(frame).toBeVisible();
-  const bytes = await frame.evaluate(async (element: HTMLIFrameElement) =>
-    Array.from(new Uint8Array(await (await fetch(element.src)).arrayBuffer()))
-  );
+  await expect(canvas).toBeVisible();
+  await expect(dialog.getByRole('status')).toHaveCount(0);
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  await expect(dialog.locator('iframe')).toHaveCount(0);
+  const pixels = await canvas.evaluate((element: HTMLCanvasElement) => {
+    const context = element.getContext('2d')!;
+    const pixel = (x: number, y: number) => Array.from(context.getImageData(x, y, 1, 1).data);
 
-  expect(bytes).toEqual(Array.from(Buffer.from('%PDF-1.4 test')));
+    return {
+      width: element.width,
+      height: element.height,
+      corner: pixel(5, 5),
+      center: pixel(Math.floor(element.width / 2), Math.floor(element.height / 2)),
+    };
+  });
+
+  expect(pixels.width).toBe(150);
+  expect(pixels.height).toBe(150);
+  expect(pixels.corner).toEqual([255, 255, 255, 255]);
+  expect(pixels.center).toEqual([0, 0, 0, 255]);
   await page.keyboard.press('Escape');
 
   const right = section.getByRole('button', { name: `${labels.moveRight} first.pdf` });

@@ -59,6 +59,8 @@ An extra file title is not persisted because the current data model does not pro
 - Saved images and PDFs can be opened on demand in a preview from their file card.
 - Career attachments report the 5 MiB per-file limit and shared 50 MiB storage quota separately; both limits remain enforced by the server.
 - PDF attachments have a visible preview button; saved and staged PDFs can be viewed in the career editor before saving.
+- PDF attachments are rendered locally, page by page, as pixels using PDF.js, without executing embedded scripts or PDF links. Damaged and password-protected PDFs show an error. SVG and other unsupported file types are not previewed.
+- For career attachments, the client rejects declared formats other than JPEG, PNG, WebP and PDF before staging. MIME declarations alone do not prove safety; the server still checks content and limits.
 - In the career editor, saved and staged image thumbnails toggle an inline preview, including by keyboard.
 - On `/skills`, users can manage lists in five categories and add comma-separated skills. Only Technical lists have an optional title. Level visibility is saved per category and disabling it preserves existing levels. Professional, Technical and Soft offer four proficiency levels, Languages offers A1–C2 and native speaker, and Other has no levels.
 - The previous `/me/skills` API and the new lists use separate data paths; migration of existing skills remains unresolved.

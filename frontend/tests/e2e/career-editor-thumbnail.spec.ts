@@ -2,6 +2,30 @@ import { expect, test } from '@playwright/test';
 import translations from '../../src/utils/i18n/locales/de/translation.json';
 import { apiPath, gotoPage } from './support';
 
+function syntheticPdf() {
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R >>',
+    '<< /Length 0 >>\nstream\n\nendstream',
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+
+  objects.forEach((object, i) => {
+    offsets.push(Buffer.byteLength(pdf));
+    pdf += `${i + 1} 0 obj\n${object}\nendobj\n`;
+  });
+  const xref = Buffer.byteLength(pdf);
+
+  pdf += `xref\n0 5\n0000000000 65535 f \n`;
+  offsets.slice(1).forEach((offset) => {
+    pdf += `${String(offset).padStart(10, '0')} 00000 n \n`;
+  });
+
+  return Buffer.from(`${pdf}trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+}
+
 for (const viewport of [
   { width: 375, height: 667 },
   { width: 768, height: 1024 },
@@ -72,7 +96,7 @@ for (const viewport of [
       })
     );
     await page.route(apiPath('/me/education/7/files/2'), (route) =>
-      route.fulfill({ contentType: 'application/pdf', body: '%PDF-1.4' })
+      route.fulfill({ contentType: 'application/pdf', body: syntheticPdf() })
     );
     await gotoPage(page, '/career');
     await page.getByRole('button', { name: 'Bearbeiten Test school' }).click();
@@ -94,15 +118,23 @@ for (const viewport of [
 
     await expect(savedPreview.locator('svg[data-icon="file-lines"]')).toBeVisible();
     await savedPreview.click();
-    await expect(dialog.locator('iframe[title="saved.pdf"]')).toBeVisible();
+    await expect(dialog.getByRole('region', { name: 'saved.pdf' }).locator('canvas')).toBeVisible();
+    await expect(dialog.getByRole('status')).toHaveCount(0);
     await savedPreview.click();
     await expect
       .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
       .toBeGreaterThan(0);
     await dialog.locator('input[type=file]').setInputFiles({
+      name: 'bad.svg',
+      mimeType: 'image/svg+xml',
+      buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>'),
+    });
+    await expect(dialog.getByRole('alert')).toContainText(translations.careerFiles.invalidType);
+    await expect(dialog.getByText('bad.svg')).toHaveCount(0);
+    await dialog.locator('input[type=file]').setInputFiles({
       name: 'new.pdf',
       mimeType: 'application/pdf',
-      buffer: Buffer.from('%PDF-1.4'),
+      buffer: syntheticPdf(),
     });
     const preview = dialog.getByRole('button', {
       name: `${translations.careerFiles.preview} new.pdf`,
@@ -115,9 +147,22 @@ for (const viewport of [
     expect(previewSize!.height).toBeGreaterThanOrEqual(44);
     await preview.focus();
     await page.keyboard.press('Enter');
-    await expect(dialog.locator('iframe[title="new.pdf"]')).toBeVisible();
+    await expect(dialog.getByRole('region', { name: 'new.pdf' }).locator('canvas')).toBeVisible();
+    await expect(dialog.getByRole('status')).toHaveCount(0);
     await preview.click();
-    await expect(dialog.locator('iframe[title="new.pdf"]')).toHaveCount(0);
+    await expect(dialog.getByRole('region', { name: 'new.pdf' })).toHaveCount(0);
+    await dialog.locator('input[type=file]').setInputFiles({
+      name: 'invalid.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('<script>not a PDF</script>'),
+    });
+    await dialog
+      .getByRole('button', { name: `${translations.careerFiles.preview} invalid.pdf` })
+      .click();
+    await expect(dialog.getByRole('alert')).toContainText(translations.careerFiles.pdfError);
+    await dialog
+      .getByRole('button', { name: `${translations.careerFiles.preview} invalid.pdf` })
+      .click();
     await dialog.locator('input[type=file]').setInputFiles({
       name: 'new.png',
       mimeType: 'image/png',

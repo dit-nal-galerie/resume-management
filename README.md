@@ -61,6 +61,8 @@ Dateititel wird nicht gespeichert, da das aktuelle Datenmodell keinen Titel vors
 - Gespeicherte Bilder und PDFs lassen sich über die Dateikarte bei Bedarf in einer Vorschau öffnen.
 - Bei Karriere-Anhängen werden das Limit von 5 MiB je Datei und die gemeinsame Speicherquote von 50 MiB getrennt gemeldet; der Server prüft beide Grenzen weiterhin.
 - PDF-Anhänge besitzen eine sichtbare Vorschau-Schaltfläche; im Karriere-Editor können gespeicherte und vorgemerkte PDFs vor dem Speichern angezeigt werden.
+- PDF-Anhänge werden lokal mit PDF.js seitenweise als Bild gerendert, ohne PDF-Links oder eingebettete Skripte auszuführen. Beschädigte und passwortgeschützte PDFs zeigen eine Fehlermeldung. SVG und andere nicht unterstützte Dateitypen werden nicht angezeigt.
+- Bei Karriere-Anhängen lehnt der Client andere deklarierte Formate als JPEG, PNG, WebP und PDF vor der Aufnahme ab. Die MIME-Angabe allein ist kein Sicherheitsnachweis; der Server prüft weiterhin Inhalt und Limits.
 - Im Karriere-Editor öffnen Bildminiaturen für gespeicherte und vorgemerkte Bilder eine einblendbare Vorschau, auch per Tastatur.
 - Unter `/skills` lassen sich Fähigkeiten in fünf Kategorien und Listen verwalten und per Komma-Eingabe hinzufügen. Nur Technical-Listen haben einen optionalen Titel. Die Levelanzeige wird je Kategorie gespeichert; vorhandene Level bleiben beim Ausschalten erhalten. Professional, Technical und Soft bieten vier Kompetenzstufen, Languages A1–C2 und Muttersprache; Other hat keine Level.
 - Die bisherige `/me/skills`-API und die neuen Listen verwenden getrennte Datenpfade; eine Übernahme vorhandener Fähigkeiten ist noch ungeklärt.

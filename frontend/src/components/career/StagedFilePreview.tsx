@@ -2,16 +2,19 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFileLines } from '@fortawesome/free-regular-svg-icons';
+import { previewBlob, previewType } from './previewTypes';
+import CareerPdfPreview from './CareerPdfPreview';
 
 export default function StagedFilePreview({ file }: { file: File }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState<string>();
-  const isImage = file.type.startsWith('image/');
+  const kind = previewType(file.type);
+  const isImage = kind === 'image';
 
   useEffect(() => {
-    if (!open && !isImage) return;
-    const objectUrl = URL.createObjectURL(file);
+    if (!kind || (!open && !isImage)) return;
+    const objectUrl = URL.createObjectURL(previewBlob(file, file.type));
 
     setUrl(objectUrl);
 
@@ -19,7 +22,7 @@ export default function StagedFilePreview({ file }: { file: File }) {
       URL.revokeObjectURL(objectUrl);
       setUrl(undefined);
     };
-  }, [file, open, isImage]);
+  }, [file, open, isImage, kind]);
 
   return (
     <div className="min-w-0">
@@ -44,8 +47,9 @@ export default function StagedFilePreview({ file }: { file: File }) {
         (isImage ? (
           <img src={url} alt={file.name} className="mt-2 max-h-[40vh] max-w-full object-contain" />
         ) : (
-          <iframe title={file.name} src={url} className="mt-2 h-[40vh] w-full" />
+          <CareerPdfPreview url={url} name={file.name} />
         ))}
+      {open && !kind && <p role="alert">{t('careerFiles.invalidType')}</p>}
     </div>
   );
 }

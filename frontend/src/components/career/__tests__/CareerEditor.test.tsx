@@ -100,6 +100,32 @@ it('shows preview buttons for saved and newly staged PDFs in the editor', async 
   expect(uploadCareerFile).not.toHaveBeenCalled();
 });
 
+it.each(['image/svg+xml', 'text/html', ''])(
+  'rejects a mixed selection containing unsupported type %s before staging or upload',
+  async (type) => {
+    render(<CareerEditor type="education" category="Schule" entry={entry} onClose={close} />);
+    const input = await screen.findByLabelText('careerFiles.upload');
+
+    fireEvent.change(input, {
+      target: {
+        files: [
+          new File(['%PDF-1.4'], 'valid.pdf', { type: 'application/pdf' }),
+          new File(['<script>'], 'bad.svg', { type }),
+        ],
+      },
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('careerFiles.invalidType');
+    expect(screen.queryByText('bad.svg')).not.toBeInTheDocument();
+    expect(screen.queryByText('valid.pdf')).not.toBeInTheDocument();
+    expect(uploadCareerFile).not.toHaveBeenCalled();
+    fireEvent.change(input, {
+      target: { files: [new File(['%PDF-1.4'], 'valid.pdf', { type: 'application/pdf' })] },
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByText('valid.pdf')).toBeInTheDocument();
+  }
+);
+
 it('opens and closes saved and staged image previews without persisting changes', async () => {
   const create = URL.createObjectURL;
   const revoke = URL.revokeObjectURL;
@@ -141,7 +167,7 @@ it('stages selection, removal and sorting until cancel', async () => {
   await screen.findByText('1.pdf');
   fireEvent.click(screen.getByRole('button', { name: 'careerFiles.delete 1.pdf' }));
   fireEvent.change(screen.getByLabelText('careerFiles.upload'), {
-    target: { files: [new File(['a'], 'new.pdf')] },
+    target: { files: [new File(['a'], 'new.pdf', { type: 'application/pdf' })] },
   });
   fireEvent.click(screen.getByRole('button', { name: 'careerFiles.moveUp new.pdf' }));
   fireEvent.click(screen.getByRole('button', { name: 'career.cancel' }));
@@ -167,7 +193,7 @@ it('saves staged changes with a complete snapshot and ordering', async () => {
   await screen.findByText('1.pdf');
   fireEvent.click(screen.getByRole('button', { name: 'careerFiles.delete 1.pdf' }));
   fireEvent.change(screen.getByLabelText('careerFiles.upload'), {
-    target: { files: [new File(['a'], 'new.pdf')] },
+    target: { files: [new File(['a'], 'new.pdf', { type: 'application/pdf' })] },
   });
   fireEvent.click(screen.getByRole('button', { name: 'careerFiles.moveUp new.pdf' }));
   fireEvent.click(screen.getByRole('button', { name: 'career.save' }));
@@ -222,7 +248,7 @@ it('blocks retry and reports partial changes after a rejected upload', async () 
   render(<CareerEditor type="education" category="Schule" entry={entry} onClose={close} />);
   await screen.findByText('1.pdf');
   fireEvent.change(screen.getByLabelText('careerFiles.upload'), {
-    target: { files: [new File(['a'], 'new.pdf')] },
+    target: { files: [new File(['a'], 'new.pdf', { type: 'application/pdf' })] },
   });
   fireEvent.click(screen.getByRole('button', { name: 'career.save' }));
   expect(await screen.findByText('careerDraft.rejectedBlocked')).toBeInTheDocument();
@@ -254,7 +280,7 @@ it('allows files on a new entry and creates it only on save', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'fileUpload.add' }));
   expect(submit).not.toHaveBeenCalled();
   fireEvent.change(screen.getByLabelText('careerFiles.upload'), {
-    target: { files: [new File(['a'], 'new.pdf')] },
+    target: { files: [new File(['a'], 'new.pdf', { type: 'application/pdf' })] },
   });
   expect(screen.getByText('new.pdf')).toBeInTheDocument();
   expect(institution).toHaveValue('School');

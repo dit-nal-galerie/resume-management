@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, SESSION_UNAUTHORIZED_EVENT } from '../../shared/api/apiRequest';
 import { recheckSession, sessionGeneration } from '../../shared/auth/sessionChanges';
+import { previewType } from './previewTypes';
 import {
   CareerFile,
   CareerFileType,
@@ -21,7 +22,7 @@ export function useCareerFiles(
   const [files, setFiles] = useState<CareerFile[]>([]);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState<
-    'error' | 'conflict' | 'fileTooLarge' | 'quotaExceeded' | null
+    'error' | 'conflict' | 'fileTooLarge' | 'quotaExceeded' | 'invalidType' | null
   >(null);
   const active = useRef(true);
   const locked = useRef(false);
@@ -100,6 +101,11 @@ export function useCareerFiles(
           setError('fileTooLarge');
         else if (e instanceof ApiError && e.messageKey === 'backend.error.validation.quotaExceeded')
           setError('quotaExceeded');
+        else if (
+          e instanceof ApiError &&
+          e.messageKey === 'backend.error.validation.invalidFileType'
+        )
+          setError('invalidType');
         else setError(e instanceof ApiError && e.status === 409 ? 'conflict' : 'error');
         try {
           await refresh();
@@ -114,6 +120,8 @@ export function useCareerFiles(
   };
   const upload = (selected: File[]) =>
     run(async () => {
+      if (selected.some((file) => !previewType(file.type)))
+        throw new ApiError(400, 'backend.error.validation.invalidFileType');
       if (selected.some((file) => file.size > 5 * 1024 * 1024))
         throw new ApiError(413, 'backend.error.validation.fileTooLarge');
       for (const file of selected) {

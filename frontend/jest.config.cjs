@@ -16,6 +16,8 @@ module.exports = {
   moduleFileExtensions: ['ts', 'tsx', 'js'],
   testMatch: ['**/__tests__/**/*.+(ts|tsx|js)'],
   moduleNameMapper: {
+    '^pdfjs-dist/build/pdf\\.worker\\.min\\.mjs\\?url$': '<rootDir>/jest.styleMock.cjs',
+    '^pdfjs-dist$': '<rootDir>/jest.pdfMock.cjs',
     // tsconfig baseUrl "src" + paths "@/*" (Vite-Resolution für Jest nachbilden)
     '^@/(.*)$': '<rootDir>/src/$1',
     '^utils/(.*)$': '<rootDir>/src/utils/$1',

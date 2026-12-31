@@ -32,8 +32,8 @@ it('uploads multiple files in sequence and refreshes the list', async () => {
   const { result } = renderHook(() => useCareerFiles('education', 7, 42));
 
   await waitFor(() => expect(result.current.busy).toBe(false));
-  const first = new File(['a'], 'a.pdf');
-  const second = new File(['b'], 'b.pdf');
+  const first = new File(['a'], 'a.pdf', { type: 'application/pdf' });
+  const second = new File(['b'], 'b.pdf', { type: 'application/pdf' });
 
   await act(async () => {
     await result.current.upload([first, second]);
@@ -52,11 +52,12 @@ it('binds upload and download to the supplied session', async () => {
   URL.createObjectURL = jest.fn(() => 'blob:test');
   URL.revokeObjectURL = jest.fn();
   const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
   try {
     const { result } = renderHook(() => useCareerFiles('education', 7, 42, 'session'));
 
     await waitFor(() => expect(result.current.busy).toBe(false));
-    const file = new File(['a'], 'a.pdf');
+    const file = new File(['a'], 'a.pdf', { type: 'application/pdf' });
 
     await act(async () => {
       await result.current.upload([file]);
@@ -83,7 +84,10 @@ it('stops a multi-file upload after the verified session changes', async () => {
 
   await waitFor(() => expect(result.current.busy).toBe(false));
   await act(async () => {
-    const pending = result.current.upload([new File(['a'], 'a.pdf'), new File(['b'], 'b.pdf')]);
+    const pending = result.current.upload([
+      new File(['a'], 'a.pdf', { type: 'application/pdf' }),
+      new File(['b'], 'b.pdf', { type: 'application/pdf' }),
+    ]);
 
     recheckSession();
     finish();
@@ -114,7 +118,7 @@ it.each([
 
   await waitFor(() => expect(result.current.busy).toBe(false));
   await act(async () => {
-    await result.current.upload([new File(['a'], 'a.pdf')]);
+    await result.current.upload([new File(['a'], 'a.pdf', { type: 'application/pdf' })]);
   });
   expect(result.current.error).toBe(expected);
 });
@@ -125,8 +129,8 @@ it('rejects an oversized selection before uploading any file', async () => {
   await waitFor(() => expect(result.current.busy).toBe(false));
   await act(async () => {
     await result.current.upload([
-      new File(['a'], 'small.pdf'),
-      new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'large.pdf'),
+      new File(['a'], 'small.pdf', { type: 'application/pdf' }),
+      new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'large.pdf', { type: 'application/pdf' }),
     ]);
   });
   expect(result.current.error).toBe('fileTooLarge');
@@ -139,8 +143,24 @@ it('allows a file exactly at the 5 MiB limit', async () => {
 
   await waitFor(() => expect(result.current.busy).toBe(false));
   await act(async () => {
-    await result.current.upload([new File([new Uint8Array(5 * 1024 * 1024)], 'limit.pdf')]);
+    await result.current.upload([
+      new File([new Uint8Array(5 * 1024 * 1024)], 'limit.pdf', { type: 'application/pdf' }),
+    ]);
   });
   expect(uploadCareerFile).toHaveBeenCalledTimes(1);
   expect(result.current.error).toBeNull();
+});
+
+it('rejects unsupported files in a mixed selection before sending any', async () => {
+  const { result } = renderHook(() => useCareerFiles('education', 7, 42));
+
+  await waitFor(() => expect(result.current.busy).toBe(false));
+  await act(async () => {
+    await result.current.upload([
+      new File(['pdf'], 'a.pdf', { type: 'application/pdf' }),
+      new File(['<svg/>'], 'bad.svg', { type: 'image/svg+xml' }),
+    ]);
+  });
+  expect(result.current.error).toBe('invalidType');
+  expect(uploadCareerFile).not.toHaveBeenCalled();
 });

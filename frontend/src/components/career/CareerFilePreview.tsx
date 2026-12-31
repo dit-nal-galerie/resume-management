@@ -6,6 +6,8 @@ import { recheckSession, sessionGeneration } from '../../shared/auth/sessionChan
 import { ApiError } from '../../shared/api/apiRequest';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faFileLines } from '@fortawesome/free-regular-svg-icons';
+import { previewBlob, previewType } from './previewTypes';
+import CareerPdfPreview from './CareerPdfPreview';
 
 export default function CareerFilePreview({
   file,
@@ -28,8 +30,9 @@ export default function CareerFilePreview({
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState(false);
-  const isImage = file.mime.startsWith('image/');
-  const shouldLoad = isImage || open;
+  const kind = previewType(file.mime);
+  const isImage = kind === 'image';
+  const shouldLoad = !!kind && (isImage || open);
 
   useEffect(() => {
     if (!shouldLoad) return;
@@ -43,7 +46,7 @@ export default function CareerFilePreview({
     )
       .then((blob) => {
         if (!active || (generation !== undefined && generation !== sessionGeneration())) return;
-        objectUrl = URL.createObjectURL(blob);
+        objectUrl = URL.createObjectURL(previewBlob(blob, file.mime));
         setUrl(objectUrl);
       })
       .catch((cause: unknown) => {
@@ -63,7 +66,7 @@ export default function CareerFilePreview({
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       setUrl(null);
     };
-  }, [shouldLoad, type, entryId, file.id, file.revision, identity, sid, generation]);
+  }, [shouldLoad, type, entryId, file.id, file.revision, file.mime, identity, sid, generation]);
 
   return (
     <>
@@ -90,13 +93,13 @@ export default function CareerFilePreview({
       {inline ? (
         open && (
           <div className="mt-2 min-w-0">
-            {error ? (
-              <p role="alert">{t('careerFiles.error')}</p>
+            {error || !kind ? (
+              <p role="alert">{t(kind ? 'careerFiles.error' : 'careerFiles.invalidType')}</p>
             ) : url ? (
               isImage ? (
                 <img src={url} alt={file.name} className="max-h-[40vh] max-w-full object-contain" />
               ) : (
-                <iframe title={file.name} src={url} className="h-[40vh] w-full" />
+                <CareerPdfPreview url={url} name={file.name} />
               )
             ) : (
               <p role="status">{t('careerFiles.loading')}</p>
@@ -105,11 +108,11 @@ export default function CareerFilePreview({
         )
       ) : (
         <Modal isOpen={open} onClose={() => setOpen(false)} title={file.name} size="lg">
-          {error ? (
-            <p role="alert">{t('careerFiles.error')}</p>
+          {error || !kind ? (
+            <p role="alert">{t(kind ? 'careerFiles.error' : 'careerFiles.invalidType')}</p>
           ) : url ? (
             file.mime === 'application/pdf' ? (
-              <iframe title={file.name} src={url} className="h-[60vh] w-full" />
+              <CareerPdfPreview url={url} name={file.name} />
             ) : (
               <img
                 src={url}

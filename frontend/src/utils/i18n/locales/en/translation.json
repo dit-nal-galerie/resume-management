@@ -36,6 +36,11 @@
     "preview": "File preview"
   },
   "careerFiles": {
+    "invalidType": "Only JPEG, PNG, WebP and PDF files are allowed. SVG and HTML are not supported.",
+    "pdfError": "The PDF could not be displayed. It may be damaged or password-protected.",
+    "pdfPrevious": "Previous page",
+    "pdfNext": "Next page",
+    "pdfPage": "Page {{page}} of {{total}}",
     "title": "Attachments",
     "upload": "Upload files (PDF, JPEG, PNG, WebP)",
     "download": "Download",

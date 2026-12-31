@@ -5,6 +5,10 @@ import { downloadCareerFile } from '../../../shared/api/queries';
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock('../../../shared/api/queries', () => ({ downloadCareerFile: jest.fn() }));
+jest.mock('../CareerPdfPreview', () => ({
+  __esModule: true,
+  default: ({ url, name }: { url: string; name: string }) => <div title={name} data-url={url} />,
+}));
 jest.mock('../../ui/Modal', () => ({
   __esModule: true,
   default: ({
@@ -68,7 +72,7 @@ it('does not create an object URL when the request resolves after unmount', asyn
 });
 
 it('shows a labelled PDF action and loads the file only when opened', async () => {
-  (downloadCareerFile as jest.Mock).mockClear().mockResolvedValue(new Blob(['pdf']));
+  (downloadCareerFile as jest.Mock).mockClear().mockResolvedValue(new Blob(['%PDF-1.4']));
   URL.createObjectURL = jest.fn(() => 'blob:pdf');
   URL.revokeObjectURL = jest.fn();
   render(
@@ -94,8 +98,54 @@ it('shows a labelled PDF action and loads the file only when opened', async () =
   expect(action.querySelector('[data-icon="file-lines"]')).toBeInTheDocument();
   expect(downloadCareerFile).not.toHaveBeenCalled();
   fireEvent.click(action);
-  expect(await screen.findByTitle('file.pdf')).toHaveAttribute('src', 'blob:pdf');
+  expect(await screen.findByTitle('file.pdf')).toHaveAttribute('data-url', 'blob:pdf');
   expect(downloadCareerFile).toHaveBeenCalledWith('education', 7, 3, 1, 'session');
   fireEvent.click(action);
   expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:pdf');
+});
+
+it.each([false, true])(
+  'isolates spoofed downloaded PDF in modal/inline mode %s',
+  async (inline) => {
+    (downloadCareerFile as jest.Mock).mockResolvedValue(
+      new Blob(['<script>alert(1)</script>'], { type: 'text/html' })
+    );
+    URL.createObjectURL = jest.fn(() => 'blob:spoof');
+    URL.revokeObjectURL = jest.fn();
+    render(
+      <CareerFilePreview
+        file={{
+          id: 3,
+          name: 'bad.pdf',
+          mime: 'application/pdf',
+          size: 5,
+          revision: 1,
+          displayOrder: 0,
+        }}
+        type="education"
+        entryId={7}
+        identity={1}
+        inline={inline}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'careerFiles.preview bad.pdf' }));
+    expect(await screen.findByTitle('bad.pdf')).toHaveAttribute('data-url', 'blob:spoof');
+    expect((URL.createObjectURL as jest.Mock).mock.calls[0][0].type).toBe('application/pdf');
+  }
+);
+
+it.each(['text/html', 'image/svg+xml'])('refuses unsupported downloaded %s', (mime) => {
+  (downloadCareerFile as jest.Mock).mockClear();
+  render(
+    <CareerFilePreview
+      file={{ id: 3, name: 'bad', mime, size: 5, revision: 1, displayOrder: 0 }}
+      type="education"
+      entryId={7}
+      identity={1}
+      inline
+    />
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'careerFiles.preview bad' }));
+  expect(screen.getByRole('alert')).toBeInTheDocument();
+  expect(downloadCareerFile).not.toHaveBeenCalled();
 });

@@ -638,6 +638,37 @@ test('without either transport or crypto no auth request is sent and the other t
   expect(expectedIdentities.every((identity) => identity === '1')).toBe(true);
 });
 
+test('with crypto but no transport login is refused before an auth request', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(globalThis, 'BroadcastChannel', { configurable: true, value: undefined });
+    const setItem = Storage.prototype.setItem;
+
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'resume-session-change') throw new Error('storage blocked');
+
+      return setItem.call(this, key, value);
+    };
+  });
+  let logins = 0;
+
+  await page.route(apiPath('/meanrede'), (route) =>
+    route.fulfill({ status: 401, json: { error: 'backend.error.auth.unauthorized' } })
+  );
+  await page.route(apiPath('/login'), (route) => {
+    logins++;
+
+    return route.fulfill({ json: { loginid: 2 } });
+  });
+  await gotoPage(page, '/login');
+  expect(await page.evaluate(() => typeof crypto.getRandomValues)).toBe('function');
+  await page.getByLabel(/benutzername/i).fill('user2');
+  await page.getByLabel(/^passwort$/i).fill('password');
+  await page.getByRole('button', { name: /anmelden/i }).click();
+  await expect(page.getByText(/Die Anmeldung ist nicht möglich/)).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+  expect(logins).toBe(0);
+});
+
 test('with crypto but no transport logout is refused and the current session remains', async ({
   page,
   context,
