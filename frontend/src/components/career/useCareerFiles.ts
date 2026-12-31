@@ -116,7 +116,11 @@ export function useCareerFiles(
     run(async () => {
       if (selected.some((file) => file.size > 5 * 1024 * 1024))
         throw new ApiError(413, 'backend.error.validation.fileTooLarge');
-      for (const file of selected) await uploadCareerFile(type, id, file, identity);
+      for (const file of selected) {
+        if (!current()) throw new Error('Session changed');
+        if (sid) await uploadCareerFile(type, id, file, identity, sid);
+        else await uploadCareerFile(type, id, file, identity);
+      }
     });
   const remove = (fileId: number) => {
     if (!unverified) void run(() => deleteCareerFile(type, id, fileId, identity, files, sid));
@@ -142,7 +146,11 @@ export function useCareerFiles(
   };
   const download = (file: CareerFile) =>
     run(async () => {
-      const blob = await downloadCareerFile(type, id, file.id, identity);
+      const blob = sid
+        ? await downloadCareerFile(type, id, file.id, identity, sid)
+        : await downloadCareerFile(type, id, file.id, identity);
+
+      if (!current()) return;
       const url = URL.createObjectURL(blob);
 
       try {

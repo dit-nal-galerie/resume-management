@@ -119,6 +119,7 @@ class CareerEntryFileController
       $fallback = preg_replace('/[^A-Za-z0-9._-]/', '_', $displayName) ?: 'download';
       return $response
         ->withHeader('Content-Type', $file['mime'])
+        ->withHeader('X-Content-Type-Options', 'nosniff')
         ->withHeader(
           'Content-Disposition',
           'attachment; filename="' .

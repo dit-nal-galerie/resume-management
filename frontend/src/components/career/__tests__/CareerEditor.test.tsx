@@ -154,6 +154,38 @@ it('blocks retry after an unknown result and warns about confirmed partial chang
   expect(close).not.toHaveBeenCalled();
 });
 
+it('allows correcting a rejected initial write and saving again', async () => {
+  (saveCareer as jest.Mock).mockRejectedValueOnce(new ApiError(400, 'invalid'));
+  render(<CareerEditor type="education" category="Schule" entry={entry} onClose={close} />);
+  const institution = await screen.findByLabelText(/career.fields.institution/);
+
+  fireEvent.click(screen.getByRole('button', { name: 'career.save' }));
+  expect(await screen.findByText('careerDraft.rejected')).toBeInTheDocument();
+  expect(institution).toBeEnabled();
+  fireEvent.change(institution, { target: { value: 'Corrected' } });
+  fireEvent.click(screen.getByRole('button', { name: 'career.save' }));
+  await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
+  expect(saveCareer).toHaveBeenCalledTimes(2);
+});
+
+it('blocks retry and reports partial changes after a rejected upload', async () => {
+  (uploadCareerFile as jest.Mock).mockRejectedValue(
+    new ApiError(413, 'backend.error.validation.quotaExceeded')
+  );
+  render(<CareerEditor type="education" category="Schule" entry={entry} onClose={close} />);
+  await screen.findByText('1.pdf');
+  fireEvent.change(screen.getByLabelText('careerFiles.upload'), {
+    target: { files: [new File(['a'], 'new.pdf')] },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'career.save' }));
+  expect(await screen.findByText('careerDraft.rejectedBlocked')).toBeInTheDocument();
+  expect(screen.getByText('careerDraft.partial')).toBeInTheDocument();
+  expect(screen.getByText('careerFiles.quotaExceeded')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'career.save' })).toBeDisabled();
+  expect(screen.getByText('new.pdf')).toBeInTheDocument();
+  expect(uploadCareerFile).toHaveBeenCalledTimes(1);
+});
+
 it('allows files on a new entry and creates it only on save', async () => {
   render(<CareerEditor type="education" category="Schule" onClose={close} />);
   const institution = await screen.findByLabelText(/career.fields.institution/);

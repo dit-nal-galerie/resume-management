@@ -90,6 +90,7 @@ final class CareerEntryFileControllerTest extends TestCase
     );
     self::assertSame($this->png, (string) $download->getBody());
     self::assertSame('image/png', $download->getHeaderLine('Content-Type'));
+    self::assertSame('nosniff', $download->getHeaderLine('X-Content-Type-Options'));
     self::assertSame('private, no-store', $download->getHeaderLine('Cache-Control'));
     self::assertStringContainsString('proof.png', $download->getHeaderLine('Content-Disposition'));
     $foreign = $this->controller->handle(

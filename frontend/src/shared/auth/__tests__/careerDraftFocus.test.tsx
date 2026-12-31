@@ -352,8 +352,11 @@ it('shows a known quota rejection after the confirmed update', async () => {
     target: { files: [new File(['x'], 'selected.pdf', { type: 'application/pdf' })] },
   });
   fireEvent.click(screen.getByRole('button', { name: 'career.save' }));
-  expect(await screen.findByText('careerDraft.rejected')).toBeVisible();
+  expect(await screen.findByText('careerDraft.rejectedBlocked')).toBeVisible();
   expect(screen.getByText('careerDraft.unconfirmedStep')).toBeVisible();
   expect(screen.getByText('careerFiles.quotaExceeded')).toBeVisible();
-  expect(screen.getByRole('button', { name: 'career.save' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'career.save' })).toBeDisabled();
+  expect(
+    mockRequest.mock.calls.filter(([, options]) => options?.method).map(([path]) => path)
+  ).toEqual(['/me/education/8', '/me/education/8/files']);
 });

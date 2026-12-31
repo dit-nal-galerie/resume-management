@@ -48,19 +48,33 @@ export default function ProtectedContent({
       }
     };
 
-    suppress();
-    const observer = new MutationObserver(suppress);
-
-    observer.observe(document.body, { childList: true, subtree: true });
-
-    return () => {
-      observer.disconnect();
+    const restore = () => {
       saved.forEach((value, element) => {
         element.inert = value.inert;
         element.style.opacity = value.opacity;
         if (value.aria === null) element.removeAttribute('aria-hidden');
         else element.setAttribute('aria-hidden', value.aria);
       });
+    };
+
+    let observer: MutationObserver | undefined;
+    try {
+      suppress();
+      observer = new MutationObserver((records) => {
+        // Changes inside suppressed portals or the protected subtree cannot add
+        // siblings to the ancestor chain and need no further traversal.
+        if (records.some(({ target }) => target !== root && target.contains(root))) suppress();
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    } catch (error) {
+      observer?.disconnect();
+      restore();
+      throw error;
+    }
+
+    return () => {
+      observer?.disconnect();
+      restore();
     };
   }, [hidden]);
 

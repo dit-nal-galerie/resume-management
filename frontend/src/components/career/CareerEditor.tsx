@@ -133,7 +133,10 @@ export default function CareerEditor({
         ) {
           setDiscarded(true);
           setDraft(undefined);
-        } else refresh();
+        } else {
+          if (!draft.isBlocked) setStarted(false);
+          refresh();
+        }
       }
     } finally {
       lock.current = false;
@@ -188,7 +191,13 @@ export default function CareerEditor({
           {sessionChanged && <p role="alert">{t('careerDraft.session')}</p>}
           {draft.failure && (
             <div role="alert">
-              <p>{t(`careerDraft.${draft.failure.outcome}`)}</p>
+              <p>
+                {t(
+                  draft.failure.outcome === 'rejected' && draft.isBlocked
+                    ? 'careerDraft.rejectedBlocked'
+                    : `careerDraft.${draft.failure.outcome}`
+                )}
+              </p>
               <p>
                 {t('careerDraft.unconfirmedStep', {
                   step: t(`careerDraft.steps.${draft.failure.operation}`),

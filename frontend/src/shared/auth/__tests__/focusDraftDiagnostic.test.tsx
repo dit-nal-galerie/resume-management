@@ -69,3 +69,42 @@ it('discards the draft when the verified sid changes', async () => {
   fireEvent.focus(window);
   await waitFor(() => expect(screen.getByLabelText('draft')).toHaveValue(''));
 });
+
+it.each([
+  ['same session', 'a', 'unsaved'],
+  ['different session', 'b', ''],
+])(
+  'keeps the draft hidden after a temporary failure and retries with %s',
+  async (_label, sid, expected) => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    (getUserProfile as jest.Mock)
+      .mockResolvedValueOnce({ loginid: 1, sid: 'a'.repeat(43) })
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({ loginid: 1, sid: sid.repeat(43) });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={['/career']}>
+          <ProtectedSession>
+            <Draft />
+          </ProtectedSession>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    const input = await screen.findByLabelText('draft');
+
+    client.setQueryData(['private-data'], 'cached');
+    fireEvent.change(input, { target: { value: 'unsaved' } });
+    fireEvent.focus(window);
+    const alert = await screen.findByRole('alert');
+
+    expect(input).not.toBeVisible();
+    expect(screen.getByText('Private portal')).not.toBeVisible();
+    expect(client.getQueryData(['private-data'])).toBe('cached');
+    fireEvent.focus(window);
+    expect(input).not.toBeVisible();
+    fireEvent.click(alert.querySelector('button')!);
+    await waitFor(() => expect(screen.getByLabelText('draft')).toHaveValue(expected));
+    expect(client.getQueryData(['private-data'])).toBe(sid === 'a' ? 'cached' : undefined);
+  }
+);

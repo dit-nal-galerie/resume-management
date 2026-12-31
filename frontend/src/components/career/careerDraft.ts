@@ -176,7 +176,9 @@ export class CareerDraft {
               ? 'rejected'
               : 'unknown';
 
-      this.blocked = outcome !== 'rejected' || status === 401 || status === 403;
+      this.blocked =
+        outcome !== 'rejected' || status === 401 || status === 403 || this._journal.length > 0;
+      if (!this.blocked) this.started = false;
       this._failure = { operation, outcome, error };
 
       return false;

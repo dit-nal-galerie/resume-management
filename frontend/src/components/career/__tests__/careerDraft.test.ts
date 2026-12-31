@@ -57,7 +57,7 @@ it('stages everything and cancel does not mutate', () => {
   expect(reorder).not.toHaveBeenCalled();
 });
 
-it('uses full snapshots, journals operations and retains the created id across a safe retry', async () => {
+it('retains the created id and blocks retry after a rejected upload', async () => {
   const draft = new CareerDraft('education', 5, values);
 
   draft.add(new File(['x'], 'a.pdf'));
@@ -65,9 +65,10 @@ it('uses full snapshots, journals operations and retains the created id across a
   expect(await draft.save()).toBe(false);
   expect(draft.id).toBe(8);
   expect(draft.journal.map((entry) => entry.operation)).toEqual(['create']);
-  expect(await draft.save()).toBe(true);
+  expect(draft.isBlocked).toBe(true);
+  expect(await draft.save()).toBe(false);
   expect(save).toHaveBeenCalledTimes(1);
-  expect(draft.journal.map((entry) => entry.operation)).toEqual(['create', 'upload']);
+  expect(upload).toHaveBeenCalledTimes(1);
 });
 
 it.each([
@@ -87,10 +88,10 @@ it.each([
     expect(draft.journal.map((item) => item.operation)).toEqual(['create']);
     expect(draft.failure?.operation).toBe('upload');
     expect(draft.failure?.outcome).toBe(outcome);
-    expect(draft.isBlocked).toBe(outcome === 'unknown');
-    expect(await draft.save()).toBe(outcome === 'rejected');
+    expect(draft.isBlocked).toBe(true);
+    expect(await draft.save()).toBe(false);
     expect(save).toHaveBeenCalledTimes(1);
-    expect(upload).toHaveBeenCalledTimes(outcome === 'rejected' ? 2 : 1);
+    expect(upload).toHaveBeenCalledTimes(1);
   }
 );
 
@@ -124,7 +125,7 @@ it('deletes against sequential complete snapshots and reorders only with expecte
   ]);
 });
 
-it('retains confirmed deletes on rejection and retries with the reduced snapshot', async () => {
+it('retains confirmed deletes and blocks retry after rejection', async () => {
   const draft = new CareerDraft('education', 5, values, 8, [file(1), file(2), file(4)]);
 
   draft.remove('existing:1');
@@ -132,9 +133,28 @@ it('retains confirmed deletes on rejection and retries with the reduced snapshot
   remove.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new ApiError(400, 'invalid'));
   expect(await draft.save()).toBe(false);
   expect(draft.journal.map((entry) => entry.operation)).toEqual(['update', 'delete']);
-  expect(await draft.save()).toBe(true);
-  expect(remove).toHaveBeenLastCalledWith('education', 8, 2, 5, [file(2), file(4)], undefined);
+  expect(await draft.save()).toBe(false);
+  expect(remove).toHaveBeenCalledTimes(2);
   expect(save).toHaveBeenCalledTimes(1);
+});
+
+it('allows correction after a rejected initial write without confirmed changes', async () => {
+  const draft = new CareerDraft('education', 5, values);
+
+  save
+    .mockRejectedValueOnce(new ApiError(400, 'invalid'))
+    .mockResolvedValueOnce({ ...values, id: 8 });
+  expect(await draft.save()).toBe(false);
+  expect(draft.isBlocked).toBe(false);
+  draft.setValues({ ...values, institution: 'Corrected' });
+  expect(await draft.save()).toBe(true);
+  expect(save).toHaveBeenLastCalledWith(
+    'education',
+    { ...values, institution: 'Corrected' },
+    undefined,
+    5,
+    undefined
+  );
 });
 
 it.each([new ApiError(0, 'network'), new ApiError(500, 'server'), new ApiError(409, 'conflict')])(

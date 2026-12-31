@@ -78,6 +78,9 @@ export function useProtectedSession() {
     const unsubscribe = subscribeSessionChanges(invalidate);
     const onFocus = () => {
       if (protectedRoute) {
+        // A recheck is already in progress or awaiting retry. Keep its hidden
+        // draft until verification; real session-change events still invalidate it.
+        if (preserved.current?.route === checkKey) return;
         if (!sessionChangePending() && consumeFilePickerFocus()) {
           void recoverAbandonedSessionChanges();
 
@@ -156,13 +159,24 @@ export function useProtectedSession() {
       })
       .catch((error: unknown) => {
         if (!active || generation !== sessionGeneration()) return;
-        preserved.current = null;
-        queryClient.clear();
-        setMountKey((value) => value + 1);
         if (error instanceof ApiError && error.status === 401) {
+          preserved.current = null;
+          queryClient.clear();
+          setMountKey((value) => value + 1);
           navigate('/login', { replace: true, state: { sessionLost: true } });
 
           return;
+        }
+        const temporary =
+          !(error instanceof ApiError) ||
+          error.status === 0 ||
+          error.status >= 500 ||
+          [408, 425, 429].includes(error.status);
+
+        if (!temporary || !preserved.current) {
+          preserved.current = null;
+          queryClient.clear();
+          setMountKey((value) => value + 1);
         }
         setCheck({
           route: checkKey,
@@ -190,7 +204,7 @@ export function useProtectedSession() {
       !pending &&
       !emergency &&
       check.route === checkKey &&
-      check.status === 'loading' &&
+      check.status !== 'allowed' &&
       preserved.current?.route === checkKey,
     mountKey,
     retry: () => {
