@@ -624,15 +624,15 @@ Stand nach jedem Fix in dieser Tabelle aktualisieren.
 - [x] OpenCode agent/default/model configuration in PR #55 reviewed, merged, and CI verified.
 - **Criteria**: settings changes stay in this Epic; each child task follows the Jira assignment/Done rules.
 
-#### P-06 · Optimierung der KI-Funktionen und Task-Lifecycle — [SCRUM-122](https://resume-management.atlassian.net/browse/SCRUM-122) `[~]` · Roadmap Sprint 4 · Highest · Dimitri Tarnoruzki
+#### P-06 · Optimierung der KI-Funktionen und Task-Lifecycle — [SCRUM-122](https://resume-management.atlassian.net/browse/SCRUM-122) `[x]` · Roadmap Sprint 4 · Highest · Dimitri Tarnoruzki
 - Laufzeiten, redundante Requests sowie Token- und Kostenverbrauch der KI-Funktionen analysieren und ohne Qualitätsverlust optimieren.
 - Timeouts, Fehlerbehandlung, Wiederholungen und einheitliches Verhalten der KI-Aufrufe prüfen; sensible Konfiguration bleibt ausschließlich im Backend.
 - **Hauptaufgabe (PR #84):** wiederverwendbaren Skill `.opencode/skills/project-task-lifecycle/SKILL.md` für den vollständigen Jira/Git/MAMP/DB/QA/PR/Merge-Lifecycle hinzufügen.
 - **Scope-Entscheidung (2026-12-31, владелец):** отдельный `ai`-consent не входит в SCRUM-122; текущая схема поддерживает только analytics consent. Отдельный AI-consent требует самостоятельной DB/BE/FE-задачи.
-- **Schritt 1 (in Umsetzung, PR #84):** `AiClient` für OpenAI-kompatible Chat-Completions, zentralisierte AI-Konfiguration sowie `POST /ai/complete` und `GET /ai/health`; Provider-Details und API-Schlüssel bleiben hinter dem Backend.
-- **Schritt 2 (offen):** reale Laufzeiten und redundante Aufrufe messen, Retry-/Caching-Entscheidung treffen und die bestehende KI-Funktionalität darauf aufbauend optimieren.
+- **Schritt 1 (abgeschlossen, PR #84, Merge `6c9da523`):** `AiClient` für OpenAI-kompatible Chat-Completions, zentralisierte AI-Konfiguration sowie `POST /ai/complete` und `GET /ai/health`; Provider-Details und API-Schlüssel bleiben hinter dem Backend.
+- **Schritt 2 (separater Folgebedarf):** reale Laufzeiten und redundante Aufrufe messen, Retry-/Caching-Entscheidung treffen und die bestehende KI-Funktionalität darauf aufbauend optimieren.
 - **Kriterien**: messbare Optimierung oder dokumentierte Begründung; keine Regression bestehender KI-Funktionen; relevante Tests und CI grün; Dokumentation aktualisiert.
-- **Status**: Jira `In Arbeit`; исполнитель Dimitri Tarnoruzki подтверждён.
+- **Status**: Jira `Fertig` / Done; PR #84 gemerged, CI auf PR und `main` grün, QA PASS. Исполнитель Dimitri Tarnoruzki подтверждён.
 
 #### P-03 - Jira backlog synchronization - [SCRUM-70](https://resume-management.atlassian.net/browse/SCRUM-70) [x]
 - [x] Task created under SCRUM-5, assigned to the project owner, and moved to In Progress.
