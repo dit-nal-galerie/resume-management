@@ -57,11 +57,17 @@ final class AiController
   public function health(Request $request, Response $response): Response
   {
     try {
-      if ($this->client === null) {
+      $client = $this->client;
+      if ($client === null) {
         $env = getenv('APP_ENV') ?: 'production';
-        new AiClient(\App\Config\ConfigLoader::load($env));
+        $client = new AiClient(\App\Config\ConfigLoader::load($env));
       }
-      return $this->json($response, ['success' => true, 'available' => true]);
+      $available = $client->isConfigured();
+      return $this->json(
+        $response,
+        ['success' => true, 'available' => $available],
+        $available ? 200 : 503,
+      );
     } catch (\Throwable) {
       return $this->json($response, ['success' => true, 'available' => false], 503);
     }

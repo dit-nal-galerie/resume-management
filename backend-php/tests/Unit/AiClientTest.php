@@ -36,6 +36,18 @@ final class AiClientTest extends TestCase
     new AiClient(['AI_BASE_URL' => 'file:///secret', 'AI_API_KEY' => 'x', 'AI_MODEL' => 'm']);
   }
 
+  public function testReportsValidConfigurationWithoutCallingProvider(): void
+  {
+    $transportCalled = false;
+    $client = new AiClient($this->config(), function () use (&$transportCalled): array {
+      $transportCalled = true;
+      return ['status' => 200, 'body' => '{}'];
+    });
+
+    self::assertTrue($client->isConfigured());
+    self::assertFalse($transportCalled);
+  }
+
   public function testRejectsEmptyPrompt(): void
   {
     $client = new AiClient($this->config(), fn() => ['status' => 200, 'body' => '{}']);

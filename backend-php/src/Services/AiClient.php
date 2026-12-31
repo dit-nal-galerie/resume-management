@@ -119,6 +119,18 @@ final class AiClient
     return ['content' => $content];
   }
 
+  /**
+   * Reports whether the client has a usable configuration without contacting the provider.
+   */
+  public function isConfigured(): bool
+  {
+    return $this->endpoint !== '' &&
+      trim($this->apiKey) !== '' &&
+      trim($this->model) !== '' &&
+      $this->timeout >= 1 &&
+      $this->timeout <= 120;
+  }
+
   private function isUnsafeResolvedHost(string $host): bool
   {
     $addresses = gethostbynamel($host) ?: [];
