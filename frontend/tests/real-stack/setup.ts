@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { spawn, ChildProcess } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 const root = path.resolve(__dirname, '../../..');
@@ -43,8 +44,6 @@ export default async function setup() {
   const user = process.env.REAL_STACK_DB_USER;
   const password = process.env.REAL_STACK_DB_PASSWORD;
   const serverUuid = process.env.REAL_STACK_DB_SERVER_UUID;
-  const login = process.env.REAL_STACK_LOGIN;
-  const loginPassword = process.env.REAL_STACK_PASSWORD;
   const dev = JSON.parse(readFileSync(path.join(root, 'config/dev.json'), 'utf8')) as {
     DB_PORT: string | number;
   };
@@ -59,15 +58,24 @@ export default async function setup() {
     !user ||
     !password ||
     !serverUuid ||
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(serverUuid) ||
-    !login ||
-    !loginPassword
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(serverUuid)
   ) {
     throw new Error('Missing real-stack environment or MAMP port does not match config/dev.json');
   }
 
   const instance = randomBytes(32).toString('hex');
+  const diagnosticDirectory = path.join(os.tmpdir(), 'opencode');
+  mkdirSync(diagnosticDirectory, { recursive: true, mode: 0o700 });
+  chmodSync(diagnosticDirectory, 0o700);
+  const diagnosticLog = path.join(
+    diagnosticDirectory,
+    `real-stack-${randomBytes(16).toString('hex')}.log`
+  );
+  writeFileSync(diagnosticLog, '', { flag: 'wx', mode: 0o600 });
   const marker = `realstack-${randomBytes(16).toString('hex')}`;
+  const login = `rs_${randomBytes(16).toString('hex')}`;
+  const loginPassword = randomBytes(32).toString('base64url');
+  const email = `${login}@example.invalid`;
   const env = { ...process.env };
 
   // Neither inherited overrides nor an existing Vite URL may redirect the run.
@@ -83,13 +91,19 @@ export default async function setup() {
     DB_PASSWORD: password,
     REAL_STACK_DB_PORT: port,
     REAL_STACK_DB_SERVER_UUID: serverUuid,
+    REAL_STACK_DIAGNOSTIC_LOG: diagnosticLog,
     REAL_STACK_INSTANCE: instance,
     REAL_STACK_MARKER: marker,
+    REAL_STACK_LOGIN: login,
+    REAL_STACK_PASSWORD: loginPassword,
+    REAL_STACK_EMAIL: email,
     CORS_ORIGINS: 'http://127.0.0.1:43177',
     VITE_API_URL_PHP: 'http://127.0.0.1:43178',
   });
   process.env.REAL_STACK_MARKER = marker;
-  console.log(`Real-stack cleanup marker: ${marker}`);
+  process.env.REAL_STACK_LOGIN = login;
+  process.env.REAL_STACK_PASSWORD = loginPassword;
+  process.env.REAL_STACK_EMAIL = email;
 
   const backend = spawn(
     php,

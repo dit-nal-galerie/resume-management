@@ -5,20 +5,39 @@ declare(strict_types=1);
 // checked both its effective config and the connected database for this request.
 require __DIR__ . '/../../../backend-php/vendor/autoload.php';
 require __DIR__ . '/serverUuidGuard.php';
+require __DIR__ . '/mutationGuard.php';
+require __DIR__ . '/runScopeGuard.php';
+require __DIR__ . '/jwtGuard.php';
 
 use App\Config\ConfigLoader;
 use App\Config\DB;
+use Firebase\JWT\JWT;
+use Firebase\JWT\Key;
+
+// Match public/index.php's immutable dotenv loading before reading $_ENV. This
+// keeps the guard and application on one effective secret (process env wins).
+foreach ([__DIR__ . '/../../../backend-php/.env', __DIR__ . '/../../../config/.env'] as $envFile) {
+  if (is_file($envFile)) {
+    \Dotenv\Dotenv::createImmutable(dirname($envFile), basename($envFile))->safeLoad();
+  }
+}
 
 try {
   $marker = getenv('REAL_STACK_MARKER');
   $instance = getenv('REAL_STACK_INSTANCE');
+  $login = getenv('REAL_STACK_LOGIN');
+  $email = getenv('REAL_STACK_EMAIL');
+  $password = getenv('REAL_STACK_PASSWORD');
   if (
     getenv('APP_ENV') !== 'ki' ||
     getenv('DB_DATABASE') !== 'bewerbungs_test' ||
     !is_string($marker) ||
     !preg_match('/^realstack-[a-f0-9]{32}$/D', $marker) ||
     !is_string($instance) ||
-    !preg_match('/^[a-f0-9]{64}$/D', $instance)
+    !preg_match('/^[a-f0-9]{64}$/D', $instance) ||
+    !is_string($login) ||
+    !is_string($email) ||
+    !is_string($password)
   ) {
     throw new RuntimeException('Invalid harness configuration');
   }
@@ -39,8 +58,7 @@ try {
     getenv('REAL_STACK_DB_SERVER_UUID'),
     fn(string $sql) => $db->query($sql)->fetchColumn(),
   );
-  // Refuse to create an entry if the attachment migration is not installed:
-  // otherwise cleanup might be unable to inspect cascading attachments.
+  // Fail closed when the career attachment schema is unavailable.
   $db->query('SELECT id, userid, institution FROM user_education LIMIT 0');
   $db->query('SELECT id, education_id, file_name FROM career_entry_files LIMIT 0');
 
@@ -52,74 +70,134 @@ try {
     return;
   }
 
-  // Whitelist mutations. Even a selector failure or an accidental UI action
-  // cannot delete/edit an existing entry or attachment from the account.
-  if (!in_array($method, ['GET', 'HEAD', 'OPTIONS'], true)) {
-    if ($method === 'POST' && $path === '/me/education') {
-      $body = json_decode((string) file_get_contents('php://input'), true);
-      if (!is_array($body) || ($body['institution'] ?? null) !== $marker) {
-        throw new RuntimeException('Unmarked entry');
+  // Registration/login are the only unauthenticated exceptions. All other
+  // reads and writes are bound to the run's JWT and current DB ownership rows.
+  $runAccount = false;
+  $runEducation = false;
+  $claims = null;
+  $accountRow = false;
+  if (!in_array($path, ['/createOrUpdateUser', '/login'], true)) {
+    $token = $_COOKIE['token'] ?? null;
+    if (!is_string($token) || $token === '') {
+      throw new RuntimeException('Missing run account JWT');
+    }
+    $claims = JWT::decode($token, new Key(realStackJwtSecret($_ENV), 'HS256'));
+    $account = $db->prepare(
+      'SELECT a.id AS loginid, a.loginname, u.userid, u.email FROM authentification a JOIN users u ON u.loginid = a.id WHERE a.loginname = ? AND u.email = ?',
+    );
+    $account->execute([$login, $email]);
+    $accountRow = $account->fetch(PDO::FETCH_ASSOC);
+    $runAccount = realStackClaimsMatchAccount($claims, $accountRow, $login, $email);
+    $expectedLoginId = $_SERVER['HTTP_X_EXPECTED_LOGIN_ID'] ?? null;
+    if (
+      $expectedLoginId !== null &&
+      (!is_string($expectedLoginId) ||
+        !hash_equals((string) ($claims->loginid ?? ''), $expectedLoginId))
+    ) {
+      throw new RuntimeException('Expected identity header does not match JWT');
+    }
+    if (!$runAccount) {
+      throw new RuntimeException('JWT does not identify this test run account');
+    }
+    if (preg_match('#^/me/education/([1-9][0-9]*)/files(?:/[1-9][0-9]*)?$#D', $path, $entryMatch)) {
+      $record = $db->prepare(
+        'SELECT e.id, e.institution, u.loginid, u.userid FROM user_education e JOIN users u ON u.userid = e.userid WHERE e.id = ? AND e.institution = ? AND u.loginid = ? AND u.userid = ?',
+      );
+      $record->execute([
+        $entryMatch[1],
+        $marker,
+        (int) ($claims->loginid ?? 0),
+        (int) ($claims->userId ?? 0),
+      ]);
+      $runEducation = realStackEducationMatchesAccount(
+        $claims,
+        $accountRow,
+        $record->fetch(PDO::FETCH_ASSOC),
+        $login,
+        $email,
+        $marker,
+        (int) $entryMatch[1],
+      );
+      if (!$runEducation) {
+        throw new RuntimeException('Education record is not owned by this test run');
       }
+    }
+  }
+  assertRealStackRouteAllowed($method, $path, $runAccount, $runEducation);
+  if (!in_array($method, ['GET'], true)) {
+    $body = in_array($method, ['POST', 'PUT', 'PATCH'], true)
+      ? json_decode((string) file_get_contents('php://input'), true)
+      : null;
+    if ($method === 'POST' && $path === '/createOrUpdateUser') {
+      assertRealStackRegistrationAvailable(
+        function (string $candidate) use ($db): bool {
+          $check = $db->prepare('SELECT 1 FROM authentification WHERE loginname = ? LIMIT 1');
+          $check->execute([$candidate]);
+          return $check->fetchColumn() !== false;
+        },
+        function (string $candidate) use ($db): bool {
+          $check = $db->prepare('SELECT 1 FROM users WHERE email = ? LIMIT 1');
+          $check->execute([$candidate]);
+          return $check->fetchColumn() !== false;
+        },
+        $login,
+        $email,
+      );
+    }
+    if (
+      $method === 'POST' &&
+      preg_match('#^/me/education/[1-9][0-9]*/files$#D', $path) === 1 &&
+      (array_keys($_FILES) !== ['file'] ||
+        ($_FILES['file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK ||
+        ($_FILES['file']['size'] ?? 0) > 5 * 1024 * 1024)
+    ) {
+      throw new RuntimeException('Unexpected attachment upload payload');
+    }
+    assertRealStackMutationAllowed(
+      $method,
+      $path,
+      $body,
+      $marker,
+      $login,
+      $email,
+      $password,
+      $runAccount,
+      $runEducation,
+      $_FILES['file']['name'] ?? null,
+    );
+    if ($method === 'POST' && $path === '/me/education') {
       $check = $db->prepare('SELECT COUNT(*) FROM user_education WHERE institution = ?');
       $check->execute([$marker]);
       if ((int) $check->fetchColumn() !== 0) {
         throw new RuntimeException('Marker already exists');
       }
-    } elseif (
-      preg_match('#^/me/education/([1-9][0-9]*)(?:/files(?:/[1-9][0-9]*)?)?$#D', $path, $match)
-    ) {
-      $check = $db->prepare('SELECT institution FROM user_education WHERE id = ?');
-      $check->execute([$match[1]]);
-      if ($check->fetchColumn() !== $marker) {
-        throw new RuntimeException('Entry is not owned by this test run');
-      }
-      if ($method === 'DELETE' && $path === '/me/education/' . $match[1]) {
-        // All application attachment uploads take this same user-row lock.
-        // Keep it through Slim's entry deletion so a concurrent upload cannot
-        // appear between this check and the cascading delete.
-        $db->beginTransaction();
-        $owner = $db->prepare('SELECT userid FROM user_education WHERE id = ?');
-        $owner->execute([$match[1]]);
-        $userid = $owner->fetchColumn();
-        $lock = $db->prepare('SELECT loginid FROM users WHERE userid = ? FOR UPDATE');
-        $lock->execute([$userid]);
-        if ($lock->fetchColumn() === false) {
-          throw new RuntimeException('Entry owner missing');
-        }
-        $check = $db->prepare('SELECT institution FROM user_education WHERE id = ? AND userid = ?');
-        $check->execute([$match[1], $userid]);
-        if ($check->fetchColumn() !== $marker) {
-          throw new RuntimeException('Entry changed');
-        }
-        $check = $db->prepare('SELECT file_name FROM career_entry_files WHERE education_id = ?');
-        $check->execute([$match[1]]);
-        foreach ($check->fetchAll(PDO::FETCH_COLUMN) as $filename) {
-          if ($filename !== $marker . '.pdf') {
-            throw new RuntimeException('Entry contains a foreign attachment');
-          }
-        }
-      }
-      if ($method === 'DELETE' && preg_match('#/files/([1-9][0-9]*)$#D', $path, $file)) {
-        $check = $db->prepare(
-          'SELECT file_name FROM career_entry_files WHERE id = ? AND education_id = ?',
-        );
-        $check->execute([$file[1], $match[1]]);
-        if ($check->fetchColumn() !== $marker . '.pdf') {
-          throw new RuntimeException('Attachment is not owned by this test run');
-        }
-      }
-    } elseif (!($method === 'POST' && in_array($path, ['/login', '/me/consent'], true))) {
-      throw new RuntimeException('Mutation not permitted by harness');
     }
+  } elseif (
+    !in_array($path, ['/me', '/me/education'], true) &&
+    preg_match('#^/me/education/[1-9][0-9]*/files(?:/[1-9][0-9]*)?$#D', $path) !== 1
+  ) {
+    throw new RuntimeException('Read route not permitted by harness');
   }
 } catch (Throwable $e) {
-  http_response_code(503);
+  $status = 503;
+  $diagnostic = realStackGuardDiagnostic(
+    $e,
+    $_SERVER['REQUEST_METHOD'] ?? '',
+    parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '',
+    $status,
+  );
+  $diagnosticLog = getenv('REAL_STACK_DIAGNOSTIC_LOG');
+  if (is_string($diagnosticLog) && $diagnosticLog !== '') {
+    @file_put_contents(
+      $diagnosticLog,
+      gmdate('c') . ' ' . $diagnostic . PHP_EOL,
+      FILE_APPEND | LOCK_EX,
+    );
+  }
+  http_response_code($status);
   header('Content-Type: text/plain');
   echo 'Real-stack safety guard rejected request';
   return;
 }
 
 require __DIR__ . '/../../../backend-php/public/index.php';
-if ($db->inTransaction()) {
-  $db->commit();
-}
