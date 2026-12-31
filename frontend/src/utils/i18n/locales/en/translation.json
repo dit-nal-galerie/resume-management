@@ -1,4 +1,64 @@
 {
+  "careerDraft": {
+    "signInAgain": "Please sign out and sign in again to edit the entry securely.",
+    "loadFilesError": "The existing attachments could not be loaded. Close the window and try again.",
+    "prepareError": "The entry could not be prepared. Close the window and try again.",
+    "loading": "Preparing the entry…",
+    "rejected": "The operation was rejected. Correct the draft and try again, or close it.",
+    "rejectedBlocked": "The operation was rejected. This draft cannot be retried; close it and review what was saved before making further changes.",
+    "conflict": "The files changed elsewhere. Close and reload before making further changes.",
+    "unknown": "The result is unknown. Do not retry; close and reload to check what was saved.",
+    "session": "Your session changed. Close and reload to check the result.",
+    "partial": "{{count}} steps were confirmed. Saving is not atomic; some changes may already be visible.",
+    "entryId": "Entry ID: {{id}}",
+    "unconfirmedStep": "Unconfirmed step: {{step}}",
+    "steps": {
+      "create": "Create entry",
+      "update": "Update entry",
+      "delete": "Delete file",
+      "upload": "Upload file",
+      "reorder": "Save file order"
+    },
+    "operations": {
+      "create": "Entry created",
+      "update": "Entry updated",
+      "delete": "File deleted",
+      "upload": "File uploaded",
+      "reorder": "File order saved"
+    }
+  },
+  "fileUpload": {
+    "add": "Add file",
+    "save": "Upload selected files",
+    "cancel": "Cancel selection",
+    "saveError": "Upload failed. Please try again.",
+    "optional": "optional",
+    "preview": "File preview"
+  },
+  "careerFiles": {
+    "invalidType": "Only JPEG, PNG, WebP and PDF files are allowed. SVG and HTML are not supported.",
+    "pdfError": "The PDF could not be displayed. It may be damaged or password-protected.",
+    "pdfPrevious": "Previous page",
+    "pdfNext": "Next page",
+    "pdfPage": "Page {{page}} of {{total}}",
+    "title": "Attachments",
+    "upload": "Upload files (PDF, JPEG, PNG, WebP)",
+    "download": "Download",
+    "preview": "Preview",
+    "delete": "Delete",
+    "deleteFile": "Delete file",
+    "moveLeft": "Move file left",
+    "moveRight": "Move file right",
+    "confirmDelete": "Delete this attachment?",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "loading": "Loading or saving attachments…",
+    "error": "Could not process attachments. Please try again.",
+    "fileTooLarge": "The file is too large. The limit is 5 MiB per file.",
+    "quotaExceeded": "The storage limit has been reached. The total limit is 50 MiB.",
+    "conflict": "Attachments changed elsewhere. Check the current list and try again.",
+    "saveFirst": "Save the entry first to add attachments."
+  },
   "profileKeywords": {
     "menu": "Keywords",
     "loadingProfile": "Loading keywords…",
@@ -73,7 +133,8 @@
     "previewTitle": "Enlarged profile photo",
     "empty": "No profile photo.",
     "choose": "Choose profile photo",
-    "help": "JPEG, PNG or WebP, up to 5 MB. Selecting a file uploads it immediately.",
+    "help": "JPEG, PNG or WebP, up to 5 MB. Changes are saved with the profile.",
+    "partialSaveError": "The profile was saved, but the photo change failed. Your selection is retained; please save again.",
     "delete": "Delete profile photo",
     "invalidType": "Please choose a JPEG, PNG or WebP image.",
     "invalidSize": "The image must be larger than 0 and no larger than 5 MB.",
@@ -537,6 +598,9 @@
       "database": "An error occurred. Please try again later.",
       "methodNotAllowed": "Method not allowed",
       "validation": {
+        "invalidCareerFiles": "The attachment information is invalid. Please check your selection.",
+        "invalidBiographyEntry": "The biography entry is invalid. Please check your information.",
+        "invalidId": "The specified ID is invalid.",
         "invalidSkill": "Please enter a valid skill.",
         "missingFields": "All required fields must be filled in.",
         "missingRequiredFields": "Required fields are missing.",
@@ -565,6 +629,7 @@
         "invalid": "Invalid or expired token"
       },
       "auth": {
+        "identityChanged": "The signed-in account has changed. Please reload the page.",
         "wrongPassword": "Incorrect password.",
         "oldPasswordWrong": "Old password is incorrect.",
         "authNotFound": "Authentication not found.",
@@ -576,6 +641,9 @@
         "missingToken": "Token is required"
       },
       "notFound": {
+        "careerFileNotFound": "The attachment was not found.",
+        "careerEntryNotFound": "The career entry was not found.",
+        "biographyEntryNotFound": "The biography entry was not found.",
         "skillNotFound": "This skill was not found.",
         "userNotFound": "User not found.",
         "resumeNotFound": "Resume not found.",
@@ -584,6 +652,8 @@
         "route": "Route not found"
       },
       "conflict": {
+        "staleCareerFiles": "The attachments changed in the meantime. Please reload the current list.",
+        "sessionChanged": "The session has changed. Please reload the page and try again.",
         "skillExists": "This skill already exists.",
         "ambiguousProfile": "This action is temporarily blocked. Please contact support to have your profile checked.",
         "statusChanged": "The status changed in the meantime. Please refresh the application and review its current status before trying again.",

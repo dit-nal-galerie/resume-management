@@ -11,6 +11,7 @@ import Login from '../Login';
 import i18n from 'utils/i18n/i18n';
 import { ApiError } from '../../../shared/api/apiRequest';
 import { getUserAnredeAndName, login } from '../../../shared/api/queries';
+import ProtectedSession from '../../../shared/auth/ProtectedSession';
 
 jest.mock('../../../shared/api/queries', () => ({
   __esModule: true,
@@ -28,7 +29,7 @@ jest.mock('../../../shared/consent/ConsentContext', () => ({
 const mockLogin = login as jest.Mock;
 const mockGetAnredeAndName = getUserAnredeAndName as jest.Mock;
 
-const renderLogin = (sessionLost = false, logoutFailed = false) =>
+const renderLogin = (sessionLost = false, logoutFailed = false, protectedShell = false) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter
@@ -36,12 +37,18 @@ const renderLogin = (sessionLost = false, logoutFailed = false) =>
           { pathname: '/login', state: sessionLost ? { sessionLost, logoutFailed } : null },
         ]}
       >
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/resumes" element={<p>resumes-seite</p>} />
-          <Route path="/profile" element={<p>profil-seite</p>} />
-          <Route path="/restore" element={<p>restore-seite</p>} />
-        </Routes>
+        {protectedShell ? (
+          <ProtectedSession>
+            <Login />
+          </ProtectedSession>
+        ) : (
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/resumes" element={<p>resumes-seite</p>} />
+            <Route path="/profile" element={<p>profil-seite</p>} />
+            <Route path="/restore" element={<p>restore-seite</p>} />
+          </Routes>
+        )}
       </MemoryRouter>
     </QueryClientProvider>
   );
@@ -115,6 +122,16 @@ describe('Login (S-06 Fehlermodell)', () => {
     expect(screen.getByText('Überprüfen Sie den Benutzernamen')).toBeInTheDocument();
     expect(screen.getByText('Überprüfen Sie das Passwort')).toBeInTheDocument();
     expect(mockLogin).toHaveBeenCalledWith({ loginname: 'demo', password: 'falsch' });
+  });
+
+  it('preserves login errors through session transition notifications in the app shell', async () => {
+    mockLogin.mockRejectedValue(new ApiError(401, 'backend.error.auth.wrongPassword'));
+    renderLogin(false, false, true);
+    await submit('demo', 'falsch');
+
+    expect(await screen.findByText('Falsches Passwort')).toBeInTheDocument();
+    expect(screen.getByText('Überprüfen Sie den Benutzernamen')).toBeInTheDocument();
+    expect(screen.getByLabelText(/benutzername/i)).toHaveValue('demo');
   });
 
   it('zeigt bei Netzwerkfehlern (Status 0) nur den Key, ohne Feldfehler', async () => {

@@ -12,6 +12,7 @@ export default function KeywordsModal({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     let active = true;
+
     getUserProfile()
       .then((user) => {
         if (active) setKeywords(user.keywords ?? '');
@@ -19,6 +20,7 @@ export default function KeywordsModal({ onClose }: { onClose: () => void }) {
       .catch(() => {
         if (active) setFailed(true);
       });
+
     return () => {
       active = false;
     };

@@ -19,7 +19,10 @@ class PhotoService
       }
 
       // Replacement is accounted for as the post-write photo size.
-      $quota = new UploadQuotaService([fn(int $id): int => $this->documentBytes($id)]);
+      $quota = new UploadQuotaService([
+        fn(int $id): int => $this->documentBytes($id),
+        fn(int $id): int => $this->careerFileBytes($id),
+      ]);
       if ($quota->getUsedBytes($loginid) + $photo['size'] > UploadQuotaService::QUOTA_BYTES) {
         throw new UploadException('backend.error.validation.quotaExceeded');
       }
@@ -29,6 +32,34 @@ class PhotoService
       $update->bindValue(':loginid', $loginid, PDO::PARAM_INT);
       $update->execute();
     });
+  }
+
+  private function careerFileBytes(int $loginid): int
+  {
+    try {
+      $stmt = $this->db->prepare(
+        'SELECT COALESCE(SUM(f.file_size), 0) FROM career_entry_files f JOIN users u ON u.userid = f.userid WHERE u.loginid = :loginid',
+      );
+      $stmt->execute(['loginid' => $loginid]);
+      return (int) $stmt->fetchColumn();
+    } catch (\PDOException $error) {
+      $info = $error->errorInfo ?? [];
+      if (
+        $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite' &&
+        ($info[1] ?? null) === 1 &&
+        str_contains($info[2] ?? '', 'no such table: career_entry_files')
+      ) {
+        return 0;
+      }
+      if (
+        $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' &&
+        ($info[1] ?? null) === 1146 &&
+        preg_match("/^Table '[^']+\\.career_entry_files' doesn't exist$/", $info[2] ?? '') === 1
+      ) {
+        return 0;
+      }
+      throw $error;
+    }
   }
 
   private function documentBytes(int $loginid): int

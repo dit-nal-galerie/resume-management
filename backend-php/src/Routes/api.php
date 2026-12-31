@@ -16,6 +16,7 @@ use App\Controllers\BiographyController;
 use App\Controllers\SkillController;
 use App\Controllers\SkillListController;
 use App\Controllers\ProfileKeywordController;
+use App\Controllers\CareerEntryFileController;
 use App\Config\ConfigLoader;
 use App\Config\DB;
 use App\Middleware\ExpectedLoginIdMiddleware;
@@ -94,6 +95,18 @@ return function (App $app) {
   $app
     ->map(['GET', 'PUT', 'DELETE'], '/me/{type:education|experience}/{id}', [
       BiographyController::class,
+      'handle',
+    ])
+    ->add(new ExpectedLoginIdMiddleware());
+  $app
+    ->map(['GET', 'POST', 'PUT'], '/me/{type:education|experience}/{id}/files', [
+      CareerEntryFileController::class,
+      'handle',
+    ])
+    ->add(new ExpectedLoginIdMiddleware());
+  $app
+    ->map(['GET', 'DELETE'], '/me/{type:education|experience}/{id}/files/{fileId}', [
+      CareerEntryFileController::class,
       'handle',
     ])
     ->add(new ExpectedLoginIdMiddleware());

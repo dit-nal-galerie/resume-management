@@ -67,4 +67,31 @@ class AuthServiceTest extends TestCase
 
     $this->assertNull(AuthService::getUserIdFromToken($request));
   }
+
+  public function testExpectedSessionIdMustMatchVerifiedTokenAndLegacyHeaderIsCompatible(): void
+  {
+    $sid = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+    $token = $this->makeToken(['loginid' => 42, 'sid' => $sid]);
+    $request = $this->makeRequest('POST', '/changeResumeStatus', [], [], $token);
+    $this->assertTrue(AuthService::expectedSessionMatches($request));
+    $this->assertTrue(
+      AuthService::expectedSessionMatches($request->withHeader('X-Expected-Session-Id', $sid)),
+    );
+    $this->assertFalse(
+      AuthService::expectedSessionMatches(
+        $request->withHeader('X-Expected-Session-Id', str_repeat('x', 43)),
+      ),
+    );
+    $legacy = $this->makeRequest(
+      'POST',
+      '/changeResumeStatus',
+      [],
+      [],
+      $this->makeToken(['loginid' => 42]),
+    );
+    $this->assertTrue(AuthService::expectedSessionMatches($legacy));
+    $this->assertFalse(
+      AuthService::expectedSessionMatches($legacy->withHeader('X-Expected-Session-Id', $sid)),
+    );
+  }
 }

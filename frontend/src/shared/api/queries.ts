@@ -17,6 +17,111 @@ export interface ApiResponse {
   error?: string;
 }
 
+export type CareerFileType = 'education' | 'experience';
+export type CareerFile = {
+  id: number;
+  name: string;
+  mime: string;
+  size: number;
+  displayOrder: number;
+  revision: number;
+};
+
+const careerFilesPath = (type: CareerFileType, id: number) => `/me/${type}/${id}/files`;
+
+export async function listCareerFiles(
+  type: CareerFileType,
+  id: number,
+  identity: number,
+  sid?: string
+): Promise<CareerFile[]> {
+  const result = await apiRequest<{ files: CareerFile[] }>(careerFilesPath(type, id), {
+    headers: {
+      'X-Expected-Login-Id': String(identity),
+      ...(sid ? { 'X-Expected-Session-Id': sid } : {}),
+    },
+  });
+
+  return result.files;
+}
+
+export async function uploadCareerFile(
+  type: CareerFileType,
+  id: number,
+  file: File,
+  identity: number,
+  sid?: string
+): Promise<CareerFile> {
+  const body = new FormData();
+
+  body.append('file', file);
+  const result = await apiRequest<{ file: CareerFile }>(careerFilesPath(type, id), {
+    method: 'POST',
+    body,
+    headers: {
+      'X-Expected-Login-Id': String(identity),
+      ...(sid ? { 'X-Expected-Session-Id': sid } : {}),
+    },
+  });
+
+  return result.file;
+}
+
+export async function reorderCareerFiles(
+  type: CareerFileType,
+  id: number,
+  files: CareerFile[],
+  identity: number,
+  sid?: string
+): Promise<void> {
+  await apiRequest(careerFilesPath(type, id), {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Expected-Login-Id': String(identity),
+      ...(sid ? { 'X-Expected-Session-Id': sid } : {}),
+    },
+    body: JSON.stringify({ files: files.map(({ id, revision }) => ({ id, revision })) }),
+  });
+}
+
+export async function deleteCareerFile(
+  type: CareerFileType,
+  id: number,
+  fileId: number,
+  identity: number,
+  snapshot?: CareerFile[],
+  sid?: string
+): Promise<void> {
+  await apiRequest(`${careerFilesPath(type, id)}/${fileId}`, {
+    method: 'DELETE',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Expected-Login-Id': String(identity),
+      ...(sid ? { 'X-Expected-Session-Id': sid } : {}),
+    },
+    ...(snapshot
+      ? { body: JSON.stringify({ files: snapshot.map(({ id, revision }) => ({ id, revision })) }) }
+      : {}),
+  });
+}
+
+export async function downloadCareerFile(
+  type: CareerFileType,
+  id: number,
+  fileId: number,
+  identity: number,
+  sid?: string
+): Promise<Blob> {
+  return apiRequest(`${careerFilesPath(type, id)}/${fileId}`, {
+    responseType: 'blob',
+    headers: {
+      'X-Expected-Login-Id': String(identity),
+      ...(sid ? { 'X-Expected-Session-Id': sid } : {}),
+    },
+  });
+}
+
 // ==================== Users ====================
 export async function login(payload: {
   loginname: string;
@@ -236,6 +341,7 @@ function readProfileKeywords(result: { success: true; keywords: string[] }): str
   ) {
     throw new ApiError(200, 'api.error.server');
   }
+
   return result.keywords;
 }
 

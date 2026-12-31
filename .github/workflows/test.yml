@@ -112,6 +112,32 @@ jobs:
           path: backend-php/coverage/clover.xml
           retention-days: 7
 
+  # Standalone real-stack guard unit tests: no database, E2E server or secrets.
+  real-stack-guards:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+
+      - name: Install backend dependencies
+        working-directory: backend-php
+        run: composer install --no-progress --no-interaction --prefer-dist
+
+      - name: Run real-stack guard unit tests
+        working-directory: backend-php
+        run: >-
+          vendor/bin/phpunit
+          ../frontend/tests/real-stack/ServerUuidGuardTest.php
+          ../frontend/tests/real-stack/MutationGuardTest.php
+          ../frontend/tests/real-stack/JwtGuardTest.php
+          ../frontend/tests/real-stack/DiagnosticLogPathGuardTest.php
+
   # Jest-Tests (frontend React/TS) mit LCOV-Coverage
   # Wichtig: jest laeuft AUS DEM REPO-ROOT mit --config, damit die SF:-Pfade
   # in lcov.info mit den Sonar-Pfaden (frontend/src) uebereinstimmen.
@@ -130,6 +156,13 @@ jobs:
       - name: Install dependencies
         # Kein package-lock.json im Repo -> npm install (workspace frontend)
         run: npm install --no-audit --no-fund
+
+      - name: Check real-stack PHP guard formatting
+        run: >-
+          node_modules/.bin/prettier
+          --plugin=@prettier/plugin-php
+          --parser=php
+          --check "frontend/tests/real-stack/*.php"
 
       - name: Run frontend tests with coverage
         run: node node_modules/jest/bin/jest.js --config frontend/jest.config.cjs --coverage --coverageReporters=lcov

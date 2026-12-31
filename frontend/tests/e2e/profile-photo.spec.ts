@@ -9,13 +9,19 @@ for (const width of [320, 375, 768, 1024]) {
       route.fulfill({ json: { name: 'Demo', anredeText: '' } })
     );
     await page.route(apiPath('/me'), (route) =>
-      route.fulfill({ json: { loginid: 1, loginname: 'demo', email: 'demo@example.com' } })
+      route.fulfill({
+        json: { loginid: 1, loginname: 'demo', email: 'demo@example.com', password: 'password' },
+      })
+    );
+    await page.route(apiPath('/createOrUpdateUser'), (route) =>
+      route.fulfill({ json: { success: true } })
     );
     await page.route(apiPath('/getAnrede'), (route) => route.fulfill({ json: [] }));
     await page.route(apiPath('/me/consent'), (route) =>
       route.fulfill({ json: { success: true, consent: null } })
     );
     let uploaded = false;
+    let deleted = false;
 
     await page.route(apiPath('/me/photo'), async (route) => {
       const method = route.request().method();
@@ -28,21 +34,36 @@ for (const width of [320, 375, 768, 1024]) {
         expect(route.request().postData()).toContain('name="file"');
         uploaded = true;
       }
-      if (method === 'DELETE') expect(uploaded).toBe(true);
+      if (method === 'DELETE') {
+        expect(uploaded).toBe(true);
+        deleted = true;
+      }
 
       return route.fulfill({ json: { success: true } });
     });
     await gotoPage(page, '/profile');
     await expect(page.getByRole('button', { name: 'Profilfoto vergrößern' })).toHaveCount(0);
-    await page.getByLabel('Profilfoto auswählen').setInputFiles({
+    await expect(page.getByLabel('Profilfoto auswählen')).not.toHaveAttribute('multiple');
+    await expect(page.getByRole('button', { name: 'Datei hinzufügen' })).toBeVisible();
+    const photo = {
       name: 'photo.png',
       mimeType: 'image/png',
       buffer: Buffer.from(
         'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aXcAAAAASUVORK5CYII=',
         'base64'
       ),
-    });
+    };
+
+    await page.getByLabel('Profilfoto auswählen').setInputFiles(photo);
+    await expect(page.getByText('photo.png')).toBeVisible();
+    expect(uploaded).toBe(false);
+    await page.getByRole('button', { name: 'Profilfoto löschen' }).click();
+    await expect(page.getByText('photo.png')).toHaveCount(0);
+    expect(uploaded).toBe(false);
+    await page.getByLabel('Profilfoto auswählen').setInputFiles(photo);
+    expect(uploaded).toBe(false);
     await expect(page.getByAltText('Aktuelles Profilfoto')).toBeVisible();
+    expect(uploaded).toBe(false);
     const preview = page.getByRole('button', { name: 'Profilfoto vergrößern' });
 
     await preview.focus();
@@ -65,9 +86,14 @@ for (const width of [320, 375, 768, 1024]) {
     await dialog.getByRole('button', { name: 'Schließen' }).click();
     await expect(dialog).toBeHidden();
     await expect(preview).toBeFocused();
+    await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+    await expect.poll(() => uploaded).toBe(true);
     await page.getByRole('button', { name: 'Profilfoto löschen' }).click();
     await expect(page.getByText('Kein Profilfoto vorhanden.')).toBeVisible();
     await expect(preview).toHaveCount(0);
+    expect(deleted).toBe(false);
+    await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+    await expect.poll(() => deleted).toBe(true);
     expect(await page.evaluate(() => document.scrollingElement!.scrollWidth <= innerWidth)).toBe(
       true
     );

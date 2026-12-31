@@ -11,6 +11,7 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     let keywords = 'old, react';
     let saveRequests = 0;
+
     await page.route(apiPath('/meanrede'), (route) =>
       route.fulfill({ json: { name: 'Demo', anredeText: '' } })
     );
@@ -30,6 +31,7 @@ for (const viewport of [
     await page.route(apiPath('/me/keywords'), (route) => {
       saveRequests++;
       const values = route.request().postDataJSON().keywords as string[];
+
       if (values.some((value) => value.includes(' '))) {
         return route.fulfill({
           status: 400,
@@ -37,6 +39,7 @@ for (const viewport of [
         });
       }
       keywords = values.join(', ');
+
       return route.fulfill({ json: { success: true, keywords: values } });
     });
     await gotoPage(page, '/profile');
@@ -45,6 +48,7 @@ for (const viewport of [
     await page.getByRole('menuitem', { name: 'Keywords' }).click();
     const dialog = page.getByRole('dialog', { name: 'Profil-Schlüsselwörter' });
     const input = dialog.getByLabel('Neues Schlüsselwort');
+
     await expect(dialog.getByText('old', { exact: true })).toBeVisible();
     await expect(dialog.getByText('react', { exact: true })).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Schlüsselwörter generieren' })).toHaveCount(0);
@@ -72,6 +76,7 @@ for (const viewport of [
     await page.getByRole('button', { name: 'Menü' }).click();
     await page.getByRole('menuitem', { name: 'Keywords' }).click();
     const reopened = page.getByRole('dialog', { name: 'Profil-Schlüsselwörter' });
+
     await expect(reopened.getByText('react', { exact: true })).toBeVisible();
     await expect(reopened.getByText('project', { exact: true })).toBeVisible();
     await expect(reopened.getByText('management', { exact: true })).toBeVisible();
@@ -84,6 +89,7 @@ for (const viewport of [
 test('Keywords disables adding at the 20 keyword limit', async ({ page }) => {
   const keywords = Array.from({ length: 20 }, (_, index) => `kw${index}`);
   let saveRequests = 0;
+
   await page.route(apiPath('/meanrede'), (route) =>
     route.fulfill({ json: { name: 'Demo', anredeText: '' } })
   );
@@ -102,6 +108,7 @@ test('Keywords disables adding at the 20 keyword limit', async ({ page }) => {
   );
   await page.route(apiPath('/me/keywords'), (route) => {
     saveRequests++;
+
     return route.fulfill({
       status: 400,
       json: { success: false, error: 'backend.error.validation.invalidKeywords' },
@@ -112,8 +119,10 @@ test('Keywords disables adding at the 20 keyword limit', async ({ page }) => {
   await page.getByRole('menuitem', { name: 'Keywords' }).click();
   const dialog = page.getByRole('dialog', { name: 'Profil-Schlüsselwörter' });
   const list = dialog.getByRole('list', { name: 'Schlüsselwörter' });
+
   await expect(list.locator('li[data-keyword-index]')).toHaveCount(20);
   const addButton = dialog.getByRole('button', { name: 'Schlüsselwort hinzufügen' });
+
   await expect(addButton).toBeVisible();
   await expect(addButton).toBeDisabled();
   await expect(list.locator('li[data-keyword-index]')).toHaveCount(20);

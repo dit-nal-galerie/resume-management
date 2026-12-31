@@ -40,10 +40,12 @@ export function useProfileKeywords(
             : Array.from(normalized.join(',')).length > 500
               ? 'profileKeywords.tooLong'
               : '';
+
       if (error) {
         setMessage(error);
         setIsError(true);
         setInputError(true);
+
         return false;
       }
     }
@@ -53,8 +55,10 @@ export function useProfileKeywords(
     clearError();
     try {
       const result = await saveProfileKeywords(next);
+
       setKeywords(result);
       setMessage('profileKeywords.saved');
+
       return true;
     } catch (error) {
       setIsError(true);
@@ -63,6 +67,7 @@ export function useProfileKeywords(
           ? 'api.error.network'
           : 'profileKeywords.saveError'
       );
+
       return false;
     } finally {
       locked.current = false;
@@ -74,6 +79,7 @@ export function useProfileKeywords(
   const move = (from: number, to: number) => {
     if (from === to || to < 0 || to >= keywords.length) return;
     const next = [...keywords];
+
     next.splice(to, 0, next.splice(from, 1)[0]);
     void run(next);
   };

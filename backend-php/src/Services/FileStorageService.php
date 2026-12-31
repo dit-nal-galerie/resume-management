@@ -26,7 +26,7 @@ class FileStorageService
 
   /**
    * Prüft Dateiinhalt und -name und liefert BLOB-ready Daten:
-   * ['name' => '<32 hex>.<ext>', 'mime' => ..., 'size' => ..., 'content' => ...].
+   * ['name' => 'random storage name', 'mime' => ..., 'size' => ..., 'content' => ...].
    *
    * Die deklarierte MIME-Angabe (HTTP-Header) ist nur Zusatzinfo –
    * den echten Typ bestimmt finfo aus den Bytes (MIME-Bypass-Schutz).
@@ -60,6 +60,23 @@ class FileStorageService
       'size' => strlen($content),
       'content' => $content,
     ];
+  }
+
+  /** Safe user-facing basename for career attachments; never use as a storage path. */
+  public function safeDisplayName(string $originalName, string $mime): string
+  {
+    $ext = self::MIME_ALLOWLIST[$mime] ?? null;
+    if ($ext === null) {
+      throw new UploadException('backend.error.validation.invalidFileType');
+    }
+
+    $displayName = basename(str_replace('\\', '/', $originalName));
+    $displayName = preg_replace('/[\x00-\x1F\x7F"<>]/u', '', $displayName) ?? '';
+    $displayName = trim($displayName, " .\t\n\r\0\x0B");
+    if ($displayName === '' || strlen($displayName) > 255) {
+      return 'upload.' . $ext;
+    }
+    return $displayName;
   }
 
   /** @throws UploadException */

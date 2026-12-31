@@ -1,4 +1,64 @@
 {
+  "careerDraft": {
+    "signInAgain": "Bitte melden Sie sich ab und erneut an, um den Eintrag sicher zu bearbeiten.",
+    "loadFilesError": "Die vorhandenen Anhänge konnten nicht geladen werden. Schließen Sie das Fenster und versuchen Sie es erneut.",
+    "prepareError": "Der Eintrag konnte nicht vorbereitet werden. Schließen Sie das Fenster und versuchen Sie es erneut.",
+    "loading": "Der Eintrag wird vorbereitet…",
+    "rejected": "Der Vorgang wurde abgelehnt. Korrigieren Sie den Entwurf und versuchen Sie es erneut oder schließen Sie ihn.",
+    "rejectedBlocked": "Der Vorgang wurde abgelehnt. Dieser Entwurf kann nicht erneut gespeichert werden; schließen Sie ihn und prüfen Sie das gespeicherte Ergebnis, bevor Sie weitere Änderungen vornehmen.",
+    "conflict": "Die Dateien wurden anderswo geändert. Schließen und laden Sie neu, bevor Sie weitere Änderungen vornehmen.",
+    "unknown": "Das Ergebnis ist unbekannt. Nicht erneut versuchen; schließen und neu laden, um das Ergebnis zu prüfen.",
+    "session": "Ihre Sitzung hat sich geändert. Schließen und laden Sie neu, um das Ergebnis zu prüfen.",
+    "partial": "{{count}} Schritte wurden bestätigt. Speichern ist nicht atomar; einige Änderungen sind möglicherweise bereits sichtbar.",
+    "entryId": "Eintrags-ID: {{id}}",
+    "unconfirmedStep": "Nicht bestätigter Schritt: {{step}}",
+    "steps": {
+      "create": "Eintrag erstellen",
+      "update": "Eintrag aktualisieren",
+      "delete": "Datei löschen",
+      "upload": "Datei hochladen",
+      "reorder": "Dateireihenfolge speichern"
+    },
+    "operations": {
+      "create": "Eintrag erstellt",
+      "update": "Eintrag aktualisiert",
+      "delete": "Datei gelöscht",
+      "upload": "Datei hochgeladen",
+      "reorder": "Dateireihenfolge gespeichert"
+    }
+  },
+  "fileUpload": {
+    "add": "Datei hinzufügen",
+    "save": "Ausgewählte Dateien hochladen",
+    "cancel": "Auswahl verwerfen",
+    "saveError": "Hochladen fehlgeschlagen. Bitte erneut versuchen.",
+    "optional": "optional",
+    "preview": "Dateivorschau"
+  },
+  "careerFiles": {
+    "invalidType": "Nur JPEG-, PNG-, WebP- und PDF-Dateien sind zulässig. SVG und HTML werden nicht unterstützt.",
+    "pdfError": "Die PDF-Datei konnte nicht angezeigt werden. Sie ist möglicherweise beschädigt oder passwortgeschützt.",
+    "pdfPrevious": "Vorherige Seite",
+    "pdfNext": "Nächste Seite",
+    "pdfPage": "Seite {{page}} von {{total}}",
+    "title": "Anhänge",
+    "upload": "Dateien hochladen (PDF, JPEG, PNG, WebP)",
+    "download": "Herunterladen",
+    "preview": "Vorschau",
+    "delete": "Löschen",
+    "deleteFile": "Datei löschen",
+    "moveLeft": "Datei nach links verschieben",
+    "moveRight": "Datei nach rechts verschieben",
+    "confirmDelete": "Diesen Anhang wirklich löschen?",
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten",
+    "loading": "Anhänge werden geladen oder gespeichert…",
+    "error": "Anhänge konnten nicht verarbeitet werden. Bitte versuchen Sie es erneut.",
+    "fileTooLarge": "Die Datei ist zu groß. Pro Datei sind höchstens 5 MiB erlaubt.",
+    "quotaExceeded": "Das Speicherlimit ist erreicht. Insgesamt sind höchstens 50 MiB erlaubt.",
+    "conflict": "Die Anhänge wurden zwischenzeitlich geändert. Bitte prüfen Sie die aktuelle Liste und versuchen Sie es erneut.",
+    "saveFirst": "Speichern Sie den Eintrag zuerst, um Anhänge hinzuzufügen."
+  },
   "profileKeywords": {
     "menu": "Keywords",
     "loadingProfile": "Schlüsselwörter werden geladen…",
@@ -73,7 +133,8 @@
     "previewTitle": "Profilfoto in Großansicht",
     "empty": "Kein Profilfoto vorhanden.",
     "choose": "Profilfoto auswählen",
-    "help": "JPEG, PNG oder WebP, maximal 5 MB. Die Auswahl lädt das Foto sofort hoch.",
+    "help": "JPEG, PNG oder WebP, maximal 5 MB. Änderungen werden mit dem Profil gespeichert.",
+    "partialSaveError": "Das Profil wurde gespeichert, aber die Fotoänderung ist fehlgeschlagen. Die Auswahl bleibt erhalten; bitte erneut speichern.",
     "delete": "Profilfoto löschen",
     "invalidType": "Bitte ein JPEG-, PNG- oder WebP-Bild auswählen.",
     "invalidSize": "Das Bild muss größer als 0 und höchstens 5 MB groß sein.",
@@ -521,6 +582,9 @@
       "database": "Ein Fehler ist aufgetreten. Bitte versuchen Sie es später erneut.",
       "methodNotAllowed": "Methode nicht erlaubt",
       "validation": {
+        "invalidCareerFiles": "Die Angaben zu den Anhängen sind ungültig. Bitte prüfen Sie Ihre Auswahl.",
+        "invalidBiographyEntry": "Der Biografieeintrag ist ungültig. Bitte prüfen Sie Ihre Angaben.",
+        "invalidId": "Die angegebene ID ist ungültig.",
         "invalidSkill": "Bitte geben Sie eine gültige Fähigkeit ein.",
         "missingFields": "Alle Pflichtfelder müssen ausgefüllt sein",
         "missingRequiredFields": "Pflichtfelder fehlen",
@@ -549,6 +613,7 @@
         "invalid": "Ungültiger oder abgelaufener Token"
       },
       "auth": {
+        "identityChanged": "Das angemeldete Konto hat sich geändert. Bitte laden Sie die Seite neu.",
         "wrongPassword": "Falsches Passwort",
         "oldPasswordWrong": "Altes Passwort ist falsch",
         "authNotFound": "Authentifizierung nicht gefunden",
@@ -560,6 +625,9 @@
         "missingToken": "Token ist erforderlich"
       },
       "notFound": {
+        "careerFileNotFound": "Der Anhang wurde nicht gefunden.",
+        "careerEntryNotFound": "Der Karriereeintrag wurde nicht gefunden.",
+        "biographyEntryNotFound": "Der Biografieeintrag wurde nicht gefunden.",
         "skillNotFound": "Diese Fähigkeit wurde nicht gefunden.",
         "userNotFound": "Benutzer nicht gefunden",
         "resumeNotFound": "Resume nicht gefunden",
@@ -568,6 +636,8 @@
         "route": "Route nicht gefunden"
       },
       "conflict": {
+        "staleCareerFiles": "Die Anhänge wurden zwischenzeitlich geändert. Bitte laden Sie die aktuelle Liste neu.",
+        "sessionChanged": "Die Sitzung hat sich geändert. Bitte laden Sie die Seite neu und versuchen Sie es erneut.",
         "skillExists": "Diese Fähigkeit ist bereits vorhanden.",
         "ambiguousProfile": "Diese Aktion ist vorübergehend gesperrt. Bitte wenden Sie sich an den Support, um Ihr Profil prüfen zu lassen.",
         "statusChanged": "Der Status wurde zwischenzeitlich geändert. Bitte aktualisieren Sie die Bewerbung und prüfen Sie den aktuellen Status, bevor Sie es erneut versuchen.",

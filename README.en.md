@@ -29,6 +29,49 @@ the list.
 
 ## ✨ Features
 
+Session-aware career file mutations: each successful login token has a fresh opaque `sid`, returned only by authenticated `/me`. Clients may send `X-Expected-Session-Id` on career-file requests; the server compares it only to the verified JWT claim. Omitting the header remains compatible, including legacy tokens. This is an optimistic stale-session guard, not server-side token revocation; concurrent requests already accepted cannot be recalled.
+
+The separate real-stack career test (`frontend/playwright.real-stack.config.ts`) starts its own
+frontend and PHP processes on localhost, checks the actually connected `bewerbungs_test` database
+before every backend request, and only mutates randomly marked career data. It never reuses
+servers and must run only against an explicitly authorized, isolated local test database
+(`bewerbungs_test`). It is API-only (Playwright `request`; no browser). Each run registers a
+new random user, so it overwrites `REAL_STACK_LOGIN` and `REAL_STACK_PASSWORD` with generated
+credentials; do not provide these as inputs. It creates an education record and PDF attachment.
+Login/consent synchronization may also write audit and consent data. These records persist
+after the run: there is no reset or automatic cleanup. Use only an authorized test database;
+manually clean marked records only after checking the marker. Before running, verify MAMP,
+effective configuration, and the exact database target. Required environment settings are
+`REAL_STACK_PHP` (absolute path to MAMP PHP CLI), `REAL_STACK_DB_PORT`, `REAL_STACK_DB_USER`,
+`REAL_STACK_DB_PASSWORD`, and `REAL_STACK_DB_SERVER_UUID`. Run
+`cd frontend && npx playwright test -c playwright.real-stack.config.ts`.
+Before running, create the untracked local `config/ki.json` and start the harness with
+`APP_ENV=ki`; it loads its database settings from that file. `DB_*` environment variables
+override the file.
+`REAL_STACK_DB_SERVER_UUID` must be the independently verified MySQL server UUID of the approved
+local test server; missing, malformed, unreadable, or mismatching identity rejects every backend
+request. Do not put the value in logs or files.
+The UUID and actually connected database are checked for every request. An interruption can
+leave user, education, file, audit, and consent records; verify the marker before manual cleanup.
+Ports 43177 and 43178 must be free.
+
+Profile photos and career attachments share an accessible file uploader: one profile photo
+or multiple attachments per saved entry. Profile photo changes are staged locally and uploaded
+or deleted only when the profile is saved. Profile and photo are saved sequentially, not
+atomically; a failed photo change remains available for retry. Career attachments still use
+separate confirmation.
+An extra file title is not persisted because the current data model does not provide one.
+
+- Education and experience entries support multiple attachments (PDF, JPEG, PNG, WebP). The dialog stages fields, file selection, removal and ordering locally, including for new entries; cancelling before saving discards these changes. Saving performs multiple steps sequentially and is not atomic. On failure the dialog shows confirmed steps and warns against retrying unknown outcomes or conflicts. Downloads and previews remain available in the list. The profile photo remains separate.
+- In the list view, controls on saved thumbnails immediately delete individual files or move them left and right. A conflict or uncertain result triggers a list refresh; if that fails, changes remain disabled until a successful reload.
+- If a save step fails, the dialog also identifies the unconfirmed step and names known size or quota rejections. An unknown outcome remains blocked against retry.
+- Career files can still be deleted individually through the legacy DELETE contract. Clients deleting against a previously read list may additionally send `files: [{id, revision}, ...]`; the API checks the complete list under the user-storage lock and returns HTTP 409 if files were added, deleted, reordered, or otherwise changed.
+- Saved images and PDFs can be opened on demand in a preview from their file card.
+- Career attachments report the 5 MiB per-file limit and shared 50 MiB storage quota separately; both limits remain enforced by the server.
+- PDF attachments have a visible preview button; saved and staged PDFs can be viewed in the career editor before saving.
+- PDF attachments are rendered locally, page by page, as pixels using PDF.js, without executing embedded scripts or PDF links. Damaged and password-protected PDFs show an error. SVG and other unsupported file types are not previewed.
+- For career attachments, the client rejects declared formats other than JPEG, PNG, WebP and PDF before staging. MIME declarations alone do not prove safety; the server still checks content and limits.
+- In the career editor, saved and staged image thumbnails toggle an inline preview, including by keyboard.
 - On `/skills`, users can manage lists in five categories and add comma-separated skills. Only Technical lists have an optional title. Level visibility is saved per category and disabling it preserves existing levels. Professional, Technical and Soft offer four proficiency levels, Languages offers A1–C2 and native speaker, and Other has no levels.
 - The previous `/me/skills` API and the new lists use separate data paths; migration of existing skills remains unresolved.
 - Individual applications can be read through `/getResumeById/{resumeId}` and `/resume/{resumeId}` only by their authenticated owner; another user's and missing entries both return 404.
@@ -45,7 +88,7 @@ the list.
 - The menu and language selector match the 42 px height of single-line text fields and retain hit targets of at least 44 × 44 px on touch devices.
 
 - File upload security: `FileStorageService` (finfo MIME allowlist jpeg/png/webp/pdf, 5 MB,
-  random names, BLOB) + `UploadQuotaService` (50 MB/user) — foundation for H-07/H-11
+  random names, BLOB) + `UploadQuotaService` (50 MiB/user) — foundation for H-07/H-11
 - Font Awesome (free, SVG) on the main buttons: save, new and delete/remove actions show a
   decorative icon next to the visible label (H-01, ADR-4); heroicons stay until L-09.
   In the application editor, a pencil marks “Edit” and a magnifying glass marks “Select company”
@@ -76,6 +119,10 @@ the list.
 - Signed-in users manage profile keywords as chips in the Keywords menu dialog: use plus and confirm to add, X to remove, and the handle to reorder. Each change is saved immediately via `PUT /me/keywords` (up to 20 lowercase terms). Each term starts with a letter or number and cannot contain spaces; subsequent characters may include letters, numbers, `+`, `#`, dots and hyphens (100 characters per term, 500 total). Invalid input is checked and preserved; server errors are reported.
 - Manage entries under Career (`/career`) in School, Studies, Work and Further training. Profile and registration have no free-text biography field; existing biography text is preserved when saving the profile.
 - Career requests bind the server-verified user identity using `X-Expected-Login-Id`; session changes hide private data and trigger identity verification. If cross-tab notifications are unavailable, verification runs on focus.
+- The career editor displays saved image thumbnails; file selection, ordering and deletion remain staged until saving. Image fetches are bound to the verified session.
+- Career editor exception: one focus after the local file picker does not trigger a session check. The marker expires after at most 60 seconds, within 500 ms after selection/cancellation, and immediately on a received session signal. If a session change is not delivered during that time, the old draft can temporarily remain visible; draft writes remain bound to the original session ID.
+- The career editor also requires a valid session identifier. If an older session lacks one, sign out and sign in again; existing attachments are loaded only when editing an existing entry.
+- Career drafts survive focus revalidation only for the same verified session ID. Draft writes send that original ID as `X-Expected-Session-Id`; a changed session produces HTTP 409 on the server.
 - Where Web Locks are available, an abandoned sign-in or sign-out is detected on focus and the session is verified again before private content returns. Without Web Locks an unfinished signalled transition remains blocked until reload.
 - Sign-in and sign-out require a secure random source. When it is unavailable the request is not sent; after a failed sign-out the current page warns that the session may still be active and offers a retry.
 - If secure randomness is unavailable, the app sends a fixed, non-secret fail-closed signal over BroadcastChannel and storage: receiving tabs hide private content until reload and re-verification. If both transports are unavailable, other tabs cannot be notified; no authentication request is sent and their existing session remains unchanged.
@@ -208,6 +255,9 @@ const Component = () => {
     Verify MySQL/TiDB compatibility and each target's migration state before manual application; DevOps coordinates rollout. This documentation does not claim that rollout has occurred.
   - `db/migrations/016_user_keywords.sql` (SCRUM-39, nullable `users.keywords VARCHAR(500)`; up to 20 comma-separated lowercase keywords):
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/016_user_keywords.sql`
+  - `db/migrations/017_career_entry_files.sql` (SCRUM-41, ordered BLOB files attached to education/experience entries, 5 MB per file; after 012):
+    `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/017_career_entry_files.sql`
+    Each file references exactly one entry through a composite owner FK; deleting the entry cascades to its files. `revision` is actively used for optimistic conflict checks when reordering files. The shared 50 MiB per-user upload quota is enforced server-side for photos, documents, and career files; career files are stored as BLOBs. Agent 7 must verify migration state and MySQL/TiDB compatibility before rollout; this documentation does not claim application.
 
 - **Production:** `api.itprofi-4u.de` runs separately and will be connected later
 
@@ -246,6 +296,9 @@ const Component = () => {
   runs the layout tests; `npm run test:e2e -- --workers=1` runs the full suite. If a
   PowerShell environment swallows options, run the same command with `cmd /c "..."`.
 - Set `E2E_PORT=3100` to run Playwright against an isolated Vite port.
+- `node frontend/tests/diagnostics/career-session.cjs` checks career saving,
+  session headers, 401 sign-in and 375/768 layouts in isolation with a mocked API
+  on local ports 49218/49219; no database is required.
 - Schema changes: add an update script in `db/migrations/` **and** update the
   install script `db/schema.sql`
 

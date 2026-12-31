@@ -47,6 +47,7 @@ class FileStorageServiceTest extends TestCase
     $result = $this->service->prepare('foto.png', 'image/png', $content);
 
     $this->assertMatchesRegularExpression('/^[0-9a-f]{32}\.png$/', $result['name']);
+    $this->assertSame('foto.png', $this->service->safeDisplayName('foto.png', $result['mime']));
     $this->assertSame('image/png', $result['mime']);
     $this->assertSame(strlen($content), $result['size']);
     $this->assertSame($content, $result['content']);
@@ -147,6 +148,22 @@ class FileStorageServiceTest extends TestCase
     $second = $this->service->prepare('a.png', 'image/png', $this->pngBytes());
 
     $this->assertNotSame($first['name'], $second['name']);
+  }
+
+  public function testDisplayNameSanitizesPathAndHeaderCharactersWithoutChangingRandomStorageName(): void
+  {
+    $result = $this->service->prepare(
+      '../../Lebenslauf "final".pdf',
+      'application/pdf',
+      $this->pdfBytes(),
+    );
+
+    $this->assertMatchesRegularExpression('/^[0-9a-f]{32}\.pdf$/', $result['name']);
+    $this->assertSame(
+      'Lebenslauf final.pdf',
+      $this->service->safeDisplayName('../../Lebenslauf "final".pdf', $result['mime']),
+    );
+    $this->assertSame($this->pdfBytes(), $result['content']);
   }
 
   public function testErrorKeyIsExposedAsI18nKey(): void

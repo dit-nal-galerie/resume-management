@@ -625,6 +625,9 @@ class ResumeService
 
   private function saveResume(Request $request, Response $response): Response
   {
+    if (!AuthService::expectedSessionMatches($request)) {
+      return $this->statusError($response, 409, 'backend.error.conflict.sessionChanged');
+    }
     $loginid = AuthService::getUserIdFromToken($request);
     if ($loginid === null) {
       $response->getBody()->write(
@@ -855,6 +858,9 @@ class ResumeService
 
   private function applyResumeStatus(Request $request, Response $response): Response
   {
+    if (!AuthService::expectedSessionMatches($request)) {
+      return $this->statusError($response, 409, 'backend.error.conflict.sessionChanged');
+    }
     $data = (array) $request->getParsedBody();
     $resumeId = isset($data['resumeId']) ? (int) $data['resumeId'] : null;
     $rawState = $data['stateId'] ?? null;

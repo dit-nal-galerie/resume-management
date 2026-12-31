@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import ProfileForm from './ProfileForm';
 import ProfilePhoto from './ProfilePhoto';
+import { useProfilePhoto } from './useProfilePhoto';
 import { getUserProfile, updateUserData } from '../../shared/api/queries';
 import { useAnrede } from '../../features/dictionaries/hooks';
 import LoginForm from '../login/LoginForm';
@@ -26,6 +27,8 @@ const Profile = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const isNew = checkIsNew();
+  const photo = useProfilePhoto(!isNew);
+  const [savedProfile, setSavedProfile] = useState<string | null>(null);
   const [formData, setFormData] = useState<User>({
     loginname: '',
     password: '',
@@ -116,7 +119,7 @@ const Profile = () => {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (!validateForm()) {
+    if (isLoading || photo.busy || !validateForm()) {
       return;
     }
 
@@ -124,9 +127,22 @@ const Profile = () => {
 
     try {
       setIsLoading(true);
+      setServerError(null);
       // console.log('formData', JSON.stringify(formData));
-      formData.isNew = isNew;
-      await updateUserData(formData);
+      const payload = { ...formData, isNew };
+      const snapshot = JSON.stringify(payload);
+
+      if (savedProfile !== snapshot) {
+        await updateUserData(payload);
+        setSavedProfile(snapshot);
+      }
+      try {
+        await photo.save();
+      } catch {
+        setServerError(t('profilePhoto.partialSaveError'));
+
+        return;
+      }
 
       setTimeout(() => {
         setIsSuccess(false);
@@ -157,7 +173,6 @@ const Profile = () => {
       ...prevState,
       [field]: value,
     }));
-    console.log('FormData:', { [field]: value });
   };
 
   return (
@@ -170,40 +185,51 @@ const Profile = () => {
         )}
 
         {serverError && (
-          <div className="border-danger-400 bg-danger-100 text-danger-700 mb-4 rounded border px-4 py-3">
+          <div
+            role="alert"
+            className="border-danger-400 bg-danger-100 text-danger-700 mb-4 rounded border px-4 py-3"
+          >
             {serverError}
           </div>
         )}
 
-        {!isNew && <ProfilePhoto />}
+        {!isNew && <ProfilePhoto photo={photo} disabled={isLoading} />}
         <SectionCard>
           <form onSubmit={handleSubmit} className="space-y-6">
-            <LoginForm
-              loginname={formData.loginname}
-              password={formData.password ?? ''}
-              password2={formData.password2 ?? ''}
-              onChange={handleFieldChange}
-              readonlyLoginname={!isNew}
-              showPassword2={isNew}
-              errors={formErrors}
-            />
-            <ProfileForm
-              formData={formData}
-              anredeOptions={anredeOptions}
-              onChange={handleFieldChange}
-              errors={formErrors}
-            />
+            <fieldset disabled={isLoading} className="min-w-0 space-y-6">
+              <LoginForm
+                loginname={formData.loginname}
+                password={formData.password ?? ''}
+                password2={formData.password2 ?? ''}
+                onChange={handleFieldChange}
+                readonlyLoginname={!isNew}
+                showPassword2={isNew}
+                errors={formErrors}
+              />
+              <ProfileForm
+                formData={formData}
+                anredeOptions={anredeOptions}
+                onChange={handleFieldChange}
+                errors={formErrors}
+              />
+            </fieldset>
 
             <div className="mt-6 flex flex-wrap justify-between gap-2">
               <Button
                 type="button"
                 variant="secondary"
+                disabled={isLoading}
                 onClick={() => navigate(!isNew ? '/resumes' : '/login')}
               >
                 {t('common.cancel')}
               </Button>
 
-              <Button type="submit" loading={isLoading} icon={<ButtonIcon icon={faCheck} />}>
+              <Button
+                type="submit"
+                disabled={photo.busy}
+                loading={isLoading}
+                icon={<ButtonIcon icon={faCheck} />}
+              >
                 {isLoading ? t('common.loading') : t('common.save')}
               </Button>
             </div>
