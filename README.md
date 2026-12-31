@@ -48,13 +48,14 @@ prüfen. Erforderlich sind `REAL_STACK_PHP` (absoluter Pfad zur MAMP-PHP-CLI),
 `REAL_STACK_DB_PORT`, `REAL_STACK_DB_USER`, `REAL_STACK_DB_PASSWORD` und
 `REAL_STACK_DB_SERVER_UUID` als Umgebungseinstellungen. Start:
 `cd frontend && npx playwright test -c playwright.real-stack.config.ts`.
-`REAL_STACK_DB_SERVER_UUID` muss die zuvor unabhängig bestätigte MySQL-Server-UUID des
-freigegebenen lokalen Testservers enthalten; bei fehlender, ungültiger, nicht lesbarer oder
-abweichender UUID wird jede Backend-Anfrage abgewiesen. Den Wert nicht in Logs oder Dateien ablegen.
-`REAL_STACK_DB_SERVER_UUID` muss die unabhängig bestätigte MySQL-Server-UUID des freigegebenen
-Testservers sein; jede Anfrage prüft UUID und tatsächlich verbundene Datenbank. Bei Abbruch
-können Benutzer-, Bildungs-, Datei-, Audit- und Consent-Datensätze verbleiben; den Marker
-vor manueller Bereinigung prüfen. Ports 43177 und 43178 müssen frei sein.
+Vor dem Start muss die nicht versionierte lokale Konfiguration `config/ki.json` vorhanden sein;
+der Harness wird mit `APP_ENV=ki` gestartet und lädt daraus die DB-Einstellungen. Die
+Umgebungsvariablen `DB_*` haben Vorrang. `REAL_STACK_DB_SERVER_UUID` muss die unabhängig
+bestätigte MySQL-Server-UUID des freigegebenen lokalen Testservers enthalten. Jede Anfrage prüft
+die UUID und die tatsächlich verbundene Datenbank; fehlt oder weicht eine Identität ab, wird die
+Anfrage abgewiesen. Die UUID nicht in Logs oder Dateien ablegen. Bei Abbruch können Benutzer-,
+Bildungs-, Datei-, Audit- und Consent-Datensätze verbleiben; den Marker vor manueller Bereinigung
+prüfen. Ports 43177 und 43178 müssen frei sein.
 
 Profilfoto und Lebenslauf-Anhänge verwenden denselben barrierefrei beschrifteten Datei-Upload:
 ein Profilfoto bzw. mehrere Anhänge je gespeichertem Eintrag. Das Profilfoto wird lokal

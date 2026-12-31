@@ -45,12 +45,14 @@ effective configuration, and the exact database target. Required environment set
 `REAL_STACK_PHP` (absolute path to MAMP PHP CLI), `REAL_STACK_DB_PORT`, `REAL_STACK_DB_USER`,
 `REAL_STACK_DB_PASSWORD`, and `REAL_STACK_DB_SERVER_UUID`. Run
 `cd frontend && npx playwright test -c playwright.real-stack.config.ts`.
+Before running, create the untracked local `config/ki.json` and start the harness with
+`APP_ENV=ki`; it loads its database settings from that file. `DB_*` environment variables
+override the file.
 `REAL_STACK_DB_SERVER_UUID` must be the independently verified MySQL server UUID of the approved
 local test server; missing, malformed, unreadable, or mismatching identity rejects every backend
 request. Do not put the value in logs or files.
-The independently verified MySQL server UUID and the actually connected database are checked
-for every request. An interruption can leave user, education, file, audit, and consent records;
-verify the marker before manual cleanup.
+The UUID and actually connected database are checked for every request. An interruption can
+leave user, education, file, audit, and consent records; verify the marker before manual cleanup.
 Ports 43177 and 43178 must be free.
 
 Profile photos and career attachments share an accessible file uploader: one profile photo

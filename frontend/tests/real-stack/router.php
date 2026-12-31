@@ -8,6 +8,7 @@ require __DIR__ . '/serverUuidGuard.php';
 require __DIR__ . '/mutationGuard.php';
 require __DIR__ . '/runScopeGuard.php';
 require __DIR__ . '/jwtGuard.php';
+require __DIR__ . '/diagnosticLogPathGuard.php';
 
 use App\Config\ConfigLoader;
 use App\Config\DB;
@@ -187,18 +188,8 @@ try {
     $status,
   );
   $diagnosticLog = getenv('REAL_STACK_DIAGNOSTIC_LOG');
-  $diagnosticDirectory = is_string($diagnosticLog) ? realpath(dirname($diagnosticLog)) : false;
   $tempDirectory = realpath(sys_get_temp_dir());
-  if (
-    is_string($diagnosticLog) &&
-    is_string($diagnosticDirectory) &&
-    is_string($tempDirectory) &&
-    basename($diagnosticDirectory) !== '' &&
-    str_starts_with(basename($diagnosticDirectory), 'opencode-real-stack-') &&
-    dirname($diagnosticDirectory) === $tempDirectory &&
-    basename($diagnosticLog) === 'diagnostic.log' &&
-    is_file($diagnosticLog)
-  ) {
+  if (realStackDiagnosticLogIsAllowed($diagnosticLog, $tempDirectory)) {
     @file_put_contents(
       $diagnosticLog,
       gmdate('c') . ' ' . $diagnostic . PHP_EOL,
