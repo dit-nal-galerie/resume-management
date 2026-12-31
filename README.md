@@ -141,6 +141,20 @@ Dateititel wird nicht gespeichert, da das aktuelle Datenmodell keinen Titel vors
 - Status-Tracking jeder Bewerbung (z. B. "erstellt", "gesendet", "gelesen", "abgelehnt")
 - Historie sichtbar je Bewerbung
 
+### 🤖 KI-API
+
+- `POST /ai/complete` erfordert eine Anmeldung per JWT-HttpOnly-Cookie und JSON
+  `{"prompt":"…"}` (1–20.000 Zeichen). Erfolg: HTTP 200 mit
+  `{"success":true,"content":"…"}`; ungültige Eingaben liefern 400, fehlende
+  Anmeldung 401, nicht verfügbare Konfiguration 503 und Providerfehler 502
+  (jeweils JSON mit `success:false` und `error`).
+- Für KI-Anfragen gibt es keinen separaten AI-Consent-Schalter. Die vorhandene
+  Einwilligung erfasst Analytics und ist kein KI-Consent.
+- `GET /ai/health` meldet die lokale Konfigurationsbereitschaft als
+  `{"success":true,"available":true|false}`; bei fehlender/ungültiger Konfiguration
+  wird HTTP 503 mit `available:false` zurückgegeben. Es wird kein Provider-Aufruf
+  ausgeführt.
+
 ### 🌐 Internationalisierung
 
 - Mehrsprachigkeit vorbereitet (Deutsch/Englisch)
@@ -291,6 +305,20 @@ const Component = () => {
 
 ## ⚠️ Hinweise für Entwicklung
 
+- Die KI wird ausschließlich vom PHP-Backend angesprochen. `AI_BASE_URL`,
+  `AI_ALLOWED_HOSTS` (kommagetrennte, exakte Hostnamen-Allowlist),
+  `AI_API_KEY`, `AI_MODEL` und `AI_TIMEOUT_SECONDS` sind Backend-Konfiguration
+  (Timeout: 1–120 Sekunden, Standard 30); gesetzte Umgebungsvariablen überschreiben
+  `config/{APP_ENV}.json`. Lokal Zugangsdaten nur in einer nicht versionierten,
+  ignorierten Konfiguration wie `config/ki.json` oder in der lokalen Umgebung
+  hinterlegen. Niemals Schlüssel in Frontend-Variablen (`VITE_*`), Quellcode,
+  README, Logs oder Git speichern. In Produktion den Schlüssel ausschließlich als
+  geschütztes Backend-Secret im Deployment-Umfeld konfigurieren und Zugriffe darauf
+  beschränken. `AI_BASE_URL` wird nur akzeptiert, wenn sein Host exakt in
+  `AI_ALLOWED_HOSTS` steht und öffentliche DNS-Adressen verwendet; private,
+  Loopback-, Link-Local- und reservierte Adressen sind gesperrt. Redirects werden
+  nicht verfolgt. Es gibt keinen separaten AI-Consent; die vorhandene
+  Analytics-Einwilligung autorisiert keine KI-Anfrage.
 - `loginid` und `authentification`-Tabelle beachten (Login-Daten getrennt)
 - `changeAccessData` verwendet zwei Tabellen: `users` + `authentification`
 - Bei `updateUser`: Wenn `loginid > 0`, wird nur `users` aktualisiert
