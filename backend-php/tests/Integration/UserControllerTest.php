@@ -514,8 +514,9 @@ class UserControllerTest extends TestCase
 
   public function testProfileReturnsRow(): void
   {
+    $sid = str_repeat('a', 43);
     $response = $this->controller->getUserProfile(
-      $this->makeAuthRequest('GET', '/me'),
+      $this->makeRequest('GET', '/me', [], [], $this->makeToken(['sid' => $sid])),
       $this->makeResponse(),
     );
 
@@ -523,6 +524,7 @@ class UserControllerTest extends TestCase
     $body = $this->jsonBody($response);
     $this->assertSame('John Doe', $body['name']);
     $this->assertSame('john', $body['loginname']);
+    $this->assertSame($sid, $body['sid']);
   }
 
   public function testProfileExcludesBinaryPhotoAndUsesTokenOwner(): void

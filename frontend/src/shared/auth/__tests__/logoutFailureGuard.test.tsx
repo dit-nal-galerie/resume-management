@@ -2,7 +2,7 @@ import React from 'react';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import i18n from 'utils/i18n/i18n';
 import PageHeader from '../../../components/ui/PageHeader';
 import { PageId } from '../../../components/ui/PageId';
@@ -10,6 +10,7 @@ import { useCareer } from '../../../components/career/useCareer';
 import { listCareer } from '../../../components/career/careerData';
 import { getUserAnredeAndName, getUserProfile, logout } from '../../api/queries';
 import ProtectedSession from '../ProtectedSession';
+import { useLogoutAction } from '../useLogoutAction';
 
 jest.mock('../../api/queries', () => ({
   getUserAnredeAndName: jest.fn(),
@@ -22,6 +23,21 @@ function PrivatePage() {
   const { query } = useCareer('education');
 
   return <div>{query.data?.map((entry) => entry.institution).join(',')}</div>;
+}
+
+function LogoutPage() {
+  const { performLogout } = useLogoutAction();
+  const location = useLocation();
+
+  return (
+    <>
+      <div data-testid="route">{location.pathname}</div>
+      <button onClick={() => void performLogout()}>logout</button>
+      <ProtectedSession>
+        <div>private content</div>
+      </ProtectedSession>
+    </>
+  );
 }
 
 it('keeps old private data hidden until /me has reverified after a failed logout', async () => {
@@ -67,4 +83,25 @@ it('keeps old private data hidden until /me has reverified after a failed logout
     client.clear();
     warn.mockRestore();
   }
+});
+
+it('clears private data and navigates to login after local logout succeeds', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+  (getUserProfile as jest.Mock).mockReset().mockResolvedValue({ loginid: 1 });
+  (logout as jest.Mock).mockReset().mockResolvedValue(undefined);
+  client.setQueryData(['private'], 'secret');
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/career']}>
+        <LogoutPage />
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+  await screen.findByText('private content');
+  await userEvent.click(screen.getByRole('button', { name: 'logout' }));
+  await waitFor(() => expect(screen.getByTestId('route')).toHaveTextContent('/login'));
+  expect(logout).toHaveBeenCalledTimes(1);
+  expect(client.getQueryData(['private'])).toBeUndefined();
+  client.clear();
 });

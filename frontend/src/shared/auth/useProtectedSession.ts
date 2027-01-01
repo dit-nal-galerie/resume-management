@@ -4,10 +4,9 @@ import { matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError, SESSION_UNAUTHORIZED_EVENT, type UnauthorizedRoute } from '../api/apiRequest';
 import { getUserProfile } from '../api/queries';
 import { sessionIdentityKey, sessionSidKey, verifiedSessionGenerationKey } from './sessionIdentity';
-import { clearFilePickerFocus, consumeFilePickerFocus } from './filePickerFocus';
+import { clearFilePickerFocus } from './filePickerFocus';
 import {
   emergencySessionPending,
-  recheckSession,
   recoverAbandonedSessionChanges,
   sessionChangePending,
   sessionGeneration,
@@ -38,7 +37,6 @@ export function useProtectedSession() {
   const [check, setCheck] = useState<Check>({ route: '', status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [mountKey, setMountKey] = useState(0);
-  const focusEvent = useRef(false);
   const preserved = useRef<{ route: string; identity: number; sid: string } | null>(null);
   const pending = sessionChangePending();
   const emergency = emergencySessionPending();
@@ -53,53 +51,22 @@ export function useProtectedSession() {
   }, [emergency, pending, protectedRoute]);
 
   useLayoutEffect(() => {
-    const invalidate = () => {
+    const invalidate = (outcome?: 'logout') => {
       clearFilePickerFocus();
-      const identity = queryClient.getQueryData<number>(sessionIdentityKey);
-      const sid = queryClient.getQueryData<string>(sessionSidKey);
-
-      if (
-        focusEvent.current &&
-        check.status === 'allowed' &&
-        check.route === checkKey &&
-        identity &&
-        sid
-      ) {
-        preserved.current = { route: checkKey, identity, sid };
-        setCheck({ route: checkKey, status: 'loading' });
-      } else {
-        preserved.current = null;
-        queryClient.clear();
-        setCheck({ route: '', status: 'loading' });
-        if (protectedRoute) setMountKey((value) => value + 1);
-      }
+      preserved.current = null;
+      queryClient.clear();
+      setCheck({ route: '', status: 'loading' });
+      if (protectedRoute) setMountKey((value) => value + 1);
+      if (outcome === 'logout' && protectedRoute)
+        navigate('/login', { replace: true, state: { sessionLost: true } });
       setAttempt((value) => value + 1);
     };
     const unsubscribe = subscribeSessionChanges(invalidate);
-    const onFocus = () => {
-      if (protectedRoute) {
-        // A recheck is already in progress or awaiting retry. Keep its hidden
-        // draft until verification; real session-change events still invalidate it.
-        if (preserved.current?.route === checkKey) return;
-        if (!sessionChangePending() && consumeFilePickerFocus()) {
-          void recoverAbandonedSessionChanges();
-
-          return;
-        }
-        focusEvent.current = true;
-        recheckSession();
-        focusEvent.current = false;
-        void recoverAbandonedSessionChanges();
-      }
-    };
-
-    window.addEventListener('focus', onFocus);
 
     return () => {
       unsubscribe();
-      window.removeEventListener('focus', onFocus);
     };
-  }, [check.route, check.status, checkKey, protectedRoute, queryClient]);
+  }, [navigate, protectedRoute, queryClient]);
 
   useLayoutEffect(() => {
     const onUnauthorized = (event: Event) => {

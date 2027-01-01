@@ -67,6 +67,7 @@ export default async function setup() {
   // Create a private run-owned directory; never chmod a shared/caller-owned path.
   const diagnosticDirectory = mkdtempSync(path.join(os.tmpdir(), 'opencode-real-stack-'));
   const diagnosticLog = path.join(diagnosticDirectory, 'diagnostic.log');
+
   writeFileSync(diagnosticLog, '', { flag: 'wx', mode: 0o600 });
   const marker = `realstack-${randomBytes(16).toString('hex')}`;
   const login = `rs_${randomBytes(16).toString('hex')}`;

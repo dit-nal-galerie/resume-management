@@ -58,6 +58,7 @@ export default function ProtectedContent({
     };
 
     let observer: MutationObserver | undefined;
+
     try {
       suppress();
       observer = new MutationObserver((records) => {

@@ -5,6 +5,7 @@ import { BrowserRouter, Link, useLocation } from 'react-router-dom';
 import { ApiError, SESSION_UNAUTHORIZED_EVENT } from '../../api/apiRequest';
 import { getUserProfile } from '../../api/queries';
 import ProtectedSession from '../ProtectedSession';
+import { beginSessionChange } from '../sessionChanges';
 
 jest.mock('../../api/queries', () => ({ getUserProfile: jest.fn() }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -176,5 +177,60 @@ describe('protected session', () => {
 
     expect(screen.getByTestId('session-lost')).toHaveTextContent('false');
     expect(clear).not.toHaveBeenCalled();
+  });
+
+  it('does not recheck on focus and keeps the existing data visible', async () => {
+    const { client } = renderPage('/profile');
+
+    await screen.findByText('Page content');
+    fireEvent.focus(window);
+    expect(getProfile).toHaveBeenCalledTimes(1);
+    expect(client.getQueryData(['private'])).toBe('cached');
+    expect(screen.getByText('Page content')).toBeVisible();
+  });
+
+  it('clears private data and navigates to login on a delivered logout', async () => {
+    const { client } = renderPage('/profile');
+
+    await screen.findByText('Page content');
+    act(() => {
+      for (const phase of ['start', 'end']) {
+        window.dispatchEvent(
+          new StorageEvent('storage', {
+            key: 'resume-session-change',
+            newValue: JSON.stringify({
+              id: 'remote-logout-protected-test',
+              nonce: `remote-logout-protected-test:${phase}`,
+              phase,
+              ...(phase === 'end' ? { outcome: 'logout' } : {}),
+            }),
+          })
+        );
+      }
+    });
+    expect(client.getQueryData(['private'])).toBeUndefined();
+    expect(screen.getByTestId('location')).toHaveTextContent('/login');
+    expect(screen.getByTestId('session-lost')).toHaveTextContent('true');
+  });
+
+  it('navigates on a locally completed logout without treating login transitions as logout', async () => {
+    const { client } = renderPage('/profile');
+
+    await screen.findByText('Page content');
+    let finish!: (outcome?: 'logout') => void;
+
+    await act(async () => {
+      finish = await beginSessionChange();
+      finish();
+    });
+    await screen.findByText('Page content');
+    expect(screen.getByTestId('location')).toHaveTextContent('/profile');
+    client.setQueryData(['private'], 'new data');
+    await act(async () => {
+      finish = await beginSessionChange();
+      finish('logout');
+    });
+    expect(client.getQueryData(['private'])).toBeUndefined();
+    expect(screen.getByTestId('location')).toHaveTextContent('/login');
   });
 });

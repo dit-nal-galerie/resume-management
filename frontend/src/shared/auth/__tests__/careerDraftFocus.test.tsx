@@ -95,7 +95,7 @@ it('rechecks and unmounts the portal when initial file listing reports a session
   expect(mockRequest.mock.calls.filter(([, options]) => options?.method)).toHaveLength(0);
 });
 
-it('ignores a stale session conflict from a save after a focus recheck has begun', async () => {
+it('handles a session conflict from a save after focus without an extra focus check', async () => {
   let rejectSave!: (error: Error) => void;
   let resolveProfile!: (profile: { loginid: number; sid: string }) => void;
   const saving = new Promise<never>((_, reject) => {
@@ -116,24 +116,23 @@ it('ignores a stale session conflict from a save after a focus recheck has begun
   await screen.findByLabelText('career.fields.institution *');
   fireEvent.click(screen.getByRole('button', { name: 'career.save' }));
   fireEvent.focus(window);
-  await waitFor(() => expect(checks).toBe(2));
+  expect(checks).toBe(1);
   await act(async () => rejectSave(new ApiError(409, 'backend.error.conflict.sessionChanged')));
   expect(checks).toBe(2);
   expect(mockRequest.mock.calls.filter(([, options]) => options?.method)).toHaveLength(1);
   await act(async () => resolveProfile({ loginid: 5, sid }));
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  expect(screen.queryByLabelText('career.fields.institution *')).not.toBeInTheDocument();
+  expect(await screen.findByLabelText('career.fields.institution *')).toHaveValue('School');
 });
 
-it('retains the real editor draft through same-session focus verification and forwards session headers on save', async () => {
-  let resolveProfile!: (value: { loginid: number; sid: string }) => void;
-  const pending = new Promise<{ loginid: number; sid: string }>((resolve) => {
-    resolveProfile = resolve;
-  });
+it('retains the real editor draft on focus and forwards session headers on save', async () => {
   let checks = 0;
 
   mockRequest.mockImplementation((path: string, options: RequestInit) => {
-    if (path === '/me') return ++checks === 1 ? Promise.resolve({ loginid: 5, sid }) : pending;
+    if (path === '/me') {
+      checks++;
+
+      return Promise.resolve({ loginid: 5, sid });
+    }
     if (path === '/me/education/8/files' && !options.method) return Promise.resolve({ files: [] });
     if (path === '/me/education/8' && options.method === 'PUT') return Promise.resolve({ entry });
     if (path === '/me/education/8/files' && options.method === 'POST')
@@ -157,11 +156,13 @@ it('retains the real editor draft through same-session focus verification and fo
 
   fireEvent.change(screen.getByLabelText('careerFiles.upload'), { target: { files: [file] } });
   expect(screen.getByText('draft.pdf')).toBeVisible();
+  const beforeFocus = mockRequest.mock.calls.length;
+
   fireEvent.focus(window);
-  await waitFor(() => expect(institution).not.toBeVisible());
-  expect(mockRequest.mock.calls.filter(([, options]) => options?.method)).toHaveLength(0);
-  await act(async () => resolveProfile({ loginid: 5, sid }));
-  expect(await screen.findByLabelText('career.fields.institution *')).toHaveValue('Typed school');
+  expect(institution).toBeVisible();
+  expect(checks).toBe(1);
+  expect(mockRequest.mock.calls).toHaveLength(beforeFocus);
+  expect(institution).toHaveValue('Typed school');
   expect(screen.getByText('draft.pdf')).toBeVisible();
   expect(mockRequest.mock.calls.filter(([, options]) => options?.method)).toHaveLength(0);
   fireEvent.click(screen.getByRole('button', { name: 'career.save' }));
@@ -181,70 +182,8 @@ it('retains the real editor draft through same-session focus verification and fo
   expect(writes[1][1].body.get('file')).toEqual(file);
 });
 
-it('discards the actual editor draft when focus verifies a different session', async () => {
-  let checks = 0;
-
-  mockRequest.mockImplementation((path: string) => {
-    if (path === '/me')
-      return Promise.resolve({ loginid: 5, sid: ++checks === 1 ? sid : 'b'.repeat(43) });
-    if (path === '/me/education/8/files') return Promise.resolve({ files: [] });
-    throw new Error(`Unexpected request: ${path}`);
-  });
-  mount();
-  fireEvent.change(await screen.findByLabelText('career.fields.institution *'), {
-    target: { value: 'Private draft' },
-  });
-  fireEvent.change(screen.getByLabelText('careerFiles.upload'), {
-    target: { files: [new File(['x'], 'private.pdf', { type: 'application/pdf' })] },
-  });
-  fireEvent.focus(window);
-  await waitFor(() =>
-    expect(screen.getByLabelText('career.fields.institution *')).toHaveValue('School')
-  );
-  expect(screen.queryByText('private.pdf')).not.toBeInTheDocument();
-  expect(mockRequest.mock.calls.filter(([, options]) => options?.method)).toHaveLength(0);
-});
-
-it.each([true, false])(
-  'keeps a file selected during focus verification only for the same session: %s',
-  async (sameSession) => {
-    let resolveProfile!: (profile: { loginid: number; sid: string }) => void;
-    const pending = new Promise<{ loginid: number; sid: string }>((resolve) => {
-      resolveProfile = resolve;
-    });
-    let checks = 0;
-
-    mockRequest.mockImplementation((path: string) => {
-      if (path === '/me') return ++checks === 1 ? Promise.resolve({ loginid: 5, sid }) : pending;
-      if (path === '/me/education/8/files') return Promise.resolve({ files: [] });
-      throw new Error(`Unexpected request: ${path}`);
-    });
-    mount();
-    const input = await screen.findByLabelText('careerFiles.upload');
-    const dialog = screen.getByRole('dialog');
-
-    fireEvent.focus(window);
-    await waitFor(() => expect(checks).toBe(2));
-    expect(dialog).not.toBeVisible();
-    expect((dialog.closest('#headlessui-portal-root') as HTMLElement).inert).toBe(true);
-    fireEvent.change(input, {
-      target: { files: [new File(['x'], 'selected.pdf', { type: 'application/pdf' })] },
-    });
-    expect(screen.queryByText('selected.pdf')).not.toBeInTheDocument();
-    expect(mockRequest.mock.calls.filter(([, options]) => options?.method)).toHaveLength(0);
-    await act(async () => resolveProfile({ loginid: 5, sid: sameSession ? sid : 'b'.repeat(43) }));
-    await screen.findByLabelText('career.fields.institution *');
-    if (sameSession) {
-      expect(screen.getByRole('dialog')).toBe(dialog);
-      expect(screen.getByText('selected.pdf')).toBeVisible();
-    } else {
-      expect(screen.queryByText('selected.pdf')).not.toBeInTheDocument();
-    }
-  }
-);
-
 it.each(['select', 'cancel'])(
-  'preserves the editor without a focus request on picker %s, then rechecks later focus',
+  'preserves the editor without a focus request on picker %s or later focus',
   async (result) => {
     let checks = 0;
 
@@ -277,7 +216,8 @@ it.each(['select', 'cancel'])(
     expect(institution).toHaveValue('Unsubmitted');
     expect(mockRequest.mock.calls).toHaveLength(before);
     fireEvent.focus(window);
-    await waitFor(() => expect(checks).toBe(2));
+    expect(checks).toBe(1);
+    expect(mockRequest.mock.calls).toHaveLength(before);
   }
 );
 

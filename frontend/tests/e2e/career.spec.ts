@@ -62,6 +62,22 @@ for (const viewport of [
     await page.route(apiPath('/meanrede'), (route) =>
       route.fulfill({ json: { name: 'Demo', anredeText: '' } })
     );
+    await page.route(apiPath('/me/consent'), (route) =>
+      route.request().method() === 'GET'
+        ? route.fulfill({
+            json: {
+              success: true,
+              consent: {
+                necessary: true,
+                analytics: false,
+                decidedAt: '2027-01-01 00:00:00',
+                withdrawnAt: null,
+                version: 1,
+              },
+            },
+          })
+        : route.fallback()
+    );
     const data: Record<string, Array<Record<string, unknown>>> = { education: [], experience: [] };
     let nextId = 1;
 
@@ -89,10 +105,12 @@ for (const viewport of [
           json:
             method === 'GET'
               ? { success: true, entries: data[type] }
-              : {
-                  success: true,
-                  entry: data[type].find((entry) => entry.id === (id || nextId - 1)),
-                },
+              : method === 'DELETE'
+                ? { success: true }
+                : {
+                    success: true,
+                    entry: data[type].find((entry) => entry.id === (id || nextId - 1)),
+                  },
         });
       }
     );
@@ -149,7 +167,14 @@ for (const viewport of [
 
       await expect(section.getByText('Geändert')).toBeVisible();
       page.once('dialog', (dialog) => dialog.accept());
+      const deleted = page.waitForResponse(
+        (response) =>
+          /\/me\/(education|experience)\/\d+$/.test(new URL(response.url()).pathname) &&
+          response.request().method() === 'DELETE'
+      );
+
       await section.getByRole('button', { name: 'Löschen Geändert' }).click();
+      expect((await deleted).status()).toBe(200);
       await expect(section.getByText('Noch keine Einträge.')).toBeVisible();
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await section.getByRole('button', { name: 'Hinzufügen' }).click();
@@ -252,6 +277,35 @@ test('a stale career mutation is rejected and never replayed after identity chan
   await page.route(apiPath('/meanrede'), (route) =>
     route.fulfill({ json: { name: 'User', anredeText: '' } })
   );
+  await page.route(apiPath('/me/consent'), (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({
+          json: {
+            success: true,
+            consent: {
+              necessary: true,
+              analytics: false,
+              decidedAt: '2027-01-01 00:00:00',
+              withdrawnAt: null,
+              version: 1,
+            },
+          },
+        })
+      : route.fallback()
+  );
+  for (const id of [1, 2]) {
+    await page.route(apiPath(`/me/education/${id}/files`), (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      if (route.request().headers()['x-expected-login-id'] !== String(identity)) {
+        return route.fulfill({
+          status: 409,
+          json: { success: false, error: 'backend.error.auth.identityChanged' },
+        });
+      }
+
+      return route.fulfill({ json: { success: true, files: [] } });
+    });
+  }
   for (const type of ['education', 'experience']) {
     await page.route(apiPath(`/me/${type}`), async (route) => {
       const expected = route.request().headers()['x-expected-login-id'];
@@ -305,6 +359,7 @@ test('a stale career mutation is rejected and never replayed after identity chan
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByText('Private draft')).toHaveCount(0);
   expect(mutations).toEqual(['1']);
+  await expect(page.getByRole('button', { name: /anmelden/i })).toBeVisible();
   await gotoPage(page, '/career');
   await expect(page.getByText('School 2')).toBeVisible();
   expect(mutations).toEqual(['1']);
@@ -320,6 +375,22 @@ test('focus recovers after the tab holding a session change closes', async ({ pa
 
   await context.route(apiPath('/me'), (route) =>
     route.fulfill({ json: { loginid: identity, loginname: `user${identity}` } })
+  );
+  await context.route(apiPath('/me/consent'), (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({
+          json: {
+            success: true,
+            consent: {
+              necessary: true,
+              analytics: false,
+              decidedAt: '2027-01-01 00:00:00',
+              withdrawnAt: null,
+              version: 1,
+            },
+          },
+        })
+      : route.fallback()
   );
   await context.route(apiPath('/login'), async (route) => {
     await heldLogin;
@@ -887,10 +958,12 @@ test('a peer logout hides a pending career draft and does not replay its mutatio
     await savedResponse;
     releaseLogout();
     await expect(peer).toHaveURL(/\/login$/);
-    await expect(page.getByRole('heading', { name: 'Schule', exact: true })).toBeVisible();
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole('heading', { name: 'Anmelden', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Schule', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByText('Private draft')).toHaveCount(0);
-    await school.getByRole('button', { name: 'Hinzufügen Schule', exact: true }).click();
-    await expect(page.getByRole('dialog').getByLabel('Institution')).toHaveValue('');
+    await expect(page.getByText('private.pdf')).toHaveCount(0);
     expect(mutations).toEqual(['POST:1']);
   } finally {
     releaseSave();

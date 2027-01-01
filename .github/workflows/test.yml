@@ -137,6 +137,7 @@ jobs:
           ../frontend/tests/real-stack/MutationGuardTest.php
           ../frontend/tests/real-stack/JwtGuardTest.php
           ../frontend/tests/real-stack/DiagnosticLogPathGuardTest.php
+          ../frontend/tests/real-stack/KeywordGuardTest.php
 
   # Jest-Tests (frontend React/TS) mit LCOV-Coverage
   # Wichtig: jest laeuft AUS DEM REPO-ROOT mit --config, damit die SF:-Pfade
