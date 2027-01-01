@@ -175,7 +175,6 @@ const categories: [SkillCategory, string][] = [
 ];
 
 for (const width of [320, 375, 768, 1024]) {
-
   test(`Fähigkeiten verwalten und nach Neuladen behalten (${width}px)`, async ({ page }) => {
     test.skip(width < 768, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
     await page.setViewportSize({ width, height: width === 768 ? 1024 : 667 });
@@ -295,6 +294,12 @@ for (const width of [320, 375, 768, 1024]) {
     await expect(technicalCheckbox).toBeChecked();
     await expect(slider).toBeEnabled();
     await expect(slider).toHaveAttribute('aria-valuetext', 'Experte');
+    page.once('dialog', (dialog) => void dialog.accept());
+    await other.getByRole('button', { name: 'Fähigkeit Ehrenamt entfernen' }).click();
+    await expect(other.getByRole('button', { name: 'Fähigkeit Ehrenamt entfernen' })).toHaveCount(
+      0
+    );
+    await expect(typeScript).toBeVisible();
     expect(await page.evaluate(() => document.scrollingElement!.scrollWidth <= innerWidth)).toBe(
       true
     );

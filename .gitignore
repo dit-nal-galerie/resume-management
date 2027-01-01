@@ -19,6 +19,7 @@ bundle-stats.html
 /test-results
 /frontend/test-results/
 /frontend/playwright-report/
+/frontend/tests/.guarded-e2e-*/
 production.json
 # misc
 .DS_Store

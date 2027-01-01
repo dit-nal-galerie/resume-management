@@ -60,11 +60,13 @@ export function useLogoutAction() {
     if (status === 'pending') return;
     setStatus('pending');
     queryClient.clear();
-    let finish: (() => void) | undefined;
+    let finish: ((outcome?: 'logout') => void) | undefined;
+    let succeeded = false;
 
     try {
       finish = await beginSessionChange();
       await logout();
+      succeeded = true;
     } catch (error) {
       console.warn('Logout failed:', error);
       queryClient.clear();
@@ -72,7 +74,7 @@ export function useLogoutAction() {
 
       return;
     } finally {
-      finish?.();
+      finish?.(succeeded ? 'logout' : undefined);
     }
     setStatus('idle');
     navigate('/login', { replace: true, state: { sessionLost: true } });

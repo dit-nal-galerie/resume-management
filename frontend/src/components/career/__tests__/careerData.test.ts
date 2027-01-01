@@ -131,3 +131,18 @@ it.each(['education', 'experience'] as const)(
     }
   }
 );
+
+it.each(['education', 'experience'] as const)(
+  'sends the verified session on %s deletion',
+  async (type) => {
+    request.mockClear();
+    request.mockResolvedValue({ success: true });
+    const sid = 'a'.repeat(43);
+
+    await deleteCareer(type, 7, 42, sid);
+    expect(request).toHaveBeenCalledWith(`/me/${type}/7`, {
+      method: 'DELETE',
+      headers: { 'X-Expected-Login-Id': '42', 'X-Expected-Session-Id': sid },
+    });
+  }
+);

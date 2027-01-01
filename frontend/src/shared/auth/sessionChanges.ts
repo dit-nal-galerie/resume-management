@@ -4,7 +4,13 @@ const changeEvent = 'resume-session-change-event';
 // An emergency latch is never completed or recovered in this document.
 const emergencyId = 'secure-session-coordination-unavailable';
 
-type Message = { id: string; phase: 'start' | 'end'; nonce: string; locked?: boolean };
+type Message = {
+  id: string;
+  phase: 'start' | 'end';
+  nonce: string;
+  locked?: boolean;
+  outcome?: 'logout';
+};
 let generation = 0;
 const pending = new Map<string, boolean>();
 const seen = new Set<string>();
@@ -39,7 +45,11 @@ function receive(message: Message) {
     if (completed.size > 200) completed.clear();
   }
   generation++;
-  window.dispatchEvent(new Event(changeEvent));
+  window.dispatchEvent(
+    new CustomEvent(changeEvent, {
+      detail: message.phase === 'end' && message.outcome === 'logout' ? 'logout' : undefined,
+    })
+  );
 }
 
 try {
@@ -48,7 +58,7 @@ try {
     channel.onmessage = (event: MessageEvent<Message>) => receive(event.data);
   }
 } catch {
-  // Storage events and focus revalidation remain available.
+  // Storage events may still be available.
 }
 window.addEventListener('storage', (event) => {
   if (event.key !== storageKey || !event.newValue) return;
@@ -83,8 +93,13 @@ function secureTransitionId(): string {
 }
 
 // Best effort only: successful platform calls do not acknowledge receipt by other tabs.
-function publish(id: string, phase: Message['phase'], locked: boolean): boolean {
-  const message = { id, phase, locked, nonce: `${id}:${phase}` };
+function publish(
+  id: string,
+  phase: Message['phase'],
+  locked: boolean,
+  outcome?: Message['outcome']
+): boolean {
+  const message = { id, phase, locked, nonce: `${id}:${phase}`, ...(outcome && { outcome }) };
   let available = false;
 
   receive(message);
@@ -94,7 +109,7 @@ function publish(id: string, phase: Message['phase'], locked: boolean): boolean 
       available = true;
     }
   } catch {
-    /* focus is the fallback */
+    // Try storage too.
   }
   if (id === emergencyId) {
     try {
@@ -107,13 +122,13 @@ function publish(id: string, phase: Message['phase'], locked: boolean): boolean 
     localStorage.setItem(storageKey, JSON.stringify(message));
     available = true;
   } catch {
-    /* focus is the fallback */
+    // A successful BroadcastChannel post may still be available.
   }
 
   return available;
 }
 
-export async function beginSessionChange(): Promise<() => void> {
+export async function beginSessionChange(): Promise<(outcome?: 'logout') => void> {
   let id: string;
 
   try {
@@ -146,8 +161,8 @@ export async function beginSessionChange(): Promise<() => void> {
     throw new SessionCoordinationError();
   }
 
-  return () => {
-    publish(id, 'end', locked);
+  return (outcome) => {
+    if (!publish(id, 'end', locked, outcome)) publish(emergencyId, 'start', false);
     release?.();
   };
 }
@@ -185,8 +200,10 @@ export async function recoverAbandonedSessionChanges() {
       })
   );
 }
-export function subscribeSessionChanges(listener: () => void) {
-  window.addEventListener(changeEvent, listener);
+export function subscribeSessionChanges(listener: (outcome?: 'logout') => void) {
+  const handle = (event: Event) => listener((event as CustomEvent<'logout' | undefined>).detail);
 
-  return () => window.removeEventListener(changeEvent, listener);
+  window.addEventListener(changeEvent, handle);
+
+  return () => window.removeEventListener(changeEvent, handle);
 }

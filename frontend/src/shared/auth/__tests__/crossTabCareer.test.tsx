@@ -7,7 +7,11 @@ import { useCareer } from '../../../components/career/useCareer';
 import { getUserProfile } from '../../api/queries';
 import { listCareer, saveCareer } from '../../../components/career/careerData';
 import { ApiError } from '../../api/apiRequest';
-import { beginSessionChange } from '../sessionChanges';
+import {
+  beginSessionChange,
+  emergencySessionPending,
+  recoverAbandonedSessionChanges,
+} from '../sessionChanges';
 
 jest.mock('../../api/queries', () => ({ getUserProfile: jest.fn() }));
 jest.mock('../../../components/career/careerData', () => ({
@@ -74,7 +78,7 @@ it('hides old data on another tab session change and discards an in-flight respo
   expect(list.mock.calls[1][1]).toBe(2);
 });
 
-it('recovers an abandoned lock on focus only after a new profile check, without replaying the old mutation', async () => {
+it('recovers an abandoned lock after a new profile check, without replaying the old mutation', async () => {
   let alive = true;
   let resolveProfile!: (value: object) => void;
   let resolveMutation!: () => void;
@@ -135,7 +139,7 @@ it('recovers an abandoned lock on focus only after a new profile check, without 
   expect(profile).toHaveBeenCalledTimes(1);
   alive = false;
   await act(async () => {
-    window.dispatchEvent(new Event('focus'));
+    await recoverAbandonedSessionChanges();
   });
   await waitFor(() => expect(profile).toHaveBeenCalledTimes(2));
   expect(screen.queryByText('Account A')).not.toBeInTheDocument();
@@ -153,7 +157,7 @@ it('recovers an abandoned lock on focus only after a new profile check, without 
   else delete (navigator as { locks?: LockManager }).locks;
 });
 
-it('revalidates on focus when messaging is unavailable and rejects mismatched responses', async () => {
+it('rejects mismatched responses without a focus recheck', async () => {
   const list = listCareer as jest.Mock;
   const profile = getUserProfile as jest.Mock;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -176,7 +180,7 @@ it('revalidates on focus when messaging is unavailable and rejects mismatched re
   expect(list.mock.calls[0][1]).toBe(1);
   expect(client.getQueryData(['career', 1, 'education'])).toBeUndefined();
   act(() => window.dispatchEvent(new Event('focus')));
-  await waitFor(() => expect(profile.mock.calls.length).toBeGreaterThanOrEqual(3));
+  expect(profile).toHaveBeenCalledTimes(2);
 });
 
 it('fails closed when storage and BroadcastChannel are unavailable', async () => {
@@ -185,5 +189,6 @@ it('fails closed when storage and BroadcastChannel are unavailable', async () =>
   });
 
   await expect(beginSessionChange()).rejects.toThrow('Secure session coordination unavailable');
+  expect(emergencySessionPending()).toBe(true);
   write.mockRestore();
 });

@@ -29,7 +29,7 @@ the list.
 
 ## ✨ Features
 
-Session-aware career file mutations: each successful login token has a fresh opaque `sid`, returned only by authenticated `/me`. Clients may send `X-Expected-Session-Id` on career-file requests; the server compares it only to the verified JWT claim. Omitting the header remains compatible, including legacy tokens. This is an optimistic stale-session guard, not server-side token revocation; concurrent requests already accepted cannot be recalled.
+Session-aware career mutations: each successful login token has a fresh opaque `sid`, returned only by authenticated `/me`. `X-Expected-Session-Id` is optional and advisory: when supplied, the server compares it to the verified JWT claim; requests without the header remain accepted, including with legacy tokens. This is an optimistic stale-session guard, not server-side token revocation; concurrent requests already accepted cannot be recalled.
 
 The separate real-stack career test (`frontend/playwright.real-stack.config.ts`) starts its own
 frontend and PHP processes on localhost, checks the actually connected `bewerbungs_test` database
@@ -73,6 +73,7 @@ An extra file title is not persisted because the current data model does not pro
 - For career attachments, the client rejects declared formats other than JPEG, PNG, WebP and PDF before staging. MIME declarations alone do not prove safety; the server still checks content and limits.
 - In the career editor, saved and staged image thumbnails toggle an inline preview, including by keyboard.
 - On `/skills`, users can manage lists in five categories and add comma-separated skills. Only Technical lists have an optional title. Level visibility is saved per category and disabling it preserves existing levels. Professional, Technical and Soft offer four proficiency levels, Languages offers A1–C2 and native speaker, and Other has no levels.
+- Successfully removed skills disappear without reloading; the list is subsequently reconciled with the server.
 - The previous `/me/skills` API and the new lists use separate data paths; migration of existing skills remains unresolved.
 - Individual applications can be read through `/getResumeById/{resumeId}` and `/resume/{resumeId}` only by their authenticated owner; another user's and missing entries both return 404.
 
@@ -118,12 +119,13 @@ An extra file title is not persisted because the current data model does not pro
 - View & edit user data (name, address, contact)
 - Signed-in users manage profile keywords as chips in the Keywords menu dialog: use plus and confirm to add, X to remove, and the handle to reorder. Each change is saved immediately via `PUT /me/keywords` (up to 20 lowercase terms). Each term starts with a letter or number and cannot contain spaces; subsequent characters may include letters, numbers, `+`, `#`, dots and hyphens (100 characters per term, 500 total). Invalid input is checked and preserved; server errors are reported.
 - Manage entries under Career (`/career`) in School, Studies, Work and Further training. Profile and registration have no free-text biography field; existing biography text is preserved when saving the profile.
-- Career requests bind the server-verified user identity using `X-Expected-Login-Id`; session changes hide private data and trigger identity verification. If cross-tab notifications are unavailable, verification runs on focus.
+- Career requests bind the server-verified user identity using `X-Expected-Login-Id`; received session changes clear private data and trigger identity verification. A successful logout navigates to the login page.
+- Deleting a career entry also sends the verified session identifier via `X-Expected-Session-Id` when available.
 - The career editor displays saved image thumbnails; file selection, ordering and deletion remain staged until saving. Image fetches are bound to the verified session.
-- Career editor exception: one focus after the local file picker does not trigger a session check. The marker expires after at most 60 seconds, within 500 ms after selection/cancellation, and immediately on a received session signal. If a session change is not delivered during that time, the old draft can temporarily remain visible; draft writes remain bound to the original session ID.
+- Focus does not trigger session verification or file reloads. Lost cross-tab messages or session changes outside the app are not detected by focus; previously displayed data can remain visible until the next check.
 - The career editor also requires a valid session identifier. If an older session lacks one, sign out and sign in again; existing attachments are loaded only when editing an existing entry.
-- Career drafts survive focus revalidation only for the same verified session ID. Draft writes send that original ID as `X-Expected-Session-Id`; a changed session produces HTTP 409 on the server.
-- Where Web Locks are available, an abandoned sign-in or sign-out is detected on focus and the session is verified again before private content returns. Without Web Locks an unfinished signalled transition remains blocked until reload.
+- Career draft writes send their original session ID as `X-Expected-Session-Id`; a supplied value that does not match the verified session produces HTTP 409. Without the optional header, this comparison is skipped.
+- Where Web Locks are available, a received abandoned sign-in or sign-out can be detected in a visible tab and the session is verified again before private content returns. Without Web Locks an unfinished signalled transition remains blocked until reload.
 - Sign-in and sign-out require a secure random source. When it is unavailable the request is not sent; after a failed sign-out the current page warns that the session may still be active and offers a retry.
 - If secure randomness is unavailable, the app sends a fixed, non-secret fail-closed signal over BroadcastChannel and storage: receiving tabs hide private content until reload and re-verification. If both transports are unavailable, other tabs cannot be notified; no authentication request is sent and their existing session remains unchanged.
 - Sign-in and sign-out are also blocked when neither cross-tab transport accepts the start signal, even if secure randomness is available. Cross-tab delivery is best effort: a successful transport call indicates availability, not acknowledgement or guaranteed delivery to every tab.

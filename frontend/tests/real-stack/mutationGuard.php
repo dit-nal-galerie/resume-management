@@ -16,6 +16,9 @@ function assertRealStackMutationAllowed(
   bool $runAccount,
   bool $runEducation,
   mixed $uploadName,
+  bool $runExperience = false,
+  bool $runSkillList = false,
+  bool $runSkillItem = false,
 ): void {
   if ($method === 'POST' && $path === '/createOrUpdateUser') {
     $keys = ['isNew', 'loginname', 'password', 'password2', 'email', 'name', 'anrede'];
@@ -50,6 +53,63 @@ function assertRealStackMutationAllowed(
   if (!$runAccount) {
     throw new RuntimeException('JWT does not identify this test run account');
   }
+  if ($method === 'PUT' && $path === '/me/keywords' && $body === ['keywords' => [$marker]]) {
+    return;
+  }
+  if (
+    $method === 'POST' &&
+    $path === '/me/skill-lists' &&
+    $body === ['category' => 'other', 'title' => null]
+  ) {
+    return;
+  }
+  if (
+    $method === 'POST' &&
+    $runSkillList &&
+    preg_match('#^/me/skill-lists/[1-9][0-9]*/items/batch$#D', $path) === 1 &&
+    $body === ['items' => [['name' => $marker]]]
+  ) {
+    return;
+  }
+  if (
+    $method === 'DELETE' &&
+    $runSkillItem &&
+    $body === null &&
+    preg_match('#^/me/skill-items/[1-9][0-9]*$#D', $path) === 1
+  ) {
+    return;
+  }
+  if ($method === 'POST' && $path === '/me/experience') {
+    $expected = [
+      'category' => 'Arbeit',
+      'employer' => $marker,
+      'position' => 'real-stack',
+      'responsibilities' => 'real-stack',
+      'start_date' => '2020-01-01',
+      'end_date' => null,
+    ];
+    if (
+      !is_array($body) ||
+      count($body) !== count($expected) ||
+      array_diff_key($expected, $body) !== []
+    ) {
+      throw new RuntimeException('Experience mutation is outside this test run');
+    }
+    foreach ($expected as $key => $value) {
+      if ($body[$key] !== $value) {
+        throw new RuntimeException('Experience mutation is outside this test run');
+      }
+    }
+    return;
+  }
+  if (
+    $method === 'DELETE' &&
+    $runExperience &&
+    $body === null &&
+    preg_match('#^/me/experience/[1-9][0-9]*$#D', $path) === 1
+  ) {
+    return;
+  }
   if ($method === 'POST' && $path === '/me/education') {
     $keys = [
       'category',
@@ -73,6 +133,14 @@ function assertRealStackMutationAllowed(
     ) {
       throw new RuntimeException('Education mutation is outside this test run');
     }
+    return;
+  }
+  if (
+    $method === 'DELETE' &&
+    $runEducation &&
+    $body === null &&
+    preg_match('#^/me/education/[1-9][0-9]*$#D', $path) === 1
+  ) {
     return;
   }
   if (

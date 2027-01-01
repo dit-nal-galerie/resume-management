@@ -124,9 +124,17 @@ export async function saveCareer(
   return result.entry;
 }
 
-export async function deleteCareer(type: CareerType, id: number, identity: number): Promise<void> {
+export async function deleteCareer(
+  type: CareerType,
+  id: number,
+  identity: number,
+  sid?: string
+): Promise<void> {
   await apiRequest(`/me/${type}/${id}`, {
     method: 'DELETE',
-    headers: { 'X-Expected-Login-Id': String(identity) },
+    headers: {
+      'X-Expected-Login-Id': String(identity),
+      ...(sid ? { 'X-Expected-Session-Id': sid } : {}),
+    },
   });
 }

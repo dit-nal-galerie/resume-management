@@ -104,7 +104,19 @@ export function useSkillLists(identity: number) {
             break;
         }
       }),
-    onSuccess: async () => {
+    onSuccess: async (_result, operation) => {
+      if (operation.type === 'deleteItem') {
+        const generation = sessionGeneration();
+
+        await client.cancelQueries({ queryKey, exact: true });
+        if (generation !== sessionGeneration()) return;
+        client.setQueryData<SkillListWithItems[]>(queryKey, (lists) =>
+          lists?.map((list) => ({
+            ...list,
+            items: list.items.filter((item) => item.id !== operation.id),
+          }))
+        );
+      }
       await client.invalidateQueries({ queryKey });
       await client.invalidateQueries({ queryKey: ['skill-level-preferences', identity] });
     },

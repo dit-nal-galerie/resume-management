@@ -5,10 +5,12 @@ import ProtectedContent from '../ProtectedContent';
 describe('ProtectedContent', () => {
   it('masks new portals, ignores unrelated nested mutations, and restores original state', async () => {
     const portal = document.createElement('div');
+
     portal.style.opacity = '0.5';
     portal.setAttribute('aria-hidden', 'false');
     document.body.appendChild(portal);
     const { rerender, unmount } = render(<ProtectedContent hidden>Private</ProtectedContent>);
+
     expect(portal.style.opacity).toBe('0');
     const setAttribute = jest.spyOn(portal, 'setAttribute');
 
@@ -18,6 +20,7 @@ describe('ProtectedContent', () => {
     expect(setAttribute).not.toHaveBeenCalled();
 
     const newPortal = document.createElement('div');
+
     await act(async () => {
       document.body.appendChild(newPortal);
     });
@@ -37,12 +40,14 @@ describe('ProtectedContent', () => {
 
   it('restores suppressed elements if observer setup throws', () => {
     const portal = document.createElement('div');
+
     portal.style.opacity = '0.4';
     document.body.appendChild(portal);
     const observe = jest.spyOn(MutationObserver.prototype, 'observe').mockImplementation(() => {
       throw new Error('observe failed');
     });
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+
     try {
       expect(() => render(<ProtectedContent hidden>Private</ProtectedContent>)).toThrow(
         'observe failed'
