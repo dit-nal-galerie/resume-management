@@ -23,6 +23,15 @@
 
 ### Новые задачи
 
+- [ ] [SCRUM-126](https://resume-management.atlassian.net/browse/SCRUM-126) — High: серверное ограничение сессии, настраиваемые 20 минут неактивности и 2 часа максимум с входа; отдельная функция и PR. Пересечение: SCRUM-77, контекст авторизации SCRUM-107. Последовательные этапы:
+  1. `[ ]` Спроектировать общее состояние сессий, атомарные проверки активности/сроков, отзыв, совместимость и rollout.
+  2. `[ ]` Database: согласованная схема, версия миграции, схемы тестов/установки и ER-диаграмма; без применения к защищённой БД без разрешения и backup.
+  3. `[ ]` Backend: проверяемый конфиг, серверный idle/absolute timeout, отзыв и контракт сроков; тесты конкурентности и отказов.
+  4. `[ ]` Frontend: сроки сервера, очистка и вход, несколько вкладок, офлайн и гонки; без сетевого запроса только из-за focus.
+  5. `[ ]` Проверки, QA, PR и согласованный rollout. Частичный незакоммиченный diff абсолютного expiresAt из SCRUM-123 безопасно отделить, не теряя изменений.
+- [ ] [SCRUM-125](https://resume-management.atlassian.net/browse/SCRUM-125) — Medium: исследовать и обеспечить безопасный повторный запуск SQL-миграций без потери данных, с обнаружением несовместимой схемы и проверками на изолированной БД; при необходимости разбить на последовательные PR-sized этапы.
+- [ ] [SCRUM-124](https://resume-management.atlassian.net/browse/SCRUM-124) — идея, Low: исследовать возврат обновлённой коллекции в ответе DELETE для применимых разделов API; оценить совместимость, права доступа, объём, конкурентные изменения и потерю ответа. Отдельно от SCRUM-123; решение об изменении контракта ещё не принято.
+- [x] [SCRUM-123](https://resume-management.atlassian.net/browse/SCRUM-123) — удаление карьеры и навыков без reload, Profil-Schlüsselwörter и stale-career; [PR #86](https://github.com/dit-nal-galerie/resume-management/pull/86) слит с разрешения владельца (`6bb57d8`), QA PASS, CI на head и [main](https://github.com/dit-nal-galerie/resume-management/actions/runs/53193747989) зелёный, Jira `Fertig`. Стандартный E2E 105 passed / 54 skipped, Jest 508 passed, PHPUnit 412 / 5 skipped; guarded real-stack проверил удаление записей, Skills и связанного BLOB, сохранение keywords; владелец подтвердил ручную проверку 375×667 и 768×1024. Focus больше не запускает проверку сессии; принятый риск потери cross-tab события документирован. Точная причина исходного `frame detached` не доказана; воздействие более раннего E2E-запуска с неподтверждённой маршрутизацией остаётся неизвестным. Настраиваемый timeout вынесен в SCRUM-126, незавершённый diff сохранён вне репозитория.
 - [ ] [SCRUM-113](https://resume-management.atlassian.net/browse/SCRUM-113) — проекты приватного резюме: обязательные title/description, необязательные customer/link и файлы с необязательными описаниями (описание без файла недопустимо). При редактировании можно добавлять и удалять файлы, менять или очищать описания. Подзадачи SCRUM-114 (DB), SCRUM-115 (BE), SCRUM-116 (FE); согласовать контракт, затем DB → BE → FE и QA. Перед планированием разрешить противоречие: родитель SCRUM-78 исключает проекты; проверить переиспользование документа/квот. Удаление проектов и публичная публикация вне предварительного scope.
 - Security follow-up (2026-12-23): diagnostic output displayed DB fields from local configs. Owner confirms `config/dev.json` contains no secrets and is approved for local testing. Owner confirms `config/production.json` contains real production data and is required for deploy; its DB fields appeared in tool output. A private backup was created outside Git at `C:/Users/tarno/AppData/Local/Temp/opencode/production.json.backup-20261223-000358`, SHA-256 verified. No credential was changed/rotated. Use only `config/dev.json` with an explicit DB override to the disposable test schema; never use production config for QA. Owner/operator should still assess rotation of the exposed production DB credential.
 - QA state-0 UI attempt registered one fixture but did not complete login/navigation. Backend confirms POST `/login` 200 is followed by GET `/me`; only successful profile fetch navigates to `/resumes`. QA is capturing a redacted ordered request/cookie-presence trace (no token/profile bodies) before any further data writes.
@@ -595,6 +604,11 @@ Stand nach jedem Fix in dieser Tabelle aktualisieren.
 ---
 
 ## Процессы и инфраструктура (Backlog)
+
+### Автоматический учёт AI-времени и токенов — [SCRUM-127](https://resume-management.atlassian.net/browse/SCRUM-127) `[ ]` · Low
+- Не начато; без планового спринта. Учитывать оркестранта и субагентов, фактические токены по моделям и время работы без пауз между промтами.
+- Проверить и согласовать исключение ожидания тестов, суммирование параллельных агентов, права Jira worklog и способ хранения сводки; исключить дублирование и запись секретов.
+- Перед началом оценить объём; если он превышает ~1 день или 3–4 dispatch, разбить здесь на последовательные самостоятельные этапы/PR.
 
 ### Конфликты конкурентного изменения данных — отдельная задача `[ ]`
 - **Решение владельца:** отличать конфликт конкурентного изменения данных от недействительной или завершённой сессии. При конфликте показать подтверждение с выбором пользователя: загрузить актуальные данные либо явно перезаписать; при завершённой/прерванной сессии показать понятную ошибку и направить на вход. Не предлагать перезапись как решение ошибки авторизации.
