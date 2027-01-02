@@ -439,7 +439,8 @@ test('focus recovers after the tab holding a session change closes', async ({ pa
   identity = 2;
   await page.bringToFront();
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(page.getByText('School 2')).toBeVisible();
+  // Visible-page Web Lock recovery polls every second; allow for scheduler delays.
+  await expect(page.getByText('School 2')).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText('School 1')).toHaveCount(0);
 });
 

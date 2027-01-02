@@ -86,7 +86,20 @@ for (const touch of [false, true]) {
             await route.fulfill({ contentType: 'application/pdf', body: '%PDF-1.4' });
           }
         });
+        const responses = Promise.all(
+          ['/me/education', '/me/education/7/files'].map((path) =>
+            page.waitForResponse(
+              (response) =>
+                apiPath(path)(new URL(response.url())) && response.request().method() === 'GET',
+              { timeout: 15_000 }
+            )
+          )
+        );
+
         await gotoPage(page, '/career');
+        for (const response of await responses) {
+          expect(response.status()).toBe(200);
+        }
         const preview = page.getByRole('button', {
           name: `${translations.careerFiles.preview} one.pdf`,
         });
@@ -94,6 +107,8 @@ for (const touch of [false, true]) {
           name: `${translations.careerFiles.deleteFile} one.pdf`,
         });
 
+        await expect(page.getByText('Test school')).toBeVisible({ timeout: 15_000 });
+        await expect(preview).toBeVisible({ timeout: 15_000 });
         await page.mouse.move(0, 0);
         await expect(preview.locator('svg[data-icon="file-lines"]')).toBeVisible();
         await expect(preview.getByText(translations.careerFiles.preview)).toBeVisible();
