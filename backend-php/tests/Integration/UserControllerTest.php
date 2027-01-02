@@ -82,7 +82,7 @@ class UserControllerTest extends TestCase
       "INSERT INTO users (userid, loginid, name, email, anrede, city)
        VALUES (1, 1, 'John Doe', 'john@example.com', 1, 'Teststadt')",
     );
-    $this->pdo->exec("INSERT INTO anrede (id, text) VALUES (1, 'Anrede')");
+    $this->pdo->exec("INSERT INTO anrede (id, text) VALUES (0, 'Keine'), (1, 'Anrede')");
 
     $rc = new ReflectionClass(UserController::class);
     $this->controller = $rc->newInstanceWithoutConstructor();
@@ -158,6 +158,80 @@ class UserControllerTest extends TestCase
     );
   }
 
+  public function testRegistrationRejectsMissingAnredeWithoutCreatingPartialRecords(): void
+  {
+    $response = $this->controller->createOrUpdateUser(
+      $this->makeRequest('POST', '/createOrUpdateUser', [
+        'isNew' => true,
+        'email' => 'new@example.com',
+        'loginname' => 'newuser',
+        'password' => 'secret',
+        'password2' => 'secret',
+      ]),
+      $this->makeResponse(),
+    );
+
+    $this->assertSame(400, $response->getStatusCode());
+    $this->assertSame(
+      'backend.error.validation.invalidAnrede',
+      $this->jsonBody($response)['error'],
+    );
+    $this->assertSame(
+      1,
+      (int) $this->pdo->query('SELECT COUNT(*) FROM authentification')->fetchColumn(),
+    );
+    $this->assertSame(1, (int) $this->pdo->query('SELECT COUNT(*) FROM users')->fetchColumn());
+  }
+
+  public function testRegistrationRejectsInvalidAnredeWithoutCreatingPartialRecords(): void
+  {
+    $response = $this->controller->createOrUpdateUser(
+      $this->makeRequest('POST', '/createOrUpdateUser', [
+        'isNew' => true,
+        'email' => 'new@example.com',
+        'loginname' => 'newuser',
+        'password' => 'secret',
+        'password2' => 'secret',
+        'anrede' => 999,
+      ]),
+      $this->makeResponse(),
+    );
+
+    $this->assertSame(400, $response->getStatusCode());
+    $this->assertSame(
+      'backend.error.validation.invalidAnrede',
+      $this->jsonBody($response)['error'],
+    );
+    $this->assertSame(
+      1,
+      (int) $this->pdo->query('SELECT COUNT(*) FROM authentification')->fetchColumn(),
+    );
+    $this->assertSame(1, (int) $this->pdo->query('SELECT COUNT(*) FROM users')->fetchColumn());
+  }
+
+  public function testRegistrationPersistsAnredeZero(): void
+  {
+    $response = $this->controller->createOrUpdateUser(
+      $this->makeRequest('POST', '/createOrUpdateUser', [
+        'isNew' => true,
+        'email' => 'new@example.com',
+        'loginname' => 'newuser',
+        'password' => 'secret',
+        'password2' => 'secret',
+        'anrede' => 0,
+      ]),
+      $this->makeResponse(),
+    );
+
+    $this->assertSame(201, $response->getStatusCode());
+    $this->assertSame(
+      0,
+      (int) $this->pdo
+        ->query("SELECT anrede FROM users WHERE email = 'new@example.com'")
+        ->fetchColumn(),
+    );
+  }
+
   public function testUpdateWithoutTokenIsUnauthorized(): void
   {
     $response = $this->controller->createOrUpdateUser(
@@ -181,6 +255,7 @@ class UserControllerTest extends TestCase
         'password' => 'first',
         'password2' => 'second',
         'email' => 'jane@example.com',
+        'anrede' => 0,
       ]),
       $this->makeResponse(),
     );
@@ -201,6 +276,7 @@ class UserControllerTest extends TestCase
         'password' => 'pw',
         'password2' => 'pw',
         'email' => 'other@example.com',
+        'anrede' => 0,
       ]),
       $this->makeResponse(),
     );
@@ -225,6 +301,7 @@ class UserControllerTest extends TestCase
         'password' => 'pw',
         'password2' => 'pw',
         'email' => 'john@example.com',
+        'anrede' => 0,
       ]),
       $this->makeResponse(),
     );
@@ -247,6 +324,7 @@ class UserControllerTest extends TestCase
         'password2' => 'geheim',
         'email' => 'jane@example.com',
         'name' => 'Jane Doe',
+        'anrede' => 0,
       ]),
       $this->makeResponse(),
     );
@@ -279,6 +357,7 @@ class UserControllerTest extends TestCase
           'password' => 'pw',
           'password2' => 'pw',
           'email' => 'blocked@example.com',
+          'anrede' => 0,
         ]),
         $this->makeResponse(),
       ),
@@ -634,7 +713,8 @@ class UserControllerTest extends TestCase
     );
 
     $this->assertSame(200, $response->getStatusCode());
-    $this->assertSame('Anrede', $this->jsonBody($response)[0]['text']);
+    $anrede = $this->jsonBody($response);
+    $this->assertContains('Anrede', array_column($anrede, 'text'));
   }
 
   public function testGetTitlesReturnsPrefixSuffixAndDefaultTitle(): void

@@ -113,6 +113,7 @@ Dateititel wird nicht gespeichert, da das aktuelle Datenmodell keinen Titel vors
 ### 🔑 Benutzer & Authentifizierung
 
 - Registrierung & Login (Loginname + Passwort)
+- Bei der Registrierung wird die Anrede serverseitig geprüft; fehlende oder unbekannte Anreden liefern HTTP 400, und der gültige Wert `0` wird gespeichert.
 - Geschützte Seiten prüfen die Sitzung beim Aufruf; ein HTTP-401 führt automatisch zu `/login` mit einem lokalisierten Hinweis zur abgelaufenen Sitzung. Öffentliche Seiten und die Registrierung bleiben erreichbar; Netzwerk- und Serverfehler bieten einen erneuten Versuch.
 - Passwortänderung mit alter Passwortprüfung
 - E-Mail muss eindeutig sein

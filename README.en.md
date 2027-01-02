@@ -109,6 +109,7 @@ An extra file title is not persisted because the current data model does not pro
 ### 🔑 Users & Authentication
 
 - Registration & login (login name + password)
+- Registration validates the salutation on the server; missing or unknown values return HTTP 400, while the valid value `0` is persisted.
 - Protected pages check the session on entry; an HTTP 401 automatically redirects to `/login` with a localized session-expired notice. Public pages and registration remain accessible; network and server errors offer a retry.
 - Password change with old-password verification
 - E-mail must be unique
