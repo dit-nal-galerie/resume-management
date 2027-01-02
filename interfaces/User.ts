@@ -6,6 +6,7 @@ export interface User {
   name: string;
   email: string;
   anrede: number;
+  title?: number;
   city: string;
   street: string;
   houseNumber: string;

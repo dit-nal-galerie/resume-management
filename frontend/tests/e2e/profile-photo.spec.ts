@@ -5,6 +5,9 @@ for (const width of [320, 375, 768, 1024]) {
   test(`Profilfoto hochladen und löschen ohne Überlauf (${width}px)`, async ({ page }) => {
     test.skip(width < 768, 'mobile E2E: paused until responsive refactor (SCRUM-120)');
     await page.setViewportSize({ width, height: width === 768 ? 1024 : 667 });
+    await page.route(apiPath('/me/titles'), (route) =>
+      route.fulfill({ json: [{ id: 0, value: 'profile.title.none', position: 'prefix' }] })
+    );
     await page.route(apiPath('/meanrede'), (route) =>
       route.fulfill({ json: { name: 'Demo', anredeText: '' } })
     );

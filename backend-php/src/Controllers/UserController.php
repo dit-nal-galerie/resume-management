@@ -45,6 +45,16 @@ class UserController
     }
 
     if ($isNew) {
+      if (!$this->validTitle($data['title'] ?? 0)) {
+        return $this->jsonResponse(
+          $res,
+          [
+            'success' => false,
+            'error' => 'backend.error.validation.invalidTitle',
+          ],
+          400,
+        );
+      }
       return $this->createUser($data, $res);
     } else {
       $loginid = AuthService::getUserIdFromToken($request);
@@ -56,6 +66,19 @@ class UserController
 
       return $this->updateUser($data, $res, $loginid);
     }
+  }
+
+  private function validTitle(mixed $title): bool
+  {
+    if (is_string($title) && ctype_digit($title)) {
+      $title = (int) $title;
+    }
+    if (!is_int($title) || $title < 0) {
+      return false;
+    }
+    $stmt = $this->db->prepare('SELECT 1 FROM titles WHERE id = :id');
+    $stmt->execute([':id' => $title]);
+    return (bool) $stmt->fetchColumn();
   }
 
   private function createUser(array $data, Response $res): Response
@@ -111,8 +134,8 @@ class UserController
         ':password' => password_hash($data['password'], PASSWORD_BCRYPT),
       ]);
       $sql = (int) $this->db->lastInsertId();
-      $sqlUser = "INSERT INTO users (loginid, name, email, anrede, city, street, houseNumber, postalCode, phone, mobile) 
-VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalCode, :phone, :mobile)";
+      $sqlUser = "INSERT INTO users (loginid, name, email, anrede, city, street, houseNumber, postalCode, phone, mobile, title)
+VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalCode, :phone, :mobile, :title)";
       $stmt = $this->db->prepare($sqlUser);
       $stmt->execute([
         ':loginid' => $sql,
@@ -125,6 +148,7 @@ VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalC
         ':postalCode' => $data['postalCode'] ?? '',
         ':phone' => $data['phone'] ?? '',
         ':mobile' => $data['mobile'] ?? '',
+        ':title' => (int) ($data['title'] ?? 0),
       ]);
 
       $this->db->commit();
@@ -153,6 +177,17 @@ VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalC
       return $res->withStatus(401)->withHeader('Content-Type', 'application/json');
     }
 
+    if (!$this->validTitle($data['title'] ?? 0)) {
+      return $this->jsonResponse(
+        $res,
+        [
+          'success' => false,
+          'error' => 'backend.error.validation.invalidTitle',
+        ],
+        400,
+      );
+    }
+
     // Passwort prüfen
     $stmt = $this->db->prepare('SELECT password FROM authentification WHERE id = :id');
     $stmt->execute([':id' => $userId]);
@@ -175,7 +210,8 @@ VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalC
             houseNumber = :houseNumber, 
             postalCode  = :postalCode, 
             phone       = :phone, 
-            mobile      = :mobile
+            mobile      = :mobile,
+            title       = :title
         WHERE loginid = :loginid";
 
     $stmt = $this->db->prepare($sql);
@@ -190,6 +226,7 @@ VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalC
       ':postalCode' => $data['postalCode'] ?? '',
       ':phone' => $data['phone'] ?? '',
       ':mobile' => $data['mobile'] ?? '',
+      ':title' => (int) ($data['title'] ?? 0),
       ':loginid' => $userId,
     ]);
 
@@ -216,9 +253,12 @@ VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalC
     $sql = <<<SQL
     SELECT
         u.name,
-        a.text AS anredeText
+        a.text AS anredeText,
+        t.value AS titleKey,
+        t.position AS titlePosition
     FROM users u
     LEFT JOIN anrede a ON u.anrede = a.id
+    LEFT JOIN titles t ON u.title = t.id
     WHERE u.loginid = :loginid
     SQL;
 
@@ -427,6 +467,13 @@ VALUES (:loginid, :name, :email, :anrede, :city, :street, :houseNumber, :postalC
 
     $response->getBody()->write(json_encode($rows));
     return $response->withHeader('Content-Type', 'application/json');
+  }
+
+  /** GET /me/titles and legacy-compatible GET /titles. */
+  public function getTitles(Request $request, Response $response): Response
+  {
+    $stmt = $this->db->query('SELECT id, value, position FROM titles ORDER BY position, id');
+    return $this->jsonResponse($response, $stmt->fetchAll(\PDO::FETCH_ASSOC));
   }
 
   /**

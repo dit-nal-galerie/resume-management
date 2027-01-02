@@ -20,6 +20,7 @@ class Users {
     +mobile : VARCHAR(20)
     +photo : MEDIUMBLOB [NULL, max. 5 MB upload]
     +keywords : VARCHAR(500) [NULL, max. 20 comma-separated lowercase values]
+    +title : INT {FK, default 0}
 }
 
 class User_education {
@@ -93,6 +94,13 @@ class Anrede {
     +text : VARCHAR(20)
 }
 
+class Titles {
+    +id : INT {PK}
+    +value : VARCHAR(40)
+    +position : ENUM('prefix', 'suffix')
+    +id 0 : empty/no title
+}
+
 class Companies {
     +companyId : INT {PK}
     +name : VARCHAR(200)
@@ -159,6 +167,7 @@ class Audit_log {
 }
 
 Users "1" --> "1" Authentification : loginid
+Titles "1" --> "0..*" Users : title
 Users "1" --> "0..*" User_education : userid
 Users "1" --> "0..*" User_experience : userid
 User_education "1" --> "0..*" Career_entry_files : education_id + userid; ON DELETE CASCADE

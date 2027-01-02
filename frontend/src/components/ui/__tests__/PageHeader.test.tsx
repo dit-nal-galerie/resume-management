@@ -122,6 +122,21 @@ describe('PageHeader Logout (H-25, ts:S9383)', () => {
     await waitFor(() => expect(mockLogout).toHaveBeenCalledTimes(1));
   });
 
+  it.each([
+    ['profile.title.doctor', 'prefix', 'Dr. Demo'],
+    ['profile.title.msc', 'suffix', 'Demo, M.Sc.'],
+    ['profile.title.none', 'prefix', 'Demo'],
+  ])('renders translated title %s in the greeting', async (titleKey, titlePosition, expected) => {
+    mockGetUserAnredeAndName.mockResolvedValue({
+      name: 'Demo',
+      anredeText: '',
+      titleKey,
+      titlePosition,
+    });
+    renderHeader();
+    expect(await screen.findByRole('heading', { name: `Test - ${expected}` })).toBeInTheDocument();
+  });
+
   it('places career after new application in keyboard menu order', async () => {
     renderHeader();
     const user = userEvent.setup();

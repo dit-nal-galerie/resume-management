@@ -23,3 +23,12 @@ export function useAnrede() {
     gcTime: THIRTY_MIN,
   });
 }
+
+export function useTitles() {
+  return useQuery({
+    queryKey: dictionariesKeys.titles(),
+    queryFn: api.getTitles,
+    staleTime: TEN_MIN,
+    gcTime: THIRTY_MIN,
+  });
+}

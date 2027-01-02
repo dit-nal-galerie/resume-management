@@ -34,6 +34,21 @@ CREATE TABLE anrede (
     text VARCHAR(80) NOT NULL -- Обращение (Herr, Frau и т.д.)
 );
 
+-- SCRUM-40: erweiterbare akademische Titel; id 0 bedeutet kein Titel.
+CREATE TABLE titles (
+    id INT PRIMARY KEY,
+    value VARCHAR(40) NOT NULL,
+    position ENUM('prefix', 'suffix') NOT NULL,
+    UNIQUE KEY uq_titles_value_position (value, position)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO titles (id, value, position) VALUES
+    (0, 'profile.title.none', 'prefix'), (1, 'profile.title.profDoctor', 'prefix'),
+    (2, 'profile.title.professor', 'prefix'), (3, 'profile.title.doctor', 'prefix'),
+    (4, 'profile.title.diplIng', 'prefix'), (5, 'profile.title.diplKfm', 'prefix'),
+    (6, 'profile.title.diplJur', 'prefix'), (7, 'profile.title.mag', 'prefix'),
+    (8, 'profile.title.llm', 'suffix'), (9, 'profile.title.mba', 'suffix'),
+    (10, 'profile.title.msc', 'suffix'), (11, 'profile.title.ma', 'suffix');
 
 CREATE TABLE users (
     userid INT AUTO_INCREMENT PRIMARY KEY,
@@ -48,10 +63,12 @@ CREATE TABLE users (
     phone VARCHAR(20),
     mobile VARCHAR(20),
     photo MEDIUMBLOB NULL,
+    title INT NOT NULL DEFAULT 0,
     -- Bis zu 20 kommaseparierte Keywords; Werte muessen kleingeschrieben sein.
     keywords VARCHAR(500) NULL,
     FOREIGN KEY (loginid) REFERENCES authentification(id) ON DELETE CASCADE,
-    FOREIGN KEY (anrede) REFERENCES anrede(id) ON DELETE CASCADE
+    FOREIGN KEY (anrede) REFERENCES anrede(id) ON DELETE CASCADE,
+    FOREIGN KEY (title) REFERENCES titles(id)
 ); 
 
 -- Karriere-Kategorien: Schule, Studium und Weiterbildung liegen in

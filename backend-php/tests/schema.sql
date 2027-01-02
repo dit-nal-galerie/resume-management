@@ -29,13 +29,29 @@ CREATE TABLE IF NOT EXISTS authentification (
 CREATE INDEX IF NOT EXISTS idx_authentification_loginname
     ON authentification (loginname);
 
+-- SCRUM-40: akademische Titel; 0 bedeutet kein Titel.
+CREATE TABLE IF NOT EXISTS titles (
+    id INTEGER PRIMARY KEY,
+    value TEXT NOT NULL,
+    position TEXT NOT NULL CHECK (position IN ('prefix', 'suffix')),
+    UNIQUE (value, position)
+);
+INSERT OR IGNORE INTO titles (id, value, position) VALUES
+    (0, 'profile.title.none', 'prefix'), (1, 'profile.title.profDoctor', 'prefix'),
+    (2, 'profile.title.professor', 'prefix'), (3, 'profile.title.doctor', 'prefix'),
+    (4, 'profile.title.diplIng', 'prefix'), (5, 'profile.title.diplKfm', 'prefix'),
+    (6, 'profile.title.diplJur', 'prefix'), (7, 'profile.title.mag', 'prefix'),
+    (8, 'profile.title.llm', 'suffix'), (9, 'profile.title.mba', 'suffix'),
+    (10, 'profile.title.msc', 'suffix'), (11, 'profile.title.ma', 'suffix');
+
 -- S-36 (011_user_photo.sql): Profilfoto als optionaler BLOB.
 -- SQLite TEXT speichert Unicode; MySQL utf8mb4/COLLATE wird hier nicht emuliert.
 CREATE TABLE IF NOT EXISTS users (
     userid INTEGER PRIMARY KEY AUTOINCREMENT,
     loginid INTEGER NOT NULL,
     photo BLOB DEFAULT NULL,
-    keywords VARCHAR(500) NULL CHECK (keywords IS NULL OR length(keywords) <= 500)
+    keywords VARCHAR(500) NULL CHECK (keywords IS NULL OR length(keywords) <= 500),
+    title INTEGER NOT NULL DEFAULT 0 REFERENCES titles(id)
 );
 
 CREATE TABLE IF NOT EXISTS user_education (

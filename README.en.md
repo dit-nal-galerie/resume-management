@@ -274,6 +274,10 @@ const Component = () => {
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/017_career_entry_files.sql`
     Each file references exactly one entry through a composite owner FK; deleting the entry cascades to its files. `revision` is actively used for optimistic conflict checks when reordering files. The shared 50 MiB per-user upload quota is enforced server-side for photos, documents, and career files; career files are stored as BLOBs. Agent 7 must verify migration state and MySQL/TiDB compatibility before rollout; this documentation does not claim application.
 
+- `db/migrations/018_titles.sql` (SCRUM-40, `titles` lookup and `users.title`, default ID `0` = no title):
+  `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/018_titles.sql`
+  Includes the H-26 prefix/suffix titles. Verify migration state and MySQL/TiDB compatibility before applying; Agent 7 coordinates rollout. This documentation does not claim application.
+
 - **Production:** `api.itprofi-4u.de` runs separately and will be connected later
 
 ### Biography API (SCRUM-37)

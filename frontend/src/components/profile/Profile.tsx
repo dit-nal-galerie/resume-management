@@ -6,7 +6,7 @@ import ProfileForm from './ProfileForm';
 import ProfilePhoto from './ProfilePhoto';
 import { useProfilePhoto } from './useProfilePhoto';
 import { getUserProfile, updateUserData } from '../../shared/api/queries';
-import { useAnrede } from '../../features/dictionaries/hooks';
+import { useAnrede, useTitles } from '../../features/dictionaries/hooks';
 import LoginForm from '../login/LoginForm';
 import ButtonIcon from '../ui/ButtonIcon';
 import Button from '../ui/Button';
@@ -36,6 +36,7 @@ const Profile = () => {
     name: '',
     email: '',
     anrede: 0,
+    title: 0,
     city: '',
     street: '',
     houseNumber: '',
@@ -56,7 +57,12 @@ const Profile = () => {
 
         // Teilweise /me-Antworten dürfen anrede nicht auf undefined setzen -
         // sonst verliert das Select seinen Wert und zeigt die erste Option an.
-        setFormData((prev) => ({ ...prev, ...data, anrede: Number(data.anrede) || 0 }));
+        setFormData((prev) => ({
+          ...prev,
+          ...data,
+          anrede: Number(data.anrede) || 0,
+          title: Number(data.title) || 0,
+        }));
       }
     };
 
@@ -119,7 +125,7 @@ const Profile = () => {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (isLoading || photo.busy || !validateForm()) {
+    if (isLoading || photo.busy || !titleOptions?.length || !validateForm()) {
       return;
     }
 
@@ -161,6 +167,7 @@ const Profile = () => {
   };
   const [anredeOptions, setAnredeOptions] = useState<{ id: number; text: string }[]>([]);
   const { data: anredeData } = useAnrede();
+  const { data: titleOptions, isError: titlesError } = useTitles();
 
   // Anrede-Wörterbuch (staleTime 10 Min.) in die Select-Optionen übernehmen
   useEffect(() => {
@@ -176,7 +183,7 @@ const Profile = () => {
   };
 
   return (
-    <div className="mx-auto max-w-5xl rounded-lg bg-white p-6 shadow-md">
+    <div className="mx-auto max-w-5xl rounded-lg bg-white p-3 shadow-md sm:p-6">
       <div className="mx-auto max-w-3xl py-6">
         {isSuccess && (
           <div className="border-success-400 bg-success-100 text-success-700 mb-4 rounded border px-4 py-3">
@@ -191,6 +198,9 @@ const Profile = () => {
           >
             {serverError}
           </div>
+        )}
+        {(titlesError || (titleOptions && titleOptions.length === 0)) && (
+          <div role="alert">{t('profile.titlesLoadError')}</div>
         )}
 
         {!isNew && <ProfilePhoto photo={photo} disabled={isLoading} />}
@@ -209,6 +219,8 @@ const Profile = () => {
               <ProfileForm
                 formData={formData}
                 anredeOptions={anredeOptions}
+                titleOptions={titleOptions}
+                titleDisabled={!titleOptions?.length}
                 onChange={handleFieldChange}
                 errors={formErrors}
               />
@@ -226,7 +238,7 @@ const Profile = () => {
 
               <Button
                 type="submit"
-                disabled={photo.busy}
+                disabled={photo.busy || !titleOptions?.length}
                 loading={isLoading}
                 icon={<ButtonIcon icon={faCheck} />}
               >

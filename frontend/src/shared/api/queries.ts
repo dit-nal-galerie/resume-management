@@ -435,7 +435,12 @@ export async function updateAccessData(payload: Partial<User>): Promise<UpdateAc
   }
 }
 
-export type UserAnredeName = { name: string; anredeText: string };
+export type UserAnredeName = {
+  name: string;
+  anredeText: string | null;
+  titleKey?: string | null;
+  titlePosition?: 'prefix' | 'suffix' | null;
+};
 
 export async function getUserAnredeAndName(): Promise<UserAnredeName> {
   // Alte Route laut Projekt: '/meanrede'
@@ -449,6 +454,14 @@ export async function getUserAnredeAndName(): Promise<UserAnredeName> {
 
 export type StateDto = { stateid: number; text: string };
 export type AnredeDto = { id: number; key?: string; text: string };
+export type TitleDto = { id: number; value: string; position: 'prefix' | 'suffix' };
+
+export async function getTitles(): Promise<TitleDto[]> {
+  return apiRequest<TitleDto[]>('/me/titles', {
+    headers: { 'Content-Type': 'application/json' },
+    fallbackKey: 'api.error.server',
+  });
+}
 
 export async function getStates(): Promise<StateDto[]> {
   return apiRequest<StateDto[]>('/getStates', {
