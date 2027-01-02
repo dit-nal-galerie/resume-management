@@ -617,6 +617,7 @@
         "invalidId": "The specified ID is invalid.",
         "invalidSkill": "Please enter a valid skill.",
         "invalidTitle": "Please enter a valid title.",
+        "invalidAnrede": "Please select a valid form of address.",
         "missingFields": "All required fields must be filled in.",
         "missingRequiredFields": "Required fields are missing.",
         "badRequest": "Invalid request",

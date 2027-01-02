@@ -601,6 +601,7 @@
         "invalidId": "Die angegebene ID ist ungültig.",
         "invalidSkill": "Bitte geben Sie eine gültige Fähigkeit ein.",
         "invalidTitle": "Bitte geben Sie einen gültigen Titel ein.",
+        "invalidAnrede": "Bitte wählen Sie eine gültige Anrede aus.",
         "missingFields": "Alle Pflichtfelder müssen ausgefüllt sein",
         "missingRequiredFields": "Pflichtfelder fehlen",
         "badRequest": "Ungültige Anfrage",

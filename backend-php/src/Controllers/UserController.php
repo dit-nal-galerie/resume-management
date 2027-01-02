@@ -45,6 +45,16 @@ class UserController
     }
 
     if ($isNew) {
+      if (!array_key_exists('anrede', $data) || !$this->validAnrede($data['anrede'])) {
+        return $this->jsonResponse(
+          $res,
+          [
+            'success' => false,
+            'error' => 'backend.error.validation.invalidAnrede',
+          ],
+          400,
+        );
+      }
       if (!$this->validTitle($data['title'] ?? 0)) {
         return $this->jsonResponse(
           $res,
@@ -78,6 +88,19 @@ class UserController
     }
     $stmt = $this->db->prepare('SELECT 1 FROM titles WHERE id = :id');
     $stmt->execute([':id' => $title]);
+    return (bool) $stmt->fetchColumn();
+  }
+
+  private function validAnrede(mixed $anrede): bool
+  {
+    if (is_string($anrede) && ctype_digit($anrede)) {
+      $anrede = (int) $anrede;
+    }
+    if (!is_int($anrede) || $anrede < 0) {
+      return false;
+    }
+    $stmt = $this->db->prepare('SELECT 1 FROM anrede WHERE id = :id');
+    $stmt->execute([':id' => $anrede]);
     return (bool) $stmt->fetchColumn();
   }
 
