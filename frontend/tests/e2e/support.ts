@@ -25,6 +25,7 @@ const mockTitles = async (page: Page) => {
     { id: 10, value: 'profile.title.msc', position: 'suffix' },
     { id: 11, value: 'profile.title.ma', position: 'suffix' },
   ];
+
   await page.context().route(apiPath('/me/titles'), async (route) => {
     if (route.request().frame().page() !== page) return route.fallback();
     await route.fulfill({ json: titles });
