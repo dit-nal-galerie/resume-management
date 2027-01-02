@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import ProfileForm from '../ProfileForm';
 
 import i18n from 'utils/i18n/i18n';
@@ -23,6 +23,37 @@ const anredeOptions = [
 ];
 
 describe('ProfileForm', () => {
+  it('translates dictionary keys and emits the numeric title ID', async () => {
+    const onChange = jest.fn();
+    const options = [
+      { id: 0, value: 'profile.title.none', position: 'prefix' as const },
+      { id: 3, value: 'profile.title.doctor', position: 'prefix' as const },
+      { id: 10, value: 'profile.title.msc', position: 'suffix' as const },
+    ];
+
+    await i18n.changeLanguage('de');
+    const view = render(
+      <ProfileForm
+        formData={{ ...defaultUser, title: 10 }}
+        anredeOptions={anredeOptions}
+        titleOptions={options}
+        onChange={onChange}
+      />
+    );
+    const select = screen.getByLabelText('Titel') as HTMLSelectElement;
+
+    expect(select.value).toBe('10');
+    expect(select.options[0].textContent).toBe('Kein Titel');
+    expect(select.options[1].textContent).toBe('Dr.');
+    fireEvent.change(select, { target: { value: '3' } });
+    expect(onChange).toHaveBeenCalledWith('title', 3);
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
+    expect(screen.getByLabelText('Title')).toHaveTextContent('No title');
+    view.unmount();
+    await i18n.changeLanguage('de');
+  });
   it('ruft onChange beim Tippen auf', () => {
     const onChange = jest.fn();
 

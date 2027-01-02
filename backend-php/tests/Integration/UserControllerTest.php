@@ -48,11 +48,18 @@ class UserControllerTest extends TestCase
         street TEXT,
         houseNumber TEXT,
         postalCode TEXT,
-        phone TEXT,
-        mobile TEXT
+         phone TEXT,
+         mobile TEXT,
+         title INTEGER NOT NULL DEFAULT 0
       )",
     );
     $this->pdo->exec('CREATE TABLE anrede (id INTEGER PRIMARY KEY, text TEXT)');
+    $this->pdo->exec(
+      'CREATE TABLE titles (id INTEGER PRIMARY KEY, value TEXT NOT NULL, position TEXT NOT NULL)',
+    );
+    $this->pdo->exec(
+      "INSERT INTO titles (id, value, position) VALUES (0, 'profile.title.none', 'prefix'), (3, 'profile.title.doctor', 'prefix'), (8, 'profile.title.llm', 'suffix')",
+    );
     // S-08: audit_log (SQLite-Pendant aus tests/schema.sql) für die
     // Audit-Integrations-Tests (login/logout/password_change).
     $this->pdo->exec(
@@ -339,6 +346,54 @@ class UserControllerTest extends TestCase
     $this->assertSame('john.neu@example.com', $user['email']);
   }
 
+  public function testUpdateUserSavesPrefixAndSuffixTitleAndProfileReturnsIt(): void
+  {
+    $response = $this->controller->createOrUpdateUser(
+      $this->makeRequest(
+        'POST',
+        '/createOrUpdateUser',
+        [
+          'email' => 'john@example.com',
+          'password' => 'secret',
+          'title' => 8,
+        ],
+        [],
+        $this->makeToken(),
+      ),
+      $this->makeResponse(),
+    );
+    $this->assertSame(200, $response->getStatusCode());
+    $profile = $this->controller->getUserProfile(
+      $this->makeRequest('GET', '/me', [], [], $this->makeToken()),
+      $this->makeResponse(),
+    );
+    $this->assertSame(8, (int) $this->jsonBody($profile)['title']);
+  }
+
+  public function testUpdateUserRejectsUnknownTitleWithoutWriting(): void
+  {
+    $response = $this->controller->createOrUpdateUser(
+      $this->makeRequest(
+        'POST',
+        '/createOrUpdateUser',
+        [
+          'email' => 'changed@example.com',
+          'password' => 'secret',
+          'title' => 999,
+        ],
+        [],
+        $this->makeToken(),
+      ),
+      $this->makeResponse(),
+    );
+    $this->assertSame(400, $response->getStatusCode());
+    $this->assertSame('backend.error.validation.invalidTitle', $this->jsonBody($response)['error']);
+    $this->assertSame(
+      'john@example.com',
+      $this->pdo->query('SELECT email FROM users WHERE loginid = 1')->fetchColumn(),
+    );
+  }
+
   public function testUpdateUserWithoutLoginidIsUnauthorized(): void
   {
     // updateUser() ist privat und unterhalb der !loginid-Prüfung von
@@ -481,6 +536,7 @@ class UserControllerTest extends TestCase
 
   public function testAnredeNameReturnsProfile(): void
   {
+    $this->pdo->exec('UPDATE users SET title = 3 WHERE loginid = 1');
     $response = $this->controller->getUserAnredeAndName(
       $this->makeAuthRequest('GET', '/meanrede'),
       $this->makeResponse(),
@@ -490,6 +546,9 @@ class UserControllerTest extends TestCase
     $body = $this->jsonBody($response);
     $this->assertSame('John Doe', $body['name']);
     $this->assertSame('Anrede', $body['anredeText']);
+    $this->assertSame('profile.title.doctor', $body['titleKey']);
+    $this->assertArrayNotHasKey('title', $body);
+    $this->assertSame('prefix', $body['titlePosition']);
   }
 
   public function testAnredeNameUnknownUserReturns404(): void
@@ -576,6 +635,19 @@ class UserControllerTest extends TestCase
 
     $this->assertSame(200, $response->getStatusCode());
     $this->assertSame('Anrede', $this->jsonBody($response)[0]['text']);
+  }
+
+  public function testGetTitlesReturnsPrefixSuffixAndDefaultTitle(): void
+  {
+    $response = $this->controller->getTitles(
+      $this->makeRequest('GET', '/me/titles'),
+      $this->makeResponse(),
+    );
+    $titles = $this->jsonBody($response);
+    $this->assertSame(200, $response->getStatusCode());
+    $this->assertSame('profile.title.none', $titles[0]['value']);
+    $this->assertSame('prefix', $titles[0]['position']);
+    $this->assertSame('suffix', $titles[2]['position']);
   }
 
   public function testLogoutReturnsSuccess(): void

@@ -3,6 +3,9 @@ import { apiPath, gotoPage } from './support';
 
 test.describe('Profil', () => {
   test('Neues Profil anlegen', async ({ page }) => {
+    await page.route(apiPath('/me/titles'), (route) =>
+      route.fulfill({ json: [{ id: 0, value: 'profile.title.none', position: 'prefix' }] })
+    );
     // Anrede-Optionen kommen über /getAnrede, sonst ist das Select leer
     await page.route(apiPath('/getAnrede'), (route) =>
       route.fulfill({

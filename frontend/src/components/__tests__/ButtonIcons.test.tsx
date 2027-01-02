@@ -30,6 +30,9 @@ jest.mock('../../shared/api/queries', () => ({
   updateUserData: jest.fn().mockResolvedValue({}),
   updateAccessData: jest.fn(),
   getAnrede: jest.fn().mockResolvedValue([]),
+  getTitles: jest
+    .fn()
+    .mockResolvedValue([{ id: 0, value: 'profile.title.none', position: 'prefix' }]),
   getStates: jest.fn().mockResolvedValue([]),
   getUserAnredeAndName: jest.fn().mockResolvedValue({ name: 'Demo', anredeText: '' }),
   logout: jest.fn().mockResolvedValue(undefined),

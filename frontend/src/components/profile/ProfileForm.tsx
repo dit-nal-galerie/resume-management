@@ -5,42 +5,66 @@ import SelectControl from '../ui/SelectControl';
 
 // Schnittstelle für die Anrede-Optionen
 
-const ProfileForm: React.FC<ProfileFormProps> = ({ errors, formData, anredeOptions, onChange }) => {
+const ProfileForm: React.FC<ProfileFormProps> = ({
+  errors,
+  formData,
+  anredeOptions,
+  titleOptions = [],
+  titleDisabled,
+  onChange,
+}) => {
   const { t } = useTranslation();
 
   // Gemeinsame Tailwind-Klassen für Input- und Select-Felder
   // Verbesserter Fokus-Ring und Hover-Effekt für bessere Interaktion
 
   return (
-    <div className="mx-auto max-w-3xl rounded-xl border border-gray-100 bg-white p-8 shadow-lg">
+    <div className="mx-auto max-w-3xl rounded-xl border border-gray-100 bg-white p-4 shadow-lg sm:p-8">
       {/* <h2 className="text-3xl font-bold text-gray-900 mb-8 text-center">
         {t('profile.title')}
       </h2> */}
 
       <div className="space-y-6">
         {/* Einheitlicher vertikaler Abstand zwischen den Hauptfeldern */}
-        <FormField errors={errors} label={t('contact.anrede')} htmlFor="anrede">
-          <SelectControl
-            id="anrede"
-            value={formData.anrede ? String(formData.anrede) : ''}
-            onChange={(e) => onChange('anrede', e.target.value ? Number(e.target.value) : 0)}
-            className={selectClasses}
-            title={t('contact.anrede')}
-          >
-            {/* Nur echte Anreden stehen zur Auswahl: der neutrale Leerzustand
+        <div className="grid min-w-0 grid-cols-1 gap-6 sm:grid-cols-2">
+          <FormField errors={errors} label={t('contact.anrede')} htmlFor="anrede">
+            <SelectControl
+              id="anrede"
+              value={formData.anrede ? String(formData.anrede) : ''}
+              onChange={(e) => onChange('anrede', e.target.value ? Number(e.target.value) : 0)}
+              className={`${selectClasses} min-h-11`}
+              title={t('contact.anrede')}
+            >
+              {/* Nur echte Anreden stehen zur Auswahl: der neutrale Leerzustand
                 ist disabled + hidden und taucht in der Dropdown-Liste nicht auf */}
-            <option value="" disabled hidden>
-              {t('common.selectPlaceholder')}
-            </option>
-            {anredeOptions
-              .filter((option) => option.text)
-              .map((option) => (
+              <option value="" disabled hidden>
+                {t('common.selectPlaceholder')}
+              </option>
+              {anredeOptions
+                .filter((option) => option.text)
+                .map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {t(option.text)}
+                  </option>
+                ))}
+            </SelectControl>
+          </FormField>
+          <FormField errors={errors} label={t('profile.titleLabel')} htmlFor="title">
+            <SelectControl
+              id="title"
+              value={String(formData.title ?? 0)}
+              onChange={(e) => onChange('title', Number(e.target.value))}
+              className={`${selectClasses} min-h-11`}
+              disabled={titleDisabled}
+            >
+              {titleOptions.map((option) => (
                 <option key={option.id} value={option.id}>
-                  {t(option.text)}
+                  {t(option.value)}
                 </option>
               ))}
-          </SelectControl>
-        </FormField>
+            </SelectControl>
+          </FormField>
+        </div>
         <FormField errors={errors} label={t('common.name')} htmlFor="name">
           <input
             type="text"

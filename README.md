@@ -279,6 +279,10 @@ const Component = () => {
     `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/017_career_entry_files.sql`
     Jede Datei referenziert genau einen Eintrag mit zusammengesetztem Owner-FK; Eintragslöschung entfernt Dateien per Cascade. Die `revision`-Spalte wird bei Datei-Neusortierung als aktive optimistische Konfliktprüfung verwendet. Die gemeinsame Upload-Quota von 50 MiB je Nutzer wird für Foto, Dokumente und Karriere-Dateien serverseitig geprüft; Karriere-Dateien sind BLOBs. Agent 7 prüft Migrationsstand und MySQL/TiDB-Kompatibilität vor Rollout; Anwendung hier nicht behauptet.
 
+- `db/migrations/018_titles.sql` (SCRUM-40, Lookup `titles` und `users.title`, Standard-ID `0` = kein Titel):
+  `mysql -h <host> -P <port> -u <user> -p <db> < db/migrations/018_titles.sql`
+  Enthält Prefix-/Suffix-Titel gemäß H-26. Vor Anwendung Migrationsstand und MySQL/TiDB-Kompatibilität prüfen; Agent 7 koordiniert den Rollout. Eine Anwendung wird hier nicht behauptet.
+
 - **Produktion:** `api.itprofi-4u.de` läuft separat und wird später angebunden
 
 ### Biografie-API (SCRUM-37)

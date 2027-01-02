@@ -24,6 +24,10 @@ jest.mock('../../../shared/api/queries', () => ({
   deleteProfilePhoto: jest.fn(),
   updateUserData: jest.fn().mockResolvedValue({}),
   getAnrede: jest.fn(),
+  getTitles: jest.fn().mockResolvedValue([
+    { id: 0, value: 'profile.title.none', position: 'prefix' },
+    { id: 3, value: 'profile.title.doctor', position: 'prefix' },
+  ]),
   getStates: jest.fn().mockResolvedValue([]),
   getUserAnredeAndName: jest.fn().mockResolvedValue({ name: '', anredeText: '' }),
   logout: jest.fn().mockResolvedValue(undefined),
@@ -93,6 +97,26 @@ describe('Profile (S-05 Dictionary-Cache)', () => {
     fireEvent.submit(container.querySelector('form') as HTMLFormElement);
     await waitFor(() => expect(uploadProfilePhoto).toHaveBeenCalledTimes(2));
     expect(updateUserData).toHaveBeenCalledTimes(1);
+  });
+
+  it('loads the selected title and saves the changed numeric ID', async () => {
+    mockGetUserProfile.mockResolvedValue({
+      loginname: 'demo',
+      name: 'Demo',
+      email: 'demo@example.org',
+      anrede: 1,
+      title: 3,
+    });
+    const { container } = renderProfile();
+    const select = await screen.findByLabelText('Titel');
+
+    await waitFor(() => expect(select).toHaveValue('3'));
+    fireEvent.change(select, { target: { value: '0' } });
+    fireEvent.change(screen.getByLabelText(/passwort/i), { target: { value: 'password' } });
+    fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+    await waitFor(() =>
+      expect(updateUserData).toHaveBeenCalledWith(expect.objectContaining({ title: 0 }))
+    );
   });
 
   it('rendert das Profil und füllt die Anrede-Optionen aus dem Cache', async () => {

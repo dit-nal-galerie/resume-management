@@ -10,7 +10,8 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { PageId } from './PageId';
 import { AboutModal } from '../AboutModal';
-import { getUserAnredeAndName } from '../../shared/api/queries';
+import { getUserAnredeAndName, UserAnredeName } from '../../shared/api/queries';
+import { formatNameWithTitle } from '../../utils/formatNameWithTitle';
 import { useSessionIdentity } from '../../shared/auth/sessionIdentity';
 import { useLogoutAction } from '../../shared/auth/useLogoutAction';
 import { sessionGeneration, subscribeSessionChanges } from '../../shared/auth/sessionChanges';
@@ -29,7 +30,7 @@ const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
   const navigate = useNavigate();
   const { status: logoutStatus, hasFailure: logoutFailed, performLogout } = useLogoutAction();
   const sessionIdentity = useSessionIdentity();
-  const [storedUser, setStoredUser] = useState<{ name: string; anredeText: string } | null>(null);
+  const [storedUser, setStoredUser] = useState<UserAnredeName | null>(null);
   const [isKeywordsOpen, setIsKeywordsOpen] = useState(false);
 
   useEffect(() => {
@@ -64,7 +65,7 @@ const PageHeader: React.FC<PageHeaderProps> = ({ pageTitle, pageId }) => {
         <h2 className="min-w-0 break-words text-lg font-semibold sm:text-xl">
           {pageTitle}
           {pageId === PageId.ResumeList && storedUser
-            ? ` - ${storedUser.anredeText ? t(storedUser.anredeText) : ''} ${storedUser.name}`
+            ? ` - ${[storedUser.anredeText ? t(storedUser.anredeText) : '', formatNameWithTitle(storedUser.name, storedUser.titleKey && storedUser.titleKey !== 'profile.title.none' ? t(storedUser.titleKey) : '', storedUser.titlePosition)].filter(Boolean).join(' ')}`
             : ''}
         </h2>
         <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-4">

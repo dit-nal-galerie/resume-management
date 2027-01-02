@@ -41,6 +41,8 @@ return function (App $app) {
   $app->post('/login', [UserController::class, 'login']);
   $app->post('/logout', [UserController::class, 'logout']);
   $app->get('/me', [UserController::class, 'getUserProfile']);
+  $app->get('/me/titles', [UserController::class, 'getTitles']);
+  $app->get('/titles', [UserController::class, 'getTitles']);
   $app->post('/me/generate-keywords', [ProfileKeywordController::class, 'generate']);
   $app->put('/me/keywords', [ProfileKeywordController::class, 'save']);
   $app->get('/meanrede', [UserController::class, 'getUserAnredeAndName']);

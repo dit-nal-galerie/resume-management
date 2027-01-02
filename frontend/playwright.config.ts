@@ -17,11 +17,12 @@ export default defineConfig({
   },
   reporter: [['list'], ['html', { open: 'never' }]],
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  // Dev-Server selbst starten (wird wiederverwendet, wenn bereits aktiv)
+  // Only reuse a server when its configuration has been checked explicitly.
   webServer: {
     command: `npm run dev -- --port ${port} --strictPort`,
     url: origin,
-    reuseExistingServer: !process.env.CI,
+    env: { VITE_API_URL_PHP: process.env.E2E_API_URL_PHP || 'http://127.0.0.1:8898' },
+    reuseExistingServer: process.env.E2E_REUSE_SERVER === '1',
     timeout: 60_000,
   },
 });

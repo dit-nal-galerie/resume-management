@@ -1,5 +1,6 @@
 import React from 'react';
 import { User } from '../../../../interfaces';
+import { TitleDto } from '../../shared/api/queries';
 
 export interface AnredeOption {
   id: number;
@@ -18,6 +19,8 @@ interface FormFieldProps {
 export interface ProfileFormProps {
   formData: User;
   anredeOptions: AnredeOption[];
+  titleOptions?: TitleDto[];
+  titleDisabled?: boolean;
   onChange: (field: keyof User, value: string | number) => void;
   errors?: Record<string, string>;
 }
